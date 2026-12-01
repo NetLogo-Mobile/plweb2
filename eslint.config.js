@@ -5,7 +5,7 @@ import vueEslintParser from 'vue-eslint-parser'
 
 export default [
   {
-    files: ['**/*.ts', '**/*.vue'],
+    files: ['**/*.ts', '**/*.tsx', '**/*.vue'],
     ignores: ['**/*.js'],
     languageOptions: {
       parser: vueEslintParser,
