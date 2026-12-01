@@ -1,32 +1,3 @@
-<template>
-  <aside v-if="isVisible" class="cookie-notice" role="status" aria-live="polite">
-    <div class="cookie-notice__content">
-      <strong class="cookie-notice__title">{{ t('cookieNotice.title') }}</strong>
-      <p class="cookie-notice__message">
-        {{ t('cookieNotice.message') }}
-      </p>
-    </div>
-    <button class="cookie-notice__button" type="button" @click="dismissNotice">
-      {{ t('cookieNotice.dismiss') }}
-    </button>
-  </aside>
-</template>
-
-<script setup lang="ts">
-import { ref } from 'vue'
-import { useI18n } from 'vue-i18n'
-import storageManager from '@storage/index'
-
-const { t } = useI18n()
-const isVisible = ref(storageManager.getObj('cookieConsent').status !== 'success')
-
-function dismissNotice() {
-  storageManager.setObj('cookieConsent', true)
-  isVisible.value = false
-}
-</script>
-
-<style scoped>
 .cookie-notice {
   position: fixed;
   right: clamp(12px, 3vw, 28px);
@@ -96,4 +67,3 @@ function dismissNotice() {
     width: 100%;
   }
 }
-</style>

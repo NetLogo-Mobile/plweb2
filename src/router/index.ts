@@ -110,7 +110,7 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/:catchAll(.*)',
-    component: () => import('../views/NotFound.vue'),
+    component: () => import('../views/NotFound.tsx'),
     meta: { keepAlive: true },
   },
 ]
