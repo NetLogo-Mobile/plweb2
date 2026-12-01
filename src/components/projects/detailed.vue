@@ -16,7 +16,7 @@
 </template>
 
 <script setup lang="ts">
-import Tag from '../utils/Tag.vue'
+import Tag from '../utils/Tag.tsx'
 import type { Summary } from '@services/../pl-serve-type-main/type/main'
 import parse from '@services/pltxt2htm/commonParser'
 import { getCoverUrl, getPath } from '@services/utils'
