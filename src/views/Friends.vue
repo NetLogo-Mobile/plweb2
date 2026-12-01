@@ -43,7 +43,7 @@
 import { useI18n } from 'vue-i18n'
 import UserList from '../components/friends/list.vue'
 import Header from '../components/utils/Header.vue'
-import Footer from '../components/utils/Footer.vue'
+import Footer from '../components/utils/Footer'
 import { NTabs, NTabPane } from 'naive-ui'
 import { useResponsive } from '../layout/useResponsive'
 import storageManager from '@services/storage'
