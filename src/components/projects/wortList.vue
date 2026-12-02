@@ -18,7 +18,7 @@ import { getData } from '@services/api/getData.ts'
 import { showAPiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
-import infiniteScroll from '../utils/infiniteScroll.vue'
+import infiniteScroll from '../utils/infiniteScroll'
 import { useI18n } from 'vue-i18n'
 
 const { q } = defineProps<{

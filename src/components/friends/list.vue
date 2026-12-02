@@ -18,7 +18,7 @@ import type { RelationList } from '@services/../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData.ts'
 import { showAPiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
-import infiniteScroll from '../utils/infiniteScroll.vue'
+import infiniteScroll from '../utils/infiniteScroll'
 import { useI18n } from 'vue-i18n'
 import { showMessage } from '@popup/naiveui'
 

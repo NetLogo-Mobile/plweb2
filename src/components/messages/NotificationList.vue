@@ -1,12 +1,12 @@
 <template>
-  <infiniteScroll :hasMore="!noMore" :initialItems="items" @load="handleLoad">
+  <InfiniteScroll :hasMore="!noMore" :initialItems="items" @load="handleLoad">
     <template #default="slotProps: { items: any[] }">
       <div v-for="item in slotProps.items" :key="item.ID || item.id || Math.random()">
         <Notification :notification="item" />
         <n-divider style="margin: 0" />
       </div>
     </template>
-  </infiniteScroll>
+  </InfiniteScroll>
 </template>
 
 <script setup lang="ts">
@@ -16,7 +16,7 @@ import { getData } from '@services/api/getData.ts'
 import { showAPiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
-import InfiniteScroll from '../utils/infiniteScroll.vue'
+import InfiniteScroll from '../utils/infiniteScroll'
 import { NDivider } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import storageManager from '@storage/index.ts'
