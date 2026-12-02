@@ -39,7 +39,7 @@
 
 <script setup lang="ts">
 import { computed, ref, onMounted } from 'vue'
-import MessagesList from '../components/messages/MessageList.vue'
+import MessagesList from '../components/messages/MessageList.tsx'
 import { useRoute } from 'vue-router'
 import { getRouteCategory } from '../router/category'
 import Header from '../components/utils/Header.tsx'
