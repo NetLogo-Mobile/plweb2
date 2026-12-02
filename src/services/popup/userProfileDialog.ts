@@ -1,5 +1,5 @@
 import { createApp } from 'vue'
-import UserCard from '../../components/popup/userProfileDialog.vue'
+import UserCard from '../../components/popup/userProfileDialog.tsx'
 import i18n from '@i18n/index'
 
 /**
