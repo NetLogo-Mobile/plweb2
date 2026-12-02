@@ -22,7 +22,7 @@
 import { computed } from 'vue'
 import type { Block as BlockType, TopicBlock } from '@services/../pl-serve-type-main/type/main'
 import { useResponsive } from '../../layout/useResponsive'
-import Detailed from '../projects/detailed.vue'
+import Detailed from '../projects/detailed.tsx'
 import { EncodeAPITargetLink } from '@services/utils.ts'
 type Props = {
   block: BlockType | TopicBlock
