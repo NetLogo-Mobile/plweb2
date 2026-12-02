@@ -47,7 +47,7 @@
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
 import NotificationList from '../components/messages/NotificationList.vue'
-import Header from '../components/utils/Header.vue'
+import Header from '../components/utils/Header.tsx'
 import { NTabs, NTabPane } from 'naive-ui'
 import Footer from '../components/utils/Footer'
 import { nextTick, onActivated } from 'vue'

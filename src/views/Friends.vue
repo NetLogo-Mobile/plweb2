@@ -42,7 +42,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import UserList from '../components/friends/list.vue'
-import Header from '../components/utils/Header.vue'
+import Header from '../components/utils/Header.tsx'
 import Footer from '../components/utils/Footer'
 import { NTabs, NTabPane } from 'naive-ui'
 import { useResponsive } from '../layout/useResponsive'

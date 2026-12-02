@@ -41,7 +41,7 @@
 <script setup lang="ts">
 import { useResponsive } from '../layout/useResponsive'
 import { ref, onMounted, onActivated } from 'vue'
-import Header from '../components/utils/Header.vue'
+import Header from '../components/utils/Header.tsx'
 import TopicBlock from '../components/blocks/TopicBlock.vue'
 import Block from '../components/blocks/Block.vue'
 import Footer from '../components/utils/Footer'

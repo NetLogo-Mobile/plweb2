@@ -21,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import Header from '../components/utils/Header.vue'
+import Header from '../components/utils/Header.tsx'
 import WorksList from '../components/projects/wortList.vue'
 import { useRoute } from 'vue-router'
 import { decodeHrefToQueryObj, getPath } from '@services/utils'
