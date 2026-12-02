@@ -78,7 +78,7 @@ showAPiError(
 Features:
 - **Singleton** — only one error dialog exists at a time; calling again updates its content
 - **Retry button** — optional retry callback; shows success/failure after retry
-- Mounts `src/components/popup/ApiErrorDialog.vue`
+- Mounts `src/components/popup/ApiErrorDialog.tsx`
 
 ### `actionSheet.ts` — Bottom action sheet
 
@@ -91,7 +91,7 @@ showActionSheet(
 );
 ```
 
-Mounts `src/components/popup/actionSheet.vue`. Click outside to dismiss.
+Mounts `src/components/popup/actionSheet.tsx`. Click outside or press Escape to dismiss.
 
 ## Architecture Pattern
 
