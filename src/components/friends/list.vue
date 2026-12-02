@@ -11,7 +11,7 @@
 </template>
 
 <script setup lang="ts">
-import UserItem from './item.vue'
+import UserItem from './item'
 import { NGrid, NGi } from 'naive-ui'
 import { ref } from 'vue'
 import type { RelationList } from '@services/../pl-serve-type-main/type/main'
