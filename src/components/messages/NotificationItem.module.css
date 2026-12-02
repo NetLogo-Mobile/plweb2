@@ -1,0 +1,61 @@
+.notification-item__container {
+  height: fit-content;
+  padding: 0.5em 0 0.5em 0.5em;
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  width: 90%;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.notification-item__avatar-wrapper {
+  flex: 0 0 auto;
+}
+
+.notification-item__avatar {
+  height: 60px;
+  width: 60px;
+  border-radius: 50%;
+}
+
+.notification-item__avatar::after {
+  content: '';
+  mix-blend-mode: luminosity;
+}
+
+.notification-item__notification {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.notification-item__icon {
+  width: 20px;
+  height: 20px;
+  top: 2px;
+  background-color: transparent;
+  display: flex;
+}
+
+.notification-item__title {
+  font-size: 1.1em;
+  margin-right: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.notification-item__message {
+  width: 100%;
+  height: fit-content;
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+}
+
+.notification-item__text {
+  font-size: 0.9em;
+  text-align: left;
+  height: fit-content;
+}

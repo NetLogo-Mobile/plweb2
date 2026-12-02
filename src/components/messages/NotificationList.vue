@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import { ref, onActivated } from 'vue'
-import Notification from './NotificationItem.vue'
+import Notification from './NotificationItem'
 import { getData } from '@services/api/getData.ts'
 import { showAPiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
