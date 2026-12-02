@@ -1,43 +1,3 @@
-<template>
-  <div class="action-sheet-mask" @click="close">
-    <div class="action-sheet-panel" @click.stop="">
-      <div
-        v-for="(item, idx) in options"
-        :key="idx"
-        class="action-sheet-option"
-        :style="{ color: item.color || 'rgb(4 94 229)' }"
-        @click="select(idx)"
-      >
-        {{ item.label }}
-      </div>
-    </div>
-  </div>
-</template>
-
-<script setup lang="ts">
-interface ActionSheetOption {
-  label: string
-  color?: string
-}
-
-interface Props {
-  options: ActionSheetOption[]
-  close: () => void
-  onSelect: (idx: number) => void
-}
-
-const props = defineProps<Props>()
-
-function select(idx: number) {
-  props.onSelect(idx)
-  props.close()
-}
-function close() {
-  props.close()
-}
-</script>
-
-<style scoped>
 .action-sheet-mask {
   position: fixed;
   left: 0;
@@ -68,9 +28,14 @@ function close() {
   }
 }
 .action-sheet-option {
+  display: block;
+  width: 100%;
   padding: 5px;
+  border: 0;
   text-align: center;
   font-size: 1.1em;
+  font-family: inherit;
+  background: transparent;
   border-bottom: 1px solid #eee;
   cursor: pointer;
   transition: background 0.2s;
@@ -81,4 +46,3 @@ function close() {
 .action-sheet-option:active {
   background: #f2f2f2;
 }
-</style>
