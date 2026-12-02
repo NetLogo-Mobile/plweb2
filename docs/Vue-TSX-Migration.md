@@ -1,0 +1,260 @@
+# Vue TSX 迁移现状与后续规划
+
+记录日期：2026-12-02（Asia/Shanghai）。迁移代码基线：`9d75cd6`，分支：`arendelle-vue-tsx`。
+
+本文结合先前迁移会话、子任务记录、当前 Git 状态及本次会话中重新运行的检查整理，供后续接手迁移使用。所有进度和审计数字均为上述日期的快照；后续完成一个批次后应更新本文。
+
+## 1. 迁移目标与执行约定
+
+原始目标是尽可能将项目的 Vue SFC 迁移为 Vue TSX，保留 Vue 3、Composition API 和现有服务层。允许在迁移时修复发现的 bug、改善实现，并精简不必要的 npm 依赖、应用兼容的安全升级。
+
+沿用原请求的工作方式：将迁移拆成范围明确的小任务，尽量由实现子任务与独立 review 子任务协作完成，每完成一个可验证的小部分就单独提交。后文中的阶段用于安排依赖顺序，一个阶段可以包含多个小提交。
+
+当前已经采用的实现形式是 `defineComponent` + TSX 渲染函数 + CSS Modules。本文件记录当前状态和未来任务，新增文档本身没有推进应用代码迁移。
+
+## 2. 当前结论
+
+- Vue TSX 工具链已经打通，Vue SFC 与 TSX 可以共存。
+- 7 个组件／页面均已迁移并提交，其中两个弹窗按独立批次提交。
+- 当前代码通过生产构建、构建使用的类型检查、全量 ESLint 和工具链测试。
+- 主要业务页面尚未迁移，严格 app 类型检查及依赖安全治理也尚未完成。
+- 原迁移任务最后因模型请求超时、会话轮数上限及压缩失败而中断。
+
+### 2.1 Git 快照
+
+| 项目             | 状态                                                             |
+| ---------------- | ---------------------------------------------------------------- |
+| 当前分支         | `arendelle-vue-tsx`                                              |
+| HEAD             | `9d75cd6`                                                        |
+| 远端跟踪分支     | `origin/arendelle-vue-tsx` 为 `cc0d85b`；本地领先 2 个未推送提交 |
+| main 基线        | 本地 `main`、`origin/main` 均为 `d6b1b0d`                        |
+| 相对 main 的提交 | 7 个：1 个迁移前的 lockfile 清理提交，6 个迁移提交               |
+| 工作区快照       | 迁移代码已提交；当时的工作区状态详见后文                         |
+
+以上是迁移收尾提交后、Playwright 端口调整前的本地 Git 引用快照；后续接手时应重新检查是否有推送或其他新改动。
+
+### 2.2 已提交批次
+
+| 提交      | 内容                                                                                                    | review 与修正                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `7efe656` | 增加 `@vitejs/plugin-vue-jsx`；注册 `vueJsx()`；显式设置 app 的 JSX 选项；让 ESLint、格式化脚本覆盖 TSX | 经过独立 review；修复 ESLint 原先未匹配 `.tsx` 的问题；lockfile 变化核对为 JSX 插件依赖图内的变化 |
+| `3a7172e` | `CookieNotice`、`NotFound` 迁移为 TSX；更新 App 与路由引用；CookieNotice 样式拆为 CSS Module            | 经过独立 review                                                                                   |
+| `e2d0575` | `Tag`、`TagLarger` 迁移为 TSX 和 CSS Modules；更新调用方                                                | 经过独立 review；将标签名、目标链接改为计算属性，修复 props 或语言变化后结果可能过期的问题        |
+| `cc0d85b` | `Footer` 迁移为 TSX 和 CSS Module；更新四个页面的引用                                                   | 经过独立 review；修复 CSS 选择器优先级变化导致通知图标上边距异常的回归                            |
+| `d0884b4` | ActionSheet 迁移为 TSX 和 CSS Module；更新独立挂载服务                                                  | 经过两轮独立 review；补充原生键盘按钮、焦点管理、Tab 循环、Escape 关闭和异常时清理                |
+| `9d75cd6` | ApiErrorDialog 迁移为 TSX 和 CSS Module；更新重试服务与 popup README                                    | 经过两轮独立 review；增加 dialog 标题关联、修复无 retry 时不关闭及 retry 结果判定                 |
+
+`bb5256b`（`chore: prune lockfile metadata`）是迁移开始前的独立提交，不计入 TSX 迁移成果。
+
+### 2.3 Playwright 测试端口调整
+
+- `scripts/tests/playwright.config.ts` 将测试专用 webServer 和 `baseURL` 设为 `http://127.0.0.1:48080`；启动命令显式传入 `--host 127.0.0.1 --port 48080 --strictPort`。普通 `npm run dev` 配置未修改。
+- 原端口 5173 位于本机 Windows TCP 排除范围 `5141–5240`，绑定时返回 `EACCES`。检查时 48080 不在排除范围内、没有监听进程，且 loopback 和全接口绑定均成功。
+- Playwright webServer 使用新端口已成功启动；运行 `error-handling.spec.ts` 的 8 项 Chromium 用例均因缺少匹配版本的 Chromium 可执行文件，在启动浏览器阶段失败，未进入用例逻辑。安装 Playwright Chromium 后需重跑。
+
+## 3. 文件迁移清单
+
+初始共有 37 个 Vue SFC：23 个组件、12 个页面、App 和 BiLayout。当前磁盘上为 7 个 TSX、30 个 `.vue`。
+
+| 统计口径     | 数量    | 文件数量占比 |
+| ------------ | ------- | ------------ |
+| 已提交的迁移 | 7 / 37  | 约 18.9%     |
+| 尚未迁移     | 30 / 37 | 约 81.1%     |
+
+这些比例只表示文件数量。已转换的多数是小组件，剩余文件包含复杂页面，不能据此估算剩余工时。
+
+### 3.1 已转换的 7 个文件
+
+| 目录                    | TSX 文件                                                     | 状态   |
+| ----------------------- | ------------------------------------------------------------ | ------ |
+| `src/components/utils/` | `CookieNotice.tsx`、`Tag.tsx`、`TagLarger.tsx`、`Footer.tsx` | 已提交 |
+| `src/views/`            | `NotFound.tsx`                                               | 已提交 |
+| `src/components/popup/` | `actionSheet.tsx`、`ApiErrorDialog.tsx`                      | 已提交 |
+
+### 3.2 剩余的 30 个文件
+
+| 目录                       | 文件                                                                                                                                                                               | 数量 |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| `src/`、`src/layout/`      | `App.vue`、`BiLayout.vue`                                                                                                                                                          | 2    |
+| `src/components/utils/`    | `Header.vue`、`infiniteScroll.vue`、`CommentComposer.vue`                                                                                                                          | 3    |
+| `src/components/popup/`    | `loginModel.vue`、`userProfileDialog.vue`                                                                                                                                          | 2    |
+| `src/components/projects/` | `brief.vue`、`detailed.vue`、`item.vue`、`wortList.vue`                                                                                                                            | 4    |
+| `src/components/friends/`  | `item.vue`、`list.vue`                                                                                                                                                             | 2    |
+| `src/components/messages/` | `MessageItem.vue`、`MessageList.vue`、`NotificationItem.vue`、`NotificationList.vue`                                                                                               | 4    |
+| `src/components/blocks/`   | `Block.vue`、`TopicBlock.vue`                                                                                                                                                      | 2    |
+| `src/views/`               | `About.vue`、`BlackHole.vue`、`Comments.vue`、`Editor.vue`、`ExperimentSummary.vue`、`Friends.vue`、`Home.vue`、`Notifications.vue`、`Profile.vue`、`Settings.vue`、`WorkList.vue` | 11   |
+
+清单保留现有文件名，包括 `wortList.vue` 和 `loginModel.vue`。若调整命名，应在对应批次一起更新所有引用。
+
+## 4. 当前验证基线
+
+以下结果均来自本次收尾会话在两个弹窗提交后的当前代码上重新执行的检查。
+
+| 检查命令                                                                                                            | 结果         | 说明                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------ |
+| `npm run build`                                                                                                     | 通过         | 完成 `vue-tsc --build --force`、Vite 生产构建和 PWA service worker 构建                                |
+| `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.lib.json`                                                  | 通过         | 覆盖当前源代码中的 Vue 和 TSX 文件                                                                     |
+| `npm run eslint`                                                                                                    | 通过         | 0 错误、17 个已有警告；随后 i18n 键与翻译检查通过                                                      |
+| `npm run test:toolchain`                                                                                            | 通过         | 2 项：Workbox 资源收集与忽略规则、Electron 打包文件匹配                                                |
+| `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.app.json`                                                  | 失败         | 错误集中在 KaTeX、现有 Vue 页面和服务代码；本次没有 `.tsx` 文件诊断                                    |
+| `git diff --check`                                                                                                  | 通过         | 检查了已跟踪文件的未提交 diff                                                                          |
+| `npm exec -- playwright test --config scripts/tests/playwright.config.ts error-handling.spec.ts --project=chromium` | 浏览器未启动 | webServer 在 `127.0.0.1:48080` 成功启动；8 项测试因缺少 Playwright Chromium 可执行文件而未进入用例逻辑 |
+| Electron 完整打包与启动                                                                                             | 本次未执行   | 文件匹配测试不能代表完整桌面包已验收                                                                   |
+
+### 4.1 类型检查的两个口径
+
+根 `tsconfig.json` 引用 `tsconfig.lib.json`、`tsconfig.node.json` 和 `tsconfig.tests.json`，没有引用 `tsconfig.app.json`。lib 配置通过 `@vue/tsconfig` 继承了 Vue JSX 选项，但关闭了部分严格检查，包括隐式 `any` 和空值检查。
+
+因此，生产构建成功并不表示更严格的 app 配置已经通过。历史记录中也已有相同类别的严格检查问题，包括：
+
+- KaTeX auto-render 源码的数组索引、节点可能为空问题。
+- `loginModel.vue`、`wortList.vue`、`Editor.vue`、`ExperimentSummary.vue`、`Home.vue`、`Profile.vue` 的空值和可选字段处理。
+- i18n、上游类型、API 请求头、编辑器服务、WASM 模块声明和工具函数的类型问题。
+
+后续应记录并逐步消除这些问题。迁移批次至少保证构建使用的检查通过，同时核对严格检查中本批次涉及文件的诊断，避免引入新的类型错误。
+
+### 4.2 其他已有提示
+
+17 个 ESLint 警告主要涉及复杂度、函数长度和回调嵌套。构建仍有大体积 chunk、WASM 依赖中 Node 模块的浏览器兼容提示，以及 PWA 使用的构建选项弃用提示。这些均未阻止本次构建，后续优化应按具体问题独立安排。
+
+## 5. 依赖治理现状
+
+目前新增了 JSX 插件及其相关依赖，尚未实施依赖精简或安全修复。历史审计曾报告完整依赖树有 10 个受影响条目，本次重新审计结果如下：
+
+| 命令                   | 当前结果                        |
+| ---------------------- | ------------------------------- |
+| `npm audit --omit=dev` | 5 个受影响条目：4 高危、1 中危  |
+| `npm audit`            | 12 个受影响条目：7 高危、5 中危 |
+
+生产审计涉及 `vue-i18n`、`@intlify/core-base`、`@intlify/shared`、`@intlify/message-compiler` 和传递依赖 `uuid`。完整依赖树还涉及 `@humanfs/node`、`@xmldom/xmldom`、`ajv`、`brace-expansion`、`fast-uri`、`tar` 和 `terser`。这些数字按 npm 报告的受影响包条目统计，不等同于相互独立的漏洞数量；审计结果会随公告更新。
+
+npm 对本次所有条目均报告有可用修复。后续优先应用兼容升级，检查 lockfile 变化及传递依赖约束，再复跑构建、工具链测试和审计。确有必要的重大版本升级单独处理。
+
+另一个已确认的整理点是：`naive-ui` 仍位于 `devDependencies`，但实际在页面和弹窗中以组件形式使用。后续应核对依赖归类。其他包的删除应先核对源码、脚本、Vite、PWA 和 Electron 配置中的用途。
+
+## 6. 后续执行规划
+
+### P0：恢复任务边界（已完成）
+
+- [x] 重新检查 Git 状态、HEAD、远端跟踪引用和本文进度，确认接手期间是否有新改动。
+- [x] 阅读两个弹窗的新文件、旧文件及服务入口，确认转换范围。
+- [x] 将原中断任务的关键要求及后续清单整理到本文；历史日志中的 `running` 是过期状态，两个原子任务已超时退出。
+
+### P1：优先收尾两个弹窗（已完成）
+
+ActionSheet 和 ApiErrorDialog 已分别作为小批次完成独立 review、验证和提交。具体提交为 `d0884b4` 和 `9d75cd6`。
+
+| 批次           | 重点验收                                                                                                                                                  |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ActionSheet    | 独立 `createApp` 挂载；选项文字和颜色；点击选项的回调与关闭顺序；点击遮罩关闭；面板阻止冒泡；键盘按钮、焦点循环、Escape 关闭及回焦；卸载和容器清理        |
+| ApiErrorDialog | ref 标题／正文实时更新；重复报错复用单例；重试时 loading 和按钮禁用；Status／void retry 成功判定、失败反馈；取消／遮罩关闭；i18n 注入；卸载及单例状态清理 |
+
+已更新 `src/services/popup/readme.md` 中两个 TSX 组件路径。ActionSheet 回调若抛错仍会关闭并清理；ApiErrorDialog 无重试回调时确认按钮会关闭，异步重试返回过期结果时不会覆盖已经关闭或更新的弹窗。
+
+### P2：依赖安全修复与类型问题整理
+
+- [ ] 优先修复生产依赖审计条目，再处理开发和打包链条目；记录升级前后的审计结果。
+- [ ] 核对 `naive-ui` 等依赖归类，调查可删除依赖，并以独立小提交落实有证据的精简。
+- [ ] 对候选依赖逐项核对 package scripts、源码、Vite/Electron 配置和 CI 后再决定：`prettier` 的依赖归类、`autoprefixer`、直接依赖 `playwright`、`vite-plugin-electron-renderer` 及可能冗余的 Rollup 平台包。它们只是历史审计提出的检查点，尚未确认可删除。
+- [ ] 核对 CI 是否缺少 PR 构建门禁，并检查 README 中可能过时的 lint 命令。
+- [ ] 保留严格 app 检查的问题清单，区分第三方源码兼容问题与应用自身类型问题。
+- [ ] 与后续组件迁移相邻的应用类型问题，在对应批次修复；配置或第三方兼容调整单独 review。
+
+### P3–P9：按依赖关系推进剩余 30 个 SFC
+
+以下是建议顺序，可根据实际代码复杂度调整。每行代表一个阶段，实施时继续按组件或紧密关联的小组拆分提交。
+
+| 阶段                  | 范围                                                                                          | 重点                                                                                                                                         |
+| --------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| P3 公共组件与布局     | `Header`、`BiLayout`、`infiniteScroll`、`CommentComposer`                                     | 插槽、响应式布局、滚动加载、输入事件和生命周期；BiLayout 还应核对外部 `BiLayout.css` 与调用方样式的关系                                      |
+| P4 展示项与卡片       | projects 的 `brief`、`detailed`、`item`；friends 的 `item`；`MessageItem`、`NotificationItem` | props 响应性、导航、事件冒泡、图片路径、富文本指令和 i18n                                                                                    |
+| P5 列表与内容区块     | `wortList`、friends 的 `list`、`MessageList`、`NotificationList`、`Block`、`TopicBlock`       | 先完成条目和无限滚动，再处理列表；验证分页、空列表、错误反馈、重复加载及路由参数变化                                                         |
+| P6 其他独立弹窗       | `loginModel`、`userProfileDialog`                                                             | 独立应用的插件注入、Naive UI 插槽和双向绑定、登录反馈、用户卡片交互及卸载清理                                                                |
+| P7 基础页面与列表页面 | `About`、`Settings`、`BlackHole`；随后 `Friends`、`Notifications`、`WorkList`、`Comments`     | 逐页迁移；更新路由引用；检查激活时刷新、标签页、设置持久化和语言切换                                                                         |
+| P8 核心业务页面       | `Home`、`Profile`、`ExperimentSummary`、`Editor`                                              | 每个页面独立拆解；核对登录状态、参数变化、富文本、评论、收藏／关注、编辑／发布及已有类型问题                                                 |
+| P9 应用入口与清理     | `App`、`src/main.ts` 的入口引用及剩余配置                                                     | `RouterView` 插槽、`KeepAlive`、`route.fullPath` key、用户卡片点击委托、全局样式和挂载流程；最后评估 SFC 插件、lint 规则和声明文件的保留需求 |
+
+上述范围覆盖剩余的 17 个组件、11 个页面、BiLayout 和 App。Vue SFC 与 TSX 可以混用，因此迁移公共组件时可以同步更新仍为 SFC 的调用方。
+
+迁移相关组件时还要保留这些具体行为：`CommentComposer` 的 IME 输入、更新事件和焦点控制；`infiniteScroll` 的 `IntersectionObserver` 生命周期及暴露的重置方法；CSS Modules 转换时核对全局选择器、跨组件样式和测试选择器。列表迁移需保留分页重试和重复加载锁定。
+
+### P10：集成验收与文档同步
+
+- [ ] 完成首页、导航、个人页、作品详情、评论、好友、通知、设置、编辑器和独立弹窗的主要流程回归。
+- [ ] 复跑生产构建、ESLint、i18n、工具链测试及两个口径的类型检查，记录严格检查仍未解决的问题。
+- [ ] 对依赖、打包或入口有影响的批次，验证 PWA 资源缓存与 Electron 构建／启动。
+- [ ] 复查 `.vue` 引用、组件导入、动态路由、旧样式和多余依赖，更新组件数量、提交及验收状态。
+- [ ] 同步 README、服务说明与 `docs/AGENTS.md` 中受迁移影响的约定。
+- [ ] 同步可用的项目技能说明。
+
+`docs/AGENTS.md` 仍包含 SFC／scoped CSS 约定、Vite 7、Naive UI 仅使用离散 API 等旧描述；当前代码使用 Vite 8.3.5，并存在 Naive UI 组件导入。后续更新指南时应以代码和本迁移目标核对这些内容。
+
+`skills-lock.json` 记录了 `plweb-skill`、代码 review 和 Vue 相关技能，但本次在工作区内没有找到对应的 `SKILL.md`，当前会话技能目录也没有这些技能。技能安装位置及更新入口尚待恢复和核实，该同步项尚未完成。
+
+## 7. 实现、review 与验收方法
+
+### 7.1 批次协作和提交边界
+
+1. 为实现任务明确组件、样式和允许修改的调用方，说明验收场景。
+2. 并行任务分配互不重叠的文件；路由、入口、package.json、lockfile 和共享配置由单一任务协调修改。
+3. 实现完成后交给另一 review 任务，检查行为、Vue 响应性、事件、生命周期、插槽、样式与类型；修复后复核实质性问题。
+4. 运行与本批次有关的检查；每个组件批次应通过类型检查、lint、构建，并完成相关交互验收。依赖批次增加工具链测试和审计。
+5. 提交前检查 `git status`、diff 和近期提交，只暂存本批次文件；记录提交、review 结论和验证结果。
+6. 更新本文及任务清单，留下下一步可以直接执行的明确范围。
+
+### 7.2 Vue TSX review 重点
+
+- 渲染函数中正确访问 ref；由 props 或 locale 派生的值保持响应性。
+- 把模板事件修饰符转换为等价的 TSX 处理；检查冒泡、默认行为、异步重复触发和关闭顺序。
+- 正确转换 Naive UI 的具名插槽、双向绑定及 `onUpdate:*` 事件。
+- 核对富文本指令、组件 ref、暴露方法及异步加载后的更新。
+- 为事件订阅、滚动处理和其他资源提供匹配的生命周期清理，并考虑 `KeepAlive` 的激活／停用。
+- 从 scoped CSS 转为 CSS Modules 时，核对选择器优先级、外部样式引用、全局路由类和跨组件样式。
+- 独立弹窗继续核对插件安装、DOM 容器清理和单例状态；API 调用继续走现有 `getData` 服务。
+- 静态资源继续使用 `getPath`，界面文案继续接入现有 i18n。
+
+### 7.3 常用验证命令
+
+从仓库根目录执行，按批次选取：
+
+```powershell
+git status --short --branch
+git diff --check
+npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.lib.json
+npm run eslint
+npm run build
+npm run test:toolchain
+npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.app.json
+npm audit --omit=dev
+npm audit
+```
+
+严格 app 检查当前预期会报告第 4 节的已有问题；审计命令发现漏洞时会返回非零状态。每次执行后记录实际结果。
+
+现有 Playwright 配置位于 `scripts/tests/playwright.config.ts`，可针对相关页面选择 spec，例如：
+
+```powershell
+npm exec -- playwright test --config scripts/tests/playwright.config.ts navigation.spec.ts --project=chromium
+```
+
+E2E 配置位于 `scripts/tests/playwright.config.ts`，测试专用 Vite server 使用 `127.0.0.1:48080` 和 `--strictPort`；普通开发服务器配置保持不变。原端口 5173 位于 Windows 当前 TCP 排除范围 `5141–5240`，导致绑定返回 `EACCES`。调整后 webServer 已成功启动，但本次运行 `error-handling.spec.ts` 的 8 项 Chromium 用例都因缺少 Playwright Chromium 可执行文件而未进入浏览器测试。安装匹配版本的浏览器后应重跑。部分场景直连真实后端、依赖登录状态；具体页面测试可使用已有 `test-helpers.ts` 或 `page.route()` 构造错误、空数据和重试场景。
+
+### 7.4 完成标准
+
+每个迁移批次完成的标准为：代码转换和调用方更新落地，独立 review 的问题已处理，相关检查及交互场景通过，提交和文档有记录。工作区中只有一个 TSX 文件，还不足以视为批次完成。
+
+整项迁移收尾时，应完成可行范围内的 SFC 转换，说明保留项及原因，完成主要流程回归和依赖治理，并明确严格类型检查仍存的具体问题。对修复行为或升级产生的变化，在对应提交中记录原因和验收方式。
+
+## 8. 迁移会话交接摘要
+
+原迁移主任务在多次请求超时、会话轮数达到限制及压缩失败后中断。原始导出包含主会话与 12 个子任务记录；本地压缩包经核对与导出目录包含相同文件，文件校验值一致，没有独有内容。后续迁移以本文、Git 历史和当前源代码为准，不依赖会话导出。
+
+原始任务的执行约定是：以范围明确的小批次推进，转换和行为 review 尽量分开；每批完成后做相关类型检查、lint、构建和交互验收；提交时仅纳入该批次文件，并更新进度记录。路由、入口、package、lockfile 和共享配置应由单一任务协调。
+
+原组件行为要点：ActionSheet 点击遮罩关闭，点击选项先调用 `onSelect(index)` 再关闭，点击面板本身不关闭；ApiErrorDialog 是独立挂载的单例，重复调用更新文案和重试回调，并通过 i18n 注入提供按钮文案。失败重试应允许更新当前错误并保留弹窗，成功才关闭。当前收尾批次在此基础上补上了键盘操作、对话框标题关联及无 API 返回值的重试处理。
+
+历史依赖调查还有待确认项：核实 `prettier` 的依赖归类、`autoprefixer`、直接依赖 `playwright`、`vite-plugin-electron-renderer` 和可能冗余的 Rollup 平台包；同时确认 PR 构建门禁及 README lint 命令。它们不是已经批准删除或修改的结论，逐项以当前源码和配置验证后再处理。
+
+后续迁移还应保留 `CommentComposer` 的 IME／更新事件／焦点行为，`infiniteScroll` 的 observer 和外部重置接口，以及 CSS Modules 改造时对全局样式和测试选择器的核对。这些要点已纳入 P3 和 review 清单。
+
+原始导出和压缩包经核对仅包含相同的会话记录，没有唯一资料；摘要完成后已从工作区删除，不影响后续任务状态。`skills-lock.json` 列出的项目技能未能在本工作区找到对应的 `SKILL.md`，技能同步仍需在恢复其来源后处理。
