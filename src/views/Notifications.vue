@@ -46,7 +46,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 const { t } = useI18n()
-import NotificationList from '../components/messages/NotificationList.vue'
+import NotificationList from '../components/messages/NotificationList'
 import Header from '../components/utils/Header.tsx'
 import { NTabs, NTabPane } from 'naive-ui'
 import Footer from '../components/utils/Footer'
