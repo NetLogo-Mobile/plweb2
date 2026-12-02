@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import Header from '../components/utils/Header.tsx'
-import WorksList from '../components/projects/wortList.vue'
+import WorksList from '../components/projects/wortList.tsx'
 import { useRoute } from 'vue-router'
 import { decodeHrefToQueryObj, getPath } from '@services/utils'
 import { useResponsive } from '../layout/useResponsive'
