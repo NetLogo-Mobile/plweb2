@@ -1,21 +1,3 @@
-<template>
-  <!-- BiLayout用于Profile和ExperimentSummaries页面的适配，他们都是两个区块，宽屏左右分布，长屏上下分布。 -->
-  <!-- BiLayout is used for the Profile and ExperimentSummaries pages, which have two blocks, distributed left and right in wide screens, and top and bottom in long screens. -->
-  <div class="basic-layout">
-    <!-- 封面区域  cover area -->
-    <div class="layout-left">
-      <slot name="left"></slot>
-    </div>
-
-    <!-- 作品介绍或者个人作品列表  Experiment introduction or personal work list -->
-    <div class="layout-right">
-      <slot name="right"></slot>
-    </div>
-  </div>
-</template>
-
-<script setup lang="ts"></script>
-<style scoped>
 .basic-layout {
   position: relative;
   height: 100%;
@@ -82,8 +64,8 @@
     overflow-x: hidden;
   }
 
-  .scroll-container {
+  /* Nested scroll containers keep their global class. */
+  .basic-layout :global(.scroll-container) {
     padding: 0 10px;
   }
 }
-</style>
