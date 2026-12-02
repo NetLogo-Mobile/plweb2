@@ -11,7 +11,7 @@
 
 <script setup lang="ts">
 import { NGrid, NGi } from 'naive-ui'
-import Works from './item.vue'
+import Works from './item'
 import { ref } from 'vue'
 import type { ExperimentQuery, Summary } from '@services/../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData.ts'
