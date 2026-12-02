@@ -11,7 +11,7 @@ export default defineConfig({
     ['json', { outputFile: 'scripts/tests/reports/playwright-results.json' }],
   ],
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: 'http://127.0.0.1:48080',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
@@ -34,8 +34,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
+    command: 'npm run dev -- --host 127.0.0.1 --port 48080 --strictPort',
+    url: 'http://127.0.0.1:48080',
     reuseExistingServer: true,
     timeout: 60000,
   },
