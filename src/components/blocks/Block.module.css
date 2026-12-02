@@ -1,0 +1,34 @@
+.outer {
+  height: 100%;
+  border-radius: 8px;
+  background-color: white;
+  box-shadow: 0px 0px 5px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+}
+
+.head {
+  display: flex;
+  font-size: 15px;
+  color: #007bff;
+  width: 100%;
+  padding: 8px;
+}
+
+.title {
+  align-self: flex-start;
+  font-weight: bold;
+}
+
+.more {
+  text-decoration: none;
+  color: #007bff;
+  align-self: flex-end;
+  margin-left: auto;
+  margin-right: 20px;
+}
+
+.projects {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}

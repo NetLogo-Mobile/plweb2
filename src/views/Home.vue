@@ -66,8 +66,8 @@ import { useResponsive } from '../layout/useResponsive.ts'
 import { login } from '@api/getData'
 import Header from '../components/utils/Header.tsx'
 import Footer from '../components/utils/Footer'
-import Block from '../components/blocks/Block.vue'
-import TopicBlock from '../components/blocks/TopicBlock.vue'
+import Block from '../components/blocks/Block.tsx'
+import TopicBlock from '../components/blocks/TopicBlock.tsx'
 import { showLoginModel } from '@popup/index'
 import type {
   ListBlock,
