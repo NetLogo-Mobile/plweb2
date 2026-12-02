@@ -1,6 +1,6 @@
 # Vue TSX 迁移现状与后续规划
 
-记录日期：2026-12-02（Asia/Shanghai）。迁移代码基线：`9d75cd6`，分支：`arendelle-vue-tsx`。
+记录日期：2026-12-02（Asia/Shanghai）。迁移代码更新至：`1145205`，分支：`arendelle-vue-tsx`。
 
 本文结合先前迁移会话、子任务记录、当前 Git 状态及本次会话中重新运行的检查整理，供后续接手迁移使用。所有进度和审计数字均为上述日期的快照；后续完成一个批次后应更新本文。
 
@@ -15,23 +15,23 @@
 ## 2. 当前结论
 
 - Vue TSX 工具链已经打通，Vue SFC 与 TSX 可以共存。
-- 7 个组件／页面均已迁移并提交，其中两个弹窗按独立批次提交。
+- 11 个 SFC 已迁移为 TSX 并提交：9 个组件、1 个布局和 1 个页面；两个弹窗按独立批次提交。
 - 当前代码通过生产构建、构建使用的类型检查、全量 ESLint 和工具链测试。
 - 主要业务页面尚未迁移，严格 app 类型检查及依赖安全治理也尚未完成。
 - 原迁移任务最后因模型请求超时、会话轮数上限及压缩失败而中断。
 
 ### 2.1 Git 快照
 
-| 项目             | 状态                                                             |
-| ---------------- | ---------------------------------------------------------------- |
-| 当前分支         | `arendelle-vue-tsx`                                              |
-| HEAD             | `9d75cd6`                                                        |
-| 远端跟踪分支     | `origin/arendelle-vue-tsx` 为 `cc0d85b`；本地领先 2 个未推送提交 |
-| main 基线        | 本地 `main`、`origin/main` 均为 `d6b1b0d`                        |
-| 相对 main 的提交 | 7 个：1 个迁移前的 lockfile 清理提交，6 个迁移提交               |
-| 工作区快照       | 迁移代码已提交；当时的工作区状态详见后文                         |
+| 项目             | 状态                                                               |
+| ---------------- | ------------------------------------------------------------------ |
+| 当前分支         | `arendelle-vue-tsx`                                                |
+| 迁移代码快照     | `1145205`                                                          |
+| 远端跟踪分支     | `origin/arendelle-vue-tsx` 为 `af49695`；代码快照领先 3 个提交     |
+| main 基线        | 本地 `main`、`origin/main` 均为 `d6b1b0d`                          |
+| 相对 main 的提交 | 12 个：1 个迁移前的 lockfile 清理提交、9 个迁移提交及 2 个其他提交 |
+| 工作区快照       | 迁移代码已提交；本文进度更新单独记录                               |
 
-以上是迁移收尾提交后、Playwright 端口调整前的本地 Git 引用快照；后续接手时应重新检查是否有推送或其他新改动。
+以上为 `1145205` 代码提交后的 Git 快照；本文进度更新作为独立文档提交，后续接手时应重新检查分支引用。
 
 ### 2.2 已提交批次
 
@@ -43,6 +43,9 @@
 | `cc0d85b` | `Footer` 迁移为 TSX 和 CSS Module；更新四个页面的引用                                                   | 经过独立 review；修复 CSS 选择器优先级变化导致通知图标上边距异常的回归                            |
 | `d0884b4` | ActionSheet 迁移为 TSX 和 CSS Module；更新独立挂载服务                                                  | 经过两轮独立 review；补充原生键盘按钮、焦点管理、Tab 循环、Escape 关闭和异常时清理                |
 | `9d75cd6` | ApiErrorDialog 迁移为 TSX 和 CSS Module；更新重试服务与 popup README                                    | 经过两轮独立 review；增加 dialog 标题关联、修复无 retry 时不关闭及 retry 结果判定                 |
+| `f95337c` | `BiLayout` 迁移为 TSX 和 CSS Module；更新 Profile 与 ExperimentSummary 引用                             | 独立 review 通过；保留页面全局 CSS，并核对横屏滚动容器样式                                        |
+| `cbea309` | `infiniteScroll` 迁移为 TSX 和 CSS Module；更新四个列表调用方                                           | 独立 review 通过；保留 IntersectionObserver 生命周期、`reset` 暴露方法及全局滚动容器样式钩子      |
+| `1145205` | `Header` 与 `CommentComposer` 迁移为 TSX 和 CSS Modules；更新调用方                                     | 两项均经独立 review；因共用 `Comments.vue` 集成引用而同批提交                                     |
 
 `bb5256b`（`chore: prune lockfile metadata`）是迁移开始前的独立提交，不计入 TSX 迁移成果。
 
@@ -54,29 +57,29 @@
 
 ## 3. 文件迁移清单
 
-初始共有 37 个 Vue SFC：23 个组件、12 个页面、App 和 BiLayout。当前磁盘上为 7 个 TSX、30 个 `.vue`。
+初始共有 37 个 Vue SFC：23 个组件、12 个页面、App 和 BiLayout。当前磁盘上为 11 个 TSX、26 个 `.vue`。
 
 | 统计口径     | 数量    | 文件数量占比 |
 | ------------ | ------- | ------------ |
-| 已提交的迁移 | 7 / 37  | 约 18.9%     |
-| 尚未迁移     | 30 / 37 | 约 81.1%     |
+| 已提交的迁移 | 11 / 37 | 约 29.7%     |
+| 尚未迁移     | 26 / 37 | 约 70.3%     |
 
 这些比例只表示文件数量。已转换的多数是小组件，剩余文件包含复杂页面，不能据此估算剩余工时。
 
-### 3.1 已转换的 7 个文件
+### 3.1 已转换的 11 个文件
 
-| 目录                    | TSX 文件                                                     | 状态   |
-| ----------------------- | ------------------------------------------------------------ | ------ |
-| `src/components/utils/` | `CookieNotice.tsx`、`Tag.tsx`、`TagLarger.tsx`、`Footer.tsx` | 已提交 |
-| `src/views/`            | `NotFound.tsx`                                               | 已提交 |
-| `src/components/popup/` | `actionSheet.tsx`、`ApiErrorDialog.tsx`                      | 已提交 |
+| 目录                    | TSX 文件                                                                                                                | 状态   |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------ |
+| `src/components/utils/` | `CookieNotice.tsx`、`Tag.tsx`、`TagLarger.tsx`、`Footer.tsx`、`Header.tsx`、`infiniteScroll.tsx`、`CommentComposer.tsx` | 已提交 |
+| `src/components/popup/` | `actionSheet.tsx`、`ApiErrorDialog.tsx`                                                                                 | 已提交 |
+| `src/layout/`           | `BiLayout.tsx`                                                                                                          | 已提交 |
+| `src/views/`            | `NotFound.tsx`                                                                                                          | 已提交 |
 
-### 3.2 剩余的 30 个文件
+### 3.2 剩余的 26 个文件
 
 | 目录                       | 文件                                                                                                                                                                               | 数量 |
 | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| `src/`、`src/layout/`      | `App.vue`、`BiLayout.vue`                                                                                                                                                          | 2    |
-| `src/components/utils/`    | `Header.vue`、`infiniteScroll.vue`、`CommentComposer.vue`                                                                                                                          | 3    |
+| `src/`                     | `App.vue`                                                                                                                                                                          | 1    |
 | `src/components/popup/`    | `loginModel.vue`、`userProfileDialog.vue`                                                                                                                                          | 2    |
 | `src/components/projects/` | `brief.vue`、`detailed.vue`、`item.vue`、`wortList.vue`                                                                                                                            | 4    |
 | `src/components/friends/`  | `item.vue`、`list.vue`                                                                                                                                                             | 2    |
@@ -88,7 +91,7 @@
 
 ## 4. 当前验证基线
 
-以下结果均来自本次收尾会话在两个弹窗提交后的当前代码上重新执行的检查。
+以下结果基于 P3 迁移提交 `f95337c`、`cbea309`、`1145205` 后的代码重新执行。
 
 | 检查命令                                                                                                            | 结果         | 说明                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------ |
@@ -99,6 +102,7 @@
 | `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.app.json`                                                  | 失败         | 错误集中在 KaTeX、现有 Vue 页面和服务代码；本次没有 `.tsx` 文件诊断                                    |
 | `git diff --check`                                                                                                  | 通过         | 检查了已跟踪文件的未提交 diff                                                                          |
 | `npm exec -- playwright test --config scripts/tests/playwright.config.ts error-handling.spec.ts --project=chromium` | 浏览器未启动 | webServer 在 `127.0.0.1:48080` 成功启动；8 项测试因缺少 Playwright Chromium 可执行文件而未进入用例逻辑 |
+| CommentComposer 定向 Playwright（Edge）交互检查                                                                     | 通过         | 检查提交／IME、响应式样式和聚焦后的滚动定位                                                            |
 | Electron 完整打包与启动                                                                                             | 本次未执行   | 文件匹配测试不能代表完整桌面包已验收                                                                   |
 
 ### 4.1 类型检查的两个口径
@@ -160,21 +164,21 @@ ActionSheet 和 ApiErrorDialog 已分别作为小批次完成独立 review、验
 - [ ] 保留严格 app 检查的问题清单，区分第三方源码兼容问题与应用自身类型问题。
 - [ ] 与后续组件迁移相邻的应用类型问题，在对应批次修复；配置或第三方兼容调整单独 review。
 
-### P3–P9：按依赖关系推进剩余 30 个 SFC
+### P3–P9：按依赖关系推进剩余 26 个 SFC
 
-以下是建议顺序，可根据实际代码复杂度调整。每行代表一个阶段，实施时继续按组件或紧密关联的小组拆分提交。
+P3 公共组件与布局已完成，提交为 `f95337c`、`cbea309`、`1145205`。以下保留阶段安排，后续从 P4 展示项与卡片开始；每行代表一个阶段，实施时继续按组件或紧密关联的小组拆分提交。
 
-| 阶段                  | 范围                                                                                          | 重点                                                                                                                                         |
-| --------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| P3 公共组件与布局     | `Header`、`BiLayout`、`infiniteScroll`、`CommentComposer`                                     | 插槽、响应式布局、滚动加载、输入事件和生命周期；BiLayout 还应核对外部 `BiLayout.css` 与调用方样式的关系                                      |
-| P4 展示项与卡片       | projects 的 `brief`、`detailed`、`item`；friends 的 `item`；`MessageItem`、`NotificationItem` | props 响应性、导航、事件冒泡、图片路径、富文本指令和 i18n                                                                                    |
-| P5 列表与内容区块     | `wortList`、friends 的 `list`、`MessageList`、`NotificationList`、`Block`、`TopicBlock`       | 先完成条目和无限滚动，再处理列表；验证分页、空列表、错误反馈、重复加载及路由参数变化                                                         |
-| P6 其他独立弹窗       | `loginModel`、`userProfileDialog`                                                             | 独立应用的插件注入、Naive UI 插槽和双向绑定、登录反馈、用户卡片交互及卸载清理                                                                |
-| P7 基础页面与列表页面 | `About`、`Settings`、`BlackHole`；随后 `Friends`、`Notifications`、`WorkList`、`Comments`     | 逐页迁移；更新路由引用；检查激活时刷新、标签页、设置持久化和语言切换                                                                         |
-| P8 核心业务页面       | `Home`、`Profile`、`ExperimentSummary`、`Editor`                                              | 每个页面独立拆解；核对登录状态、参数变化、富文本、评论、收藏／关注、编辑／发布及已有类型问题                                                 |
-| P9 应用入口与清理     | `App`、`src/main.ts` 的入口引用及剩余配置                                                     | `RouterView` 插槽、`KeepAlive`、`route.fullPath` key、用户卡片点击委托、全局样式和挂载流程；最后评估 SFC 插件、lint 规则和声明文件的保留需求 |
+| 阶段                        | 范围                                                                                          | 重点                                                                                                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| P3 公共组件与布局（已完成） | `Header`、`BiLayout`、`infiniteScroll`、`CommentComposer`                                     | 已保留插槽、响应式布局、滚动加载、输入／IME 事件、焦点行为及外部 `BiLayout.css` 集成                                                         |
+| P4 展示项与卡片             | projects 的 `brief`、`detailed`、`item`；friends 的 `item`；`MessageItem`、`NotificationItem` | props 响应性、导航、事件冒泡、图片路径、富文本指令和 i18n                                                                                    |
+| P5 列表与内容区块           | `wortList`、friends 的 `list`、`MessageList`、`NotificationList`、`Block`、`TopicBlock`       | 先完成条目和无限滚动，再处理列表；验证分页、空列表、错误反馈、重复加载及路由参数变化                                                         |
+| P6 其他独立弹窗             | `loginModel`、`userProfileDialog`                                                             | 独立应用的插件注入、Naive UI 插槽和双向绑定、登录反馈、用户卡片交互及卸载清理                                                                |
+| P7 基础页面与列表页面       | `About`、`Settings`、`BlackHole`；随后 `Friends`、`Notifications`、`WorkList`、`Comments`     | 逐页迁移；更新路由引用；检查激活时刷新、标签页、设置持久化和语言切换                                                                         |
+| P8 核心业务页面             | `Home`、`Profile`、`ExperimentSummary`、`Editor`                                              | 每个页面独立拆解；核对登录状态、参数变化、富文本、评论、收藏／关注、编辑／发布及已有类型问题                                                 |
+| P9 应用入口与清理           | `App`、`src/main.ts` 的入口引用及剩余配置                                                     | `RouterView` 插槽、`KeepAlive`、`route.fullPath` key、用户卡片点击委托、全局样式和挂载流程；最后评估 SFC 插件、lint 规则和声明文件的保留需求 |
 
-上述范围覆盖剩余的 17 个组件、11 个页面、BiLayout 和 App。Vue SFC 与 TSX 可以混用，因此迁移公共组件时可以同步更新仍为 SFC 的调用方。
+P4–P9 范围覆盖剩余的 14 个组件、11 个页面和 App。Vue SFC 与 TSX 可以混用，因此迁移公共组件时可以同步更新仍为 SFC 的调用方。
 
 迁移相关组件时还要保留这些具体行为：`CommentComposer` 的 IME 输入、更新事件和焦点控制；`infiniteScroll` 的 `IntersectionObserver` 生命周期及暴露的重置方法；CSS Modules 转换时核对全局选择器、跨组件样式和测试选择器。列表迁移需保留分页重试和重复加载锁定。
 
