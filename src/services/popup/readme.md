@@ -49,7 +49,7 @@ import showLoginModel from '@popup/loginModel';
 await showLoginModel(); // Opens a full-screen login overlay
 ```
 
-Mounts `src/components/popup/loginModel.vue` as an independent Vue instance.
+Mounts `src/components/popup/loginModel.tsx` as an independent Vue instance.
 
 ### `userProfileDialog.ts` — User card popup
 
@@ -61,7 +61,7 @@ showUserProfileDialog('user-id-123'); // Shows a floating user card
 
 Triggered globally by clicking any `.RUser` element (see `App.vue`).
 
-Mounts `src/components/popup/userProfileDialog.vue`.
+Mounts `src/components/popup/userProfileDialog.tsx`.
 
 ### `apiError.ts` — Retry-able error dialog
 
