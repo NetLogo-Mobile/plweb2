@@ -35,7 +35,7 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router'
 import type { TopicBlock as TopicBlockType } from '@services/../pl-serve-type-main/type/main'
-import Works from '../projects/brief.vue'
+import Works from '../projects/brief.tsx'
 import { getCoverUrl, getPath, EncodeAPITargetLink } from '@services/utils.ts'
 
 const router = useRouter()
