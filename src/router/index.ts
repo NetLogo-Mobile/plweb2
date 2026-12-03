@@ -64,7 +64,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/e/:category?/:id?',
     name: 'Editor',
-    component: () => import('../views/Editor.vue'),
+    component: () => import('../views/Editor.tsx'),
     meta: { keepAlive: false },
   },
   {
