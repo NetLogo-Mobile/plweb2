@@ -1,0 +1,38 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  width: 100%;
+  padding-right: 20px;
+}
+
+.title {
+  font: 1.4em sans-serif;
+  white-space: nowrap;
+  z-index: 0;
+}
+
+.content {
+  height: calc(100dvh - 50px);
+  display: flex;
+  flex-direction: column;
+}
+
+.list {
+  padding-left: 5px;
+  flex: 1;
+  min-height: 0;
+}
+
+.sendComment {
+  width: 97%;
+  margin: 7px auto;
+  flex-shrink: 0;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .list {
+    padding-left: 20px;
+  }
+}
