@@ -117,10 +117,10 @@ test.describe('更换头像 (Change Avatar)', () => {
    * Open the profile action sheet and pick the 4th entry (change avatar).
    * Dispatch on the stable index, not on translated labels; the 4th entry
    * only exists on one's own profile.
-   */
+  */
   async function chooseChangeAvatar(page: Page) {
     await page.locator('.user-avatar').click()
-    const options = page.locator('.action-sheet-option')
+    const options = page.getByRole('dialog').getByRole('button')
     await expect(options.nth(3)).toBeVisible()
     const fileChooserPromise = page.waitForEvent('filechooser')
     await options.nth(3).click()

@@ -80,8 +80,15 @@ export default defineComponent({
     }
 
     return () => (
-      <div class={styles.container} onClick={props.close}>
-        <div class={styles.card} onClick={(event) => event.stopPropagation()}>
+      <div class={styles.container} data-testid="login-overlay" onClick={props.close}>
+        <div
+          class={styles.card}
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('login.login')}
+          data-testid="login-dialog"
+          onClick={(event) => event.stopPropagation()}
+        >
           <NCard>
             <NTabs
               defaultValue="signin"
@@ -121,6 +128,7 @@ export default defineComponent({
                 <NButton
                   type="primary"
                   class={styles['login-button']}
+                  data-testid="login-submit"
                   onClick={handlePasswordLogin}
                 >
                   {t('login.confirm')}
