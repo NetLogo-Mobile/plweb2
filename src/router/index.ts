@@ -53,7 +53,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/s',
     name: 'settings',
-    component: () => import('../views/Settings.vue'),
+    component: () => import('../views/Settings.tsx'),
     meta: { keepAlive: false },
   },
 
