@@ -11,7 +11,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/b',
     name: 'BlackHole',
-    component: () => import('../views/BlackHole.vue'),
+    component: () => import('../views/BlackHole.tsx'),
     meta: { keepAlive: true },
   },
   {
