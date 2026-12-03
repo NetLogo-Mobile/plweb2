@@ -17,7 +17,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/n',
     name: 'notifications',
-    component: () => import('../views/Notifications.vue'),
+    component: () => import('../views/Notifications.tsx'),
     meta: { keepAlive: true },
   },
   {
