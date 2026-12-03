@@ -1,0 +1,129 @@
+.return {
+  width: 2.7em;
+}
+
+.tagContainer {
+  position: absolute;
+  z-index: 100;
+}
+
+.title {
+  color: white;
+  font-size: 1.7em;
+  text-align: left;
+  position: relative;
+  z-index: 30;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cover {
+  padding: 20px;
+  position: absolute;
+  height: 100%;
+  width: 100%;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: 40% 70%;
+  background-color: #333;
+}
+
+.context {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.intro {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.intro :global(img),
+.intro :global(svg) {
+  max-width: 100%;
+  height: auto;
+}
+
+.intro :global(.mermaid-diagram) {
+  display: block;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.intro :global(.mermaid-diagram svg) {
+  display: block;
+  max-width: none;
+}
+
+.word-count {
+  color: #666;
+  font-size: 14px;
+  margin-top: 12px;
+  text-align: right;
+}
+
+.context :global(.n-tabs) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.context :global(.n-tab-pane),
+.context :global(.n-tab-pane__content) {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.enter {
+  display: none;
+}
+
+.gray {
+  width: 98%;
+  margin: 5px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  border-radius: 10px;
+  background-color: #eee;
+  margin-bottom: 10px;
+}
+
+@media (min-aspect-ratio: 1/1) {
+  .gray {
+    width: calc(100% - 30px);
+  }
+
+  .title {
+    font-size: x-large;
+  }
+
+  .enter {
+    display: flex;
+    position: absolute;
+    padding: 10px 10%;
+    width: 80%;
+    bottom: calc(50px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .return {
+    display: blobk;
+    /* 等到做了收藏和支持，这里会被隐藏 */
+    /* Wait until you do the collection and support, this will be hidden */
+  }
+}
+
+.sendComment {
+  width: 97%;
+  margin: 0 auto;
+}
