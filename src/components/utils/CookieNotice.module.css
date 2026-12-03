@@ -1,4 +1,4 @@
-.cookie-notice {
+.container {
   position: fixed;
   right: clamp(12px, 3vw, 28px);
   bottom: clamp(12px, 3vw, 28px);
@@ -20,25 +20,25 @@
   pointer-events: auto;
 }
 
-.cookie-notice__content {
+.content {
   display: flex;
   flex-direction: column;
   gap: 4px;
   min-width: 0;
 }
 
-.cookie-notice__title {
+.title {
   font-size: 0.95rem;
   line-height: 1.25;
 }
 
-.cookie-notice__message {
+.message {
   margin: 0;
   font-size: 0.86rem;
   line-height: 1.45;
 }
 
-.cookie-notice__button {
+.button {
   flex: 0 0 auto;
   min-width: 84px;
   padding: 8px 14px;
@@ -52,18 +52,18 @@
   border-radius: 999px;
 }
 
-.cookie-notice__button:focus-visible {
+.button:focus-visible {
   outline: 3px solid rgb(47 111 237 / 32%);
   outline-offset: 2px;
 }
 
 @media (max-width: 560px) {
-  .cookie-notice {
+  .container {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .cookie-notice__button {
+  .button {
     width: 100%;
   }
 }

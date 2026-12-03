@@ -1,4 +1,4 @@
-.comment-composer {
+.container {
   position: sticky;
   bottom: 0;
   z-index: 6;
@@ -11,7 +11,7 @@
   );
 }
 
-.comment-composer__surface {
+.surface {
   display: flex;
   align-items: flex-end;
   gap: 8px;
@@ -22,12 +22,12 @@
   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
 }
 
-.comment-composer .comment-composer__input {
+.container .input {
   flex: 1 1 auto;
   min-width: 0;
 }
 
-.comment-composer .comment-composer__send {
+.container .send {
   width: clamp(42px, 11vw, 50px);
   min-width: clamp(42px, 11vw, 50px);
   height: clamp(42px, 11vw, 50px);
@@ -35,21 +35,21 @@
   border-radius: 14px;
 }
 
-.comment-composer .comment-composer__send svg {
+.container .send svg {
   width: 20px;
   height: 20px;
 }
 
-.comment-composer :global(input) {
+.container :global(input) {
   font-size: 16px !important;
 }
 
-.comment-composer--compact .comment-composer__surface {
+.compact .surface {
   gap: 6px;
   padding: 6px;
 }
 
-.comment-composer--compact .comment-composer__send {
+.compact .send {
   width: 40px;
   min-width: 40px;
   height: 40px;

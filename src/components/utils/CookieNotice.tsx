@@ -16,12 +16,12 @@ export default defineComponent({
 
     return () =>
       isVisible.value ? (
-        <aside class={styles['cookie-notice']} role="status" aria-live="polite">
-          <div class={styles['cookie-notice__content']}>
-            <strong class={styles['cookie-notice__title']}>{t('cookieNotice.title')}</strong>
-            <p class={styles['cookie-notice__message']}>{t('cookieNotice.message')}</p>
+        <aside class={styles.container} role="status" aria-live="polite">
+          <div class={styles.content}>
+            <strong class={styles.title}>{t('cookieNotice.title')}</strong>
+            <p class={styles.message}>{t('cookieNotice.message')}</p>
           </div>
-          <button class={styles['cookie-notice__button']} type="button" onClick={dismissNotice}>
+          <button class={styles.button} type="button" onClick={dismissNotice}>
             {t('cookieNotice.dismiss')}
           </button>
         </aside>

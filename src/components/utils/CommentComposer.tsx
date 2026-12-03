@@ -44,13 +44,11 @@ export default defineComponent({
     }
 
     return () => (
-      <div
-        class={[styles['comment-composer'], isCompact.value && styles['comment-composer--compact']]}
-      >
-        <div class={styles['comment-composer__surface']}>
+      <div class={[styles.container, isCompact.value && styles.compact]}>
+        <div class={styles.surface}>
           <NInput
             ref={inputRef}
-            class={styles['comment-composer__input']}
+            class={styles.input}
             value={props.modelValue}
             type="text"
             clearable
@@ -67,7 +65,7 @@ export default defineComponent({
             type="primary"
             strong
             secondary
-            class={styles['comment-composer__send']}
+            class={styles.send}
             loading={props.loading}
             disabled={isSubmitDisabled.value}
             onClick={handleSubmit}
