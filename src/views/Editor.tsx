@@ -128,7 +128,10 @@ export default defineComponent({
       return map[locale.value] || 'zh-CN'
     })
 
-    const allWorks = computed(() => [...worksByCategory.Discussion, ...worksByCategory.Experiment])
+    const allWorks = computed(() => [
+      ...(worksByCategory.Discussion ?? []),
+      ...(worksByCategory.Experiment ?? []),
+    ])
 
     const selectedWork = computed(
       () => allWorks.value.find((work) => work.id === selectedId.value) || null,
@@ -214,8 +217,9 @@ export default defineComponent({
       loading.value = true
       try {
         await Promise.all([loadCategory('Discussion'), loadCategory('Experiment')])
-        if (allWorks.value.length > 0) {
-          selectWork(allWorks.value[0].id)
+        const firstWork = allWorks.value[0]
+        if (firstWork) {
+          selectWork(firstWork.id)
         } else {
           selectedId.value = ''
         }
