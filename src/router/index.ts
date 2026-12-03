@@ -35,7 +35,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/u/:id',
     name: 'profile',
-    component: () => import('../views/Profile.vue'),
+    component: () => import('../views/Profile.tsx'),
     meta: { keepAlive: true },
   },
   {
