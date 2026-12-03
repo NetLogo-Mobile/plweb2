@@ -1,5 +1,5 @@
 import { createApp, watch } from 'vue'
-import App from './App.vue'
+import App from './App.tsx'
 import router from './router/index'
 import i18n from '@i18n/index'
 import ErrorLogger from './services/errorLogger.ts'

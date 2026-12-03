@@ -169,7 +169,7 @@ export async function changeAvatar(file: File): Promise<UserInfo> {
   const newAvatar = (serverUser.Avatar || 0) + 1
 
   // 2. 申请上传凭证。FileSize 按后端契约以非正数上报
-  //    （与封面上传 ExperimentSummary.vue 相同的约定）。
+  //    （与 ExperimentSummary 封面上传相同的约定）。
   //    Request the upload token. The backend contract expects FileSize as a
   //    non-positive number (same convention as the cover flow).
   const token = await requestUploadToken({ FileSize: 0 - Math.abs(file.size), Extension: '.jpg' })

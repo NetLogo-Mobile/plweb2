@@ -89,7 +89,7 @@ export default defineComponent({
     const isLoading = ref(false)
     const upDate = ref(1)
     const replyID = ref('')
-    // App.vue remounts this page per route, so an own-profile result never needs resetting.
+    // App remounts this page per route, so an own-profile result never needs resetting.
     const isOwnProfile = ref(false)
     const avatarChanging = ref(false)
     const selectedTab = ref('Intro')
