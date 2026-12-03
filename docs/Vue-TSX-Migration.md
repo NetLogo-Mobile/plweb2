@@ -1,6 +1,6 @@
 # Vue TSX 迁移现状与后续规划
 
-记录日期：2026-12-03（Asia/Shanghai）。迁移代码更新至：`daf5a9d`，分支：`arendelle-vue-tsx`。
+记录日期：2026-12-03（Asia/Shanghai）。迁移代码更新至：`9cb7443`，分支：`arendelle-vue-tsx`。
 
 本文结合先前迁移会话、子任务记录、当前 Git 状态及本次会话中重新运行的检查整理，供后续接手迁移使用。所有进度和审计数字均为上述日期的快照；后续完成一个批次后应更新本文。
 
@@ -14,24 +14,24 @@
 
 ## 2. 当前结论
 
-- Vue TSX 工具链已经打通，Vue SFC 与 TSX 可以共存。
-- 36 个 SFC 已迁移为 TSX 并提交：23 个组件、1 个布局和全部 12 个页面；P7 的七个页面及 P8 的四个业务页面均逐子任务独立 review、验证并提交。
-- P8 收尾代码通过生产构建、lib 类型检查、全量 ESLint、i18n 和工具链测试；严格 app 类型检查仍有 KaTeX、i18n、API／服务层诊断，没有 P8 页面 TSX 诊断。
-- 目前只剩 `src/App.vue`；P9 入口迁移及后续清理暂未开始。
-- 原迁移任务最后因模型请求超时、会话轮数上限及压缩失败而中断。
+- 项目中的 37 个 SFC 已全部迁移为 TSX 并提交：23 个组件、1 个布局、12 个页面及 App 应用根组件；P7、P8 页面和 P9 App 均按小批次完成。
+- `src/` 下已无 `.vue` 文件；Vite SFC 插件、Vue SFC ESLint 规则及 `.vue` 类型声明已移除。
+- P9 代码通过生产构建、lib 类型检查、全量 ESLint、i18n 和工具链测试；严格 app 类型检查仍有 KaTeX、i18n、API／服务层诊断，没有 App TSX 诊断。
+- P9 入口迁移完成；浏览器主要流程仍待有可用 Chromium 的环境验收，Electron 安装包阶段因网络连接超时未完成。
+- 迁移早期会话曾因超时、会话轮数上限及压缩失败中断；之后已按文档和 Git 历史完成剩余迁移。
 
 ### 2.1 Git 快照
 
 | 项目             | 状态                                                               |
 | ---------------- | ------------------------------------------------------------------ |
 | 当前分支         | `arendelle-vue-tsx`                                                |
-| 迁移代码快照     | `daf5a9d`                                                          |
-| 远端跟踪分支     | `origin/arendelle-vue-tsx` 为 `d48c019`；代码快照领先 5 个提交    |
+| 迁移代码快照     | `9cb7443`                                                          |
+| 远端跟踪分支     | `origin/arendelle-vue-tsx` 为 `56575ba`；代码快照领先 1 个提交    |
 | main 基线        | 本地 `main`、`origin/main` 均为 `d6b1b0d`                          |
-| 相对 main 的提交 | 41 个（`daf5a9d` 代码快照）                                        |
-| 工作区快照       | P8 代码已提交；本文进度更新单独记录                               |
+| 相对 main 的提交 | 43 个（`9cb7443` 代码快照）                                        |
+| 工作区快照       | P9 代码已提交；本文进度更新单独记录                               |
 
-以上为 `daf5a9d` 代码提交后的 Git 快照；本文进度更新作为独立文档提交，后续接手时应重新检查分支引用。
+以上为 `9cb7443` 代码提交后的 Git 快照；本文进度更新作为独立文档提交，后续接手时应重新检查分支引用。
 
 ### 2.2 已提交批次
 
@@ -71,6 +71,7 @@
 | `7a8d21a` | `ExperimentSummary` 页面迁移为 TSX 和 CSS Module；更新路由引用                                        | 独立 review 通过；保留富文本指令、封面操作、权限、导航和评论；修正 CSS Module 类绑定                |
 | `af84d7c` | `Editor` 页面迁移为 TSX 和 CSS Module；更新路由引用                                                  | 独立 review 通过；保留编辑器、预览、加载分页、选择与发布流程                                        |
 | `daf5a9d` | 为 `Editor` 的分类作品数组及首项访问增加严格类型安全保护                                              | 独立复核通过；默认空数组和非空首项选择行为保持一致                                                   |
+| `9cb7443` | `App` 迁移为 TSX；更新入口；删除 Vue SFC 插件、lint 规则、类型声明及剩余 `.vue` 配置                 | 核对 `RouterView`、`KeepAlive`、完整路径 key、CookieNotice、全局点击委托和根样式；生产构建通过       |
 
 `a4b2c48` 同时更新了共享调用方 `Profile.vue` 中 `Block` 的 TSX 导入；对应组件实现在 `9e9409d` 中提交。
 
@@ -84,16 +85,16 @@
 
 ## 3. 文件迁移清单
 
-初始共有 37 个 Vue SFC：23 个组件、12 个页面、App 和 BiLayout。当前磁盘上为 36 个 TSX、1 个 `.vue`。
+初始共有 37 个 Vue SFC：23 个组件、12 个页面、App 和 BiLayout。当前磁盘上为 37 个 TSX，没有 Vue SFC。
 
 | 统计口径     | 数量    | 文件数量占比 |
 | ------------ | ------- | ------------ |
-| 已提交的迁移 | 36 / 37 | 约 97.3%     |
-| 尚未迁移     | 1 / 37   | 约 2.7%      |
+| 已提交的迁移 | 37 / 37 | 100%         |
+| 尚未迁移     | 0 / 37  | 0%           |
 
-这些比例只表示文件数量。已转换的多数是小组件，剩余文件包含复杂页面，不能据此估算剩余工时。
+这些比例只表示文件数量，不用于估算迁移所需工时。
 
-### 3.1 已转换的 25 个文件
+### 3.1 已转换的 37 个文件
 
 | 目录                    | TSX 文件                                                                                                                | 状态   |
 | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------ |
@@ -105,39 +106,38 @@
 | `src/components/blocks/`   | `Block.tsx`、`TopicBlock.tsx`                                                                                            | 已提交 |
 | `src/layout/`              | `BiLayout.tsx`                                                                                                           | 已提交 |
 | `src/views/`               | `About.tsx`、`BlackHole.tsx`、`Comments.tsx`、`Editor.tsx`、`ExperimentSummary.tsx`、`Friends.tsx`、`Home.tsx`、`Notifications.tsx`、`NotFound.tsx`、`Profile.tsx`、`Settings.tsx`、`WorkList.tsx` | 已提交 |
+| `src/`                     | `App.tsx`                                                                                                                 | 已提交 |
 
-### 3.2 剩余的 1 个文件
+### 3.2 剩余文件
 
-| 目录                       | 文件       | 数量 |
-| -------------------------- | ---------- | ---- |
-| `src/`                     | `App.vue`  | 1    |
-
-尚未迁移的清单保留现有文件名；若后续调整命名，应在对应批次一起更新所有引用。
+没有剩余 Vue SFC。Vite、ESLint、TypeScript、格式化脚本和入口引用中针对 `.vue` 的配置均已清理。
 
 ## 4. 当前验证基线
 
-以下为 P8 收尾代码（`daf5a9d`）的最新检查结果：
+以下为 P9 代码（`9cb7443`）的最新检查结果：
 
 | 检查命令 | 结果 | 说明 |
 | --- | --- | --- |
-| `npm run build` | 通过 | 包括 `vue-tsc --build --force`、Vite 生产构建及 PWA service worker 构建 |
+| `npm run build` | 通过 | 包括 TSX 类型构建、Vite 生产构建及 PWA service worker 构建 |
 | `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.lib.json` | 通过 | 源码 lib 类型检查通过 |
-| `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.app.json` | 失败 | 报错位于 KaTeX、i18n、API／服务层；P8 页面 TSX 无诊断 |
+| `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.app.json` | 失败 | 现存诊断位于 KaTeX、i18n、API／服务层；`App.tsx` 无诊断 |
 | `npm run eslint` | 通过 | 0 错误、14 个警告；i18n 键检查通过 |
-| P8 页面定向 ESLint 和 Prettier | 通过 | 四个页面分别完成 TSX lint 与 TSX／CSS Module 格式检查；Editor 有 3 个复杂度／长度警告 |
+| App 定向 ESLint 和 Prettier | 通过 | App TSX／CSS Module 格式通过，定向 lint 无错误 |
 | `npm run test:toolchain` | 通过 | 2 项工具链测试通过 |
-| Profile Playwright 用例 | 未能启动浏览器 | 9 项用例均因缺少匹配的 Chromium 可执行文件而未进入用例逻辑 |
-| `git diff --check` | 通过 | P8 子任务提交前检查无空白错误 |
+| `npm run electron:build` | 部分通过 | 渲染器、Electron main/preload 及 PWA 构建成功；electron-builder 下载阶段因 `ETIMEDOUT` 失败 |
+| Profile Playwright 用例 | 未能启动浏览器 | 9 项用例因缺少匹配的 Chromium 可执行文件未进入用例逻辑（P8 记录） |
+| `npm ls @vitejs/plugin-vue eslint-plugin-vue vue-eslint-parser --depth=0` | 通过 | 无 Vue SFC 构建／lint 依赖残留 |
+| `git diff --check` | 通过 | P9 代码提交前检查无空白错误 |
 
-以下 Playwright 历史记录基于 P3 迁移提交 `f95337c`、`cbea309`、`1145205` 后的代码。P8 收尾时已重跑全量 ESLint 和工具链测试，结果见上表；下表保留其余历史检查结果：
+以下 Playwright 历史记录基于 P3 迁移提交 `f95337c`、`cbea309`、`1145205` 后的代码。P9 收尾时已重跑全量 ESLint、工具链测试、生产构建和 lib 类型检查，结果见上表；下表保留其余历史检查结果：
 
 | 检查命令                                                                                                            | 结果         | 说明                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------ |
 | `npm run build`                                                                                                     | 通过         | 完成 `vue-tsc --build --force`、Vite 生产构建和 PWA service worker 构建                                |
-| `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.lib.json`                                                  | 通过         | 覆盖当前源代码中的 Vue 和 TSX 文件                                                                     |
+| `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.lib.json`                                                  | 通过         | 覆盖当时源代码中的 Vue 和 TSX 文件                                                                     |
 | `npm run eslint`                                                                                                    | 通过         | 0 错误、17 个已有警告；随后 i18n 键与翻译检查通过                                                      |
 | `npm run test:toolchain`                                                                                            | 通过         | 2 项：Workbox 资源收集与忽略规则、Electron 打包文件匹配                                                |
-| `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.app.json`                                                  | 失败         | 错误集中在 KaTeX、现有 Vue 页面和服务代码；本次没有 `.tsx` 文件诊断                                    |
+| `npm exec -- vue-tsc --noEmit --pretty false -p tsconfig.app.json`                                                  | 失败         | 当时错误集中在 KaTeX、Vue 页面和服务代码；本次没有 `.tsx` 文件诊断                                      |
 | `git diff --check`                                                                                                  | 通过         | 检查了已跟踪文件的未提交 diff                                                                          |
 | `npm exec -- playwright test --config scripts/tests/playwright.config.ts error-handling.spec.ts --project=chromium` | 浏览器未启动 | webServer 在 `127.0.0.1:48080` 成功启动；8 项测试因缺少 Playwright Chromium 可执行文件而未进入用例逻辑 |
 | CommentComposer 定向 Playwright（Edge）交互检查                                                                     | 通过         | 检查提交／IME、响应式样式和聚焦后的滚动定位                                                            |
@@ -157,11 +157,11 @@
 
 ### 4.2 其他已有提示
 
-P8 收尾全量 ESLint 有 14 个警告，主要涉及复杂度、函数长度和回调嵌套。构建仍有大体积 chunk、WASM 依赖中 Node 模块的浏览器兼容提示，以及 PWA 使用的构建选项弃用提示。这些均未阻止本次构建，后续优化应按具体问题独立安排。
+P9 收尾全量 ESLint 有 14 个警告，主要涉及复杂度、函数长度和回调嵌套。构建仍有大体积 chunk、WASM 依赖中 Node 模块的浏览器兼容提示，以及 PWA 使用的构建选项弃用提示。这些均未阻止本次构建，后续优化应按具体问题独立安排。
 
 ## 5. 依赖治理现状
 
-目前新增了 JSX 插件及其相关依赖，尚未实施依赖精简或安全修复。历史审计曾报告完整依赖树有 10 个受影响条目，本次重新审计结果如下：
+项目保留 JSX 插件及其运行依赖；P9 迁移中已删除不再使用的 Vue SFC 插件和 SFC lint 工具。P2 所列的其他依赖精简与安全修复尚未实施。历史审计曾报告完整依赖树有 10 个受影响条目，本次重新审计结果如下：
 
 | 命令                   | 当前结果                        |
 | ---------------------- | ------------------------------- |
@@ -204,7 +204,7 @@ ActionSheet 和 ApiErrorDialog 已分别作为小批次完成独立 review、验
 
 ### P3–P9：按依赖关系推进 SFC 迁移
 
-P3 公共组件与布局、P4 展示项与卡片、P5 列表与内容区块、P6 独立弹窗、P7 基础／列表页面和 P8 核心业务页面均已完成。P7 与 P8 均逐页面独立 review 并分别提交。当前按使用者要求停在 P8；P9 入口迁移尚未开始。
+P3 公共组件与布局、P4 展示项与卡片、P5 列表与内容区块、P6 独立弹窗、P7 基础／列表页面、P8 核心业务页面和 P9 应用入口均已完成。P7、P8 按页面分别 review 和提交；P9 完成 App TSX 迁移及 SFC 工具链清理。
 
 | 阶段                        | 范围                                                                                          | 重点                                                                                                                                         |
 | --------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -214,24 +214,22 @@ P3 公共组件与布局、P4 展示项与卡片、P5 列表与内容区块、P6
 | P6 其他独立弹窗（已完成）   | `loginModel`、`userProfileDialog`                                                             | 独立 review 通过；保留 i18n 插件注入、Naive UI 插槽和双向绑定、登录反馈、用户卡片交互及卸载清理                                            |
 | P7 基础页面与列表页面（已完成） | `About`、`Settings`、`BlackHole`、`Friends`、`Notifications`、`WorkList`、`Comments`        | 七个页面分别独立 review 和提交；验证路由、激活逻辑、分页、设置持久化和标签页行为                                                             |
 | P8 核心业务页面（已完成）      | `Home`、`Profile`、`ExperimentSummary`、`Editor`                                              | 四个页面分别独立 review 和提交；核对登录、个人资料、富文本、评论、封面上传、编辑／发布及严格类型问题                                          |
-| P9 应用入口与清理           | `App`、`src/main.ts` 的入口引用及剩余配置                                                     | `RouterView` 插槽、`KeepAlive`、`route.fullPath` key、用户卡片点击委托、全局样式和挂载流程；最后评估 SFC 插件、lint 规则和声明文件的保留需求 |
+| P9 应用入口与清理（已完成） | `App`、`src/main.ts` 的入口引用及剩余配置                                                     | `RouterView` 插槽、`KeepAlive`、`route.fullPath` key、用户卡片点击委托、全局样式和挂载流程；移除 SFC 插件、lint 规则和声明文件 |
 
-P7–P9 范围原先覆盖剩余的 11 个页面和 App。P7、P8 完成后仅剩 `App.vue`，留待 P9；本次按使用者要求在 P8 完成后停止。Vue SFC 与 TSX 可以混用，因此迁移公共组件时可以同步更新仍为 SFC 的调用方。
+P7–P9 范围原先覆盖剩余的 11 个页面和 App，目前全部完成。当前源码不再包含 Vue SFC，相关 Vite、ESLint、TypeScript、package scripts 和模块声明均已清理。
 
 迁移相关组件时还要保留这些具体行为：`CommentComposer` 的 IME 输入、更新事件和焦点控制；`infiniteScroll` 的 `IntersectionObserver` 生命周期及暴露的重置方法；CSS Modules 转换时核对全局选择器、跨组件样式和测试选择器。列表迁移需保留分页重试和重复加载锁定。
 
 ### P10：集成验收与文档同步
 
-- [ ] 完成首页、导航、个人页、作品详情、评论、好友、通知、设置、编辑器和独立弹窗的主要流程回归。
-- [ ] 复跑生产构建、ESLint、i18n、工具链测试及两个口径的类型检查，记录严格检查仍未解决的问题。
-- [ ] 对依赖、打包或入口有影响的批次，验证 PWA 资源缓存与 Electron 构建／启动。
-- [ ] 复查 `.vue` 引用、组件导入、动态路由、旧样式和多余依赖，更新组件数量、提交及验收状态。
-- [ ] 同步 README、服务说明与 `docs/AGENTS.md` 中受迁移影响的约定。
+- [ ] 在可用 Chromium 的环境中完成首页、导航、个人页、作品详情、评论、好友、通知、设置、编辑器和独立弹窗的主要流程回归。当前检查环境缺少匹配的 Playwright Chromium。
+- [x] 复跑生产构建、ESLint、i18n、工具链测试及两个口径的类型检查，并记录严格检查仍未解决的问题。
+- [ ] PWA 构建通过；Electron 渲染器、main 和 preload 构建通过，但 electron-builder 取包阶段因网络 `ETIMEDOUT` 失败，需在网络可用时重试。
+- [x] 复查源码 SFC、组件导入、动态路由和 SFC 配置；更新组件数量、提交和验收状态。
+- [x] 更新 `docs/AGENTS.md` 的 TSX、App 入口、布局和新增页面约定；README 与服务说明中没有需要同步的 SFC 实现说明。
 - [ ] 同步可用的项目技能说明。
 
-`docs/AGENTS.md` 仍包含 SFC／scoped CSS 约定、Vite 7、Naive UI 仅使用离散 API 等旧描述；当前代码使用 Vite 8.3.5，并存在 Naive UI 组件导入。后续更新指南时应以代码和本迁移目标核对这些内容。
-
-`skills-lock.json` 记录了 `plweb-skill`、代码 review 和 Vue 相关技能，但本次在工作区内没有找到对应的 `SKILL.md`，当前会话技能目录也没有这些技能。技能安装位置及更新入口尚待恢复和核实，该同步项尚未完成。
+`skills-lock.json` 记录了 `plweb-skill`、代码 review 和 Vue 相关技能，但工作区和当前会话技能目录均没有相应的 `SKILL.md`。技能安装位置及更新入口尚待恢复和核实；请使用者提供或恢复对应技能文件后再同步。
 
 ## 7. 实现、review 与验收方法
 
@@ -283,9 +281,9 @@ E2E 配置位于 `scripts/tests/playwright.config.ts`，测试专用 Vite server
 
 ### 7.4 完成标准
 
-每个迁移批次完成的标准为：代码转换和调用方更新落地，独立 review 的问题已处理，相关检查及交互场景通过，提交和文档有记录。工作区中只有一个 TSX 文件，还不足以视为批次完成。
+每个迁移批次完成的标准为：代码转换和调用方更新落地，review 中的问题已处理，相关检查及交互场景通过，提交和文档有记录。当前 37 个源 SFC 均已迁移；整项验收仍受浏览器和 Electron 下载网络条件限制。
 
-整项迁移收尾时，应完成可行范围内的 SFC 转换，说明保留项及原因，完成主要流程回归和依赖治理，并明确严格类型检查仍存的具体问题。对修复行为或升级产生的变化，在对应提交中记录原因和验收方式。
+源码 SFC 迁移已全部完成，无需保留 SFC 插件。整项收尾的剩余工作是浏览器主要流程回归、Electron 包装验证、技能文件恢复，以及独立的依赖治理任务；严格类型检查遗留问题已记录。对修复行为或升级产生的变化，在对应提交中记录原因和验收方式。
 
 ## 8. 迁移会话交接摘要
 
