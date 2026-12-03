@@ -41,7 +41,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/f',
     name: 'friends',
-    component: () => import('../views/Friends.vue'),
+    component: () => import('../views/Friends.tsx'),
     meta: { keepAlive: true },
   },
   {
