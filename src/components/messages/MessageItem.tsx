@@ -65,31 +65,31 @@ export default defineComponent({
       const richTextDirective = resolveDirective('richText')
 
       return (
-        <div class={styles['message-item__container']} onClick={handleReply}>
+        <div class={styles.container} onClick={handleReply}>
           <div class="img">
             <img
-              class={styles['message-item__avatar']}
+              class={styles.avatar}
               src={avatarUrl.value}
               onClick={withModifiers(() => showUserCard(props.message.UserID), ['stop'])}
             />
           </div>
-          <div class={[styles['message-item__notification'], 'notification']}>
-            <div class={[styles['message-item__title'], 'notification_title']}>
+          <div class={[styles.notification, 'notification']}>
+            <div class={[styles.title, 'notification_title']}>
               <div class="name">{props.message.Nickname}</div>
-              <div class={[styles['message-item__time'], 'time']}>
+              <div class={[styles.timeLabel, 'time']}>
                 {formatDate(props.message.ID, true)}
               </div>
               {currentUserId === props.message.UserID && (
                 <div
-                  class={[styles['message-item__delete'], 'delete']}
+                  class={[styles.deleteAction, 'delete']}
                   onClick={withModifiers(deleteMsg, ['stop'])}
                 >
                   {t('messagesI18n.delete')}
                 </div>
               )}
             </div>
-            <div class={[styles['message-item__message'], 'notification_message']}>
-              {withDirectives(<div class={[styles['message-item__text'], 'notification_text']} />, [
+            <div class={[styles.message, 'notification_message']}>
+              {withDirectives(<div class={[styles.text, 'notification_text']} />, [
                 [
                   richTextDirective!,
                   () =>

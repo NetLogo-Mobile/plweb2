@@ -1,4 +1,4 @@
-.message-item__container {
+.container {
   height: fit-content;
   width: calc(100% - 5px);
   margin-left: 5px;
@@ -12,29 +12,29 @@
   word-break: break-all;
 }
 
-.message-item__container:hover {
+.container:hover {
   background-color: #f0f0f0;
 }
 
-.message-item__avatar {
+.avatar {
   height: 60px;
   width: 60px;
   border-radius: 50%;
 }
 
-.message-item__avatar::after {
+.avatar::after {
   content: '';
   mix-blend-mode: luminosity;
 }
 
-.message-item__notification {
+.notification {
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
 
-.message-item__notification-icon {
+.notificationIcon {
   width: 20px;
   height: 20px;
   top: 2px;
@@ -42,7 +42,7 @@
   display: flex;
 }
 
-.message-item__title {
+.title {
   display: flex;
   width: 100%;
   flex-direction: row;
@@ -52,14 +52,14 @@
   white-space: nowrap;
 }
 
-:global(.delete).message-item__delete {
+:global(.delete).deleteAction {
   margin-left: auto;
   padding-right: 15px;
   color: red;
   font-weight: lighter;
 }
 
-.message-item__message {
+.message {
   width: 100%;
   height: fit-content;
   display: flex;
@@ -67,7 +67,7 @@
   gap: 5px;
 }
 
-.message-item__text {
+.text {
   font-size: 1em;
   text-align: left;
   height: fit-content;
@@ -78,31 +78,31 @@
   text-overflow: hidden;
 }
 
-.message-item__icon {
+.icon {
   height: 16px;
   width: 16px;
 }
 
-.message-item__container:hover {
+.container:hover {
   background-color: #f0f0f0;
 }
 
-:global(.time).message-item__time {
+:global(.time).timeLabel {
   margin-left: 5px;
   font-weight: normal;
   color: grey;
 }
 
-div.message-item__container,
-div.message-item__container > :global(.img),
-div.message-item__notification,
-div.message-item__title,
-div.message-item__message,
-div.message-item__text {
+div.container,
+div.container > :global(.img),
+div.notification,
+div.title,
+div.message,
+div.text {
   box-sizing: border-box;
 }
 
-.message-item__message img {
+.message img {
   max-width: 90%;
   height: auto;
 }
