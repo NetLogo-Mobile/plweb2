@@ -55,28 +55,28 @@ function renderNotification(
   const richTextDirective = resolveDirective('richText')!
 
   return (
-    <div class={[styles['notification-item__container'], 'notification_container']}>
+    <div class={[styles.container, 'notification_container']}>
       <div
-        class={[styles['notification-item__avatar-wrapper'], 'img']}
+        class={[styles.avatarWrapper, 'img']}
         onClick={withModifiers(() => {
           if (notification.Users[0]) showUserCard(notification.Users[0])
         }, ['stop'])}
       >
-        <img class={styles['notification-item__avatar']} src={getPath(avatarUrl)} />
+        <img class={styles.avatar} src={getPath(avatarUrl)} />
       </div>
-      <div class={[styles['notification-item__notification'], 'notification']}>
+      <div class={[styles.notification, 'notification']}>
         {withDirectives(
-          <div class={[styles['notification-item__title'], 'notification_title']} />,
+          <div class={[styles.title, 'notification_title']} />,
           [[richTextDirective, () => parse(notification.msg_title)]],
         )}
         <div
-          class={[styles['notification-item__message'], 'notification_message']}
+          class={[styles.message, 'notification_message']}
           onClick={showComment}
         >
-          <div class={[styles['notification-item__icon'], 'notification_icon']}>
-            <img class={styles['notification-item__icon']} src={getPath(messageIconUrl)} />
+          <div class={[styles.icon, 'notification_icon']}>
+            <img class={styles.icon} src={getPath(messageIconUrl)} />
           </div>
-          <div class={[styles['notification-item__text'], 'notification_text']}>
+          <div class={[styles.text, 'notification_text']}>
             {withDirectives(<NEllipsis expandTrigger="click" lineClamp={2} tooltip={false} />, [
               [richTextDirective, () => parse(notification.msg)],
             ])}
