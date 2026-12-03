@@ -47,7 +47,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/l/:config',
     name: 'list',
-    component: () => import('../views/WorkList.vue'),
+    component: () => import('../views/WorkList.tsx'),
     meta: { keepAlive: true },
   },
   {
