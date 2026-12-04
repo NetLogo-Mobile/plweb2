@@ -25,6 +25,8 @@ To start a contribution follow these steps
 
 Before you modify the code youd better run `npm run dev` to start the dev server.This will automatically apply your notifications to the browser.And you can also preview the current version on your smart phone or other devices.Most importantly, if you want to add some features related to the API,please read the [API Interface Documentation](./src/services//api/readme.md).
 
+The dev server now uses `http://localhost:48080` for both `npm run dev` and `npm run electron:dev`. Vite, Playwright, and CI share the port from `config.devPort` in `package.json`; change it there to keep them aligned. If the port is occupied, startup fails instead of selecting another port.
+
 **If you are using agents**, please install skills using `npx skills update`.And read AGENTS.md in docs.
 
 
