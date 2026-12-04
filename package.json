@@ -3,6 +3,9 @@
   "private": true,
   "version": "1.2.4",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "main": "./dist-electron/main.js",
   "config": {
     "devPort": 48080
@@ -29,7 +32,7 @@
     "mermaid": "^12.2.0",
     "prettier": "^3.6.2",
     "vue": "^3.5.44",
-    "vue-i18n": "^11.1.12",
+    "vue-i18n": "^11.4.25",
     "vue-router": "^4.6.3"
   },
   "devDependencies": {
@@ -60,7 +63,7 @@
     "workbox-build": {
       "glob": "^14.0.6"
     },
-    "tar": "^8.0.2"
+    "tar@<=8.0.1": "^8.0.2"
   },
   "optionalDependencies": {
     "@rollup/rollup-linux-x64-gnu": "^4.60.1"
