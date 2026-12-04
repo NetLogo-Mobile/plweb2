@@ -49,6 +49,7 @@ test.describe('Fuzz Testing', () => {
       type: 'console-error' | 'page-error'
       message: string
       url: string
+      sourceUrl?: string
       timestamp: number
     }
     const errors: FuzzError[] = []
@@ -60,6 +61,7 @@ test.describe('Fuzz Testing', () => {
           type: 'console-error',
           message: msg.text(),
           url: page.url(),
+          sourceUrl: msg.location().url || undefined,
           timestamp: Date.now(),
         })
       }
@@ -150,14 +152,8 @@ test.describe('Fuzz Testing', () => {
       } catch {}
     }
 
-    if (errors.length > 0) {
-      writeFileSync(join(screenshotsDir, 'fuzz-errors.json'), JSON.stringify(errors, null, 2))
-      console.log(`\n❌ Fuzz 测试发现 ${errors.length} 个错误 (${testInfo.project.name})`)
-      for (const err of errors.slice(0, 20)) {
-        console.log(`  [iter ${err.iteration}] [${err.type}] ${err.message.slice(0, 200)}`)
-      }
-      if (errors.length > 20) console.log(`  ... 还有 ${errors.length - 20} 个错误`)
-    }
+    // Preserve every observation, including known noise, for resource diagnostics.
+    writeFileSync(join(screenshotsDir, 'fuzz-errors.json'), JSON.stringify(errors, null, 2))
 
     const NOISE_PATTERNS = [
       'favicon',
@@ -182,6 +178,24 @@ test.describe('Fuzz Testing', () => {
       'AbortError',
     ]
     const filteredErrors = errors.filter((e) => !NOISE_PATTERNS.some((kw) => e.message.includes(kw)))
+    const noiseCount = errors.length - filteredErrors.length
+
+    if (noiseCount > 0) {
+      console.log(
+        `\nℹ️ Fuzz 记录 ${noiseCount} 条已知资源/导航噪声 (${testInfo.project.name})，详见 fuzz-errors.json`,
+      )
+    }
+    if (filteredErrors.length > 0) {
+      console.log(`\n❌ Fuzz 测试发现 ${filteredErrors.length} 个错误 (${testInfo.project.name})`)
+      for (const err of filteredErrors.slice(0, 20)) {
+        console.log(
+          `  [iter ${err.iteration}] [${err.type}] ${err.message.slice(0, 200)} (${err.sourceUrl || err.url})`,
+        )
+      }
+      if (filteredErrors.length > 20) {
+        console.log(`  ... 还有 ${filteredErrors.length - 20} 个错误`)
+      }
+    }
 
     expect(
       filteredErrors.length,
