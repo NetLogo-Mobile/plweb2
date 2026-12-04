@@ -1,5 +1,5 @@
 import { createApp } from 'vue'
-import loginModel from '../../components/popup/loginModel.vue'
+import loginModel from '../../components/popup/loginModel.tsx'
 import i18n from '@i18n/index'
 
 export default async function showLoginModel() {

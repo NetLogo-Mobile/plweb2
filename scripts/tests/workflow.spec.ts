@@ -20,7 +20,7 @@ test.describe('用户操作流程 (Workflows)', () => {
     const blockContainer = page.locator('.block-container')
     await expect(blockContainer).toBeVisible({ timeout: 10000 })
 
-    // 首页项目链接：TopicBlock 内 brief.vue 渲染为 <router-link>（<a>）
+    // 首页项目链接：TopicBlock 内 brief 渲染为路由链接（<a>）
     // 直接匹配指向 /p/ 的链接
     const firstWork = page.locator('.block-container a[href*="/p/"]').first()
     await expect(firstWork).toBeVisible({ timeout: 10000 })
@@ -57,7 +57,7 @@ test.describe('用户操作流程 (Workflows)', () => {
       expect(url).toContain('/s')
       await assertNoWhiteScreen(page)
 
-      const pageTitle = page.locator('.page-title')
+      const pageTitle = page.getByRole('heading', { level: 1 })
       await expect(pageTitle).toBeVisible({ timeout: 5000 })
     }
   })
@@ -96,16 +96,16 @@ test.describe('用户操作流程 (Workflows)', () => {
     await userArea.click()
     await page.waitForTimeout(1000)
 
-    const loginCard = page.locator('.container .card').first()
-    await expect(loginCard).toBeVisible({ timeout: 5000 })
+    const loginDialog = page.getByRole('dialog')
+    await expect(loginDialog).toBeVisible({ timeout: 5000 })
 
-    const emailInput = page.locator('.inputArea input').first()
+    const emailInput = loginDialog.locator('input[name="username"]')
     await emailInput.fill(fakeEmail)
 
-    const passwordInput = page.locator('.inputArea input[type="password"]').first()
+    const passwordInput = loginDialog.locator('input[name="password"]')
     await passwordInput.fill(fakePassword)
 
-    const loginButton = page.locator('.loginButton').first()
+    const loginButton = loginDialog.getByTestId('login-submit')
     await expect(loginButton).toBeVisible()
     await loginButton.click()
     await page.waitForTimeout(2000)
@@ -160,7 +160,7 @@ test.describe('用户操作流程 (Workflows)', () => {
     const blockContainer = page.locator('.block-container')
     await expect(blockContainer).toBeVisible({ timeout: 15000 })
 
-    const headerTitle = page.locator('.header-container h1')
+    const headerTitle = page.locator('#blackhole').getByRole('heading', { level: 1 }).first()
     await expect(headerTitle).toBeVisible()
   })
 

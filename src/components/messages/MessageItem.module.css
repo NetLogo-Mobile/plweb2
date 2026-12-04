@@ -1,0 +1,108 @@
+.container {
+  height: fit-content;
+  width: calc(100% - 5px);
+  margin-left: 5px;
+  margin-top: 5px;
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  background: white;
+  /* white-space: nowrap; */
+  overflow: hidden;
+  word-break: break-all;
+}
+
+.container:hover {
+  background-color: #f0f0f0;
+}
+
+.avatar {
+  height: 60px;
+  width: 60px;
+  border-radius: 50%;
+}
+
+.avatar::after {
+  content: '';
+  mix-blend-mode: luminosity;
+}
+
+.notification {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.notificationIcon {
+  width: 20px;
+  height: 20px;
+  top: 2px;
+  background-color: transparent;
+  display: flex;
+}
+
+.title {
+  display: flex;
+  width: 100%;
+  flex-direction: row;
+  font-size: 1em;
+  margin-right: auto;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+:global(.delete).deleteAction {
+  margin-left: auto;
+  padding-right: 15px;
+  color: red;
+  font-weight: lighter;
+}
+
+.message {
+  width: 100%;
+  height: fit-content;
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+}
+
+.text {
+  font-size: 1em;
+  text-align: left;
+  height: fit-content;
+  /* overflow-wrap: break-word; */
+  max-width: 100%;
+  white-space: wrap;
+  overflow: hidden;
+  text-overflow: hidden;
+}
+
+.icon {
+  height: 16px;
+  width: 16px;
+}
+
+.container:hover {
+  background-color: #f0f0f0;
+}
+
+:global(.time).timeLabel {
+  margin-left: 5px;
+  font-weight: normal;
+  color: grey;
+}
+
+div.container,
+div.container > :global(.img),
+div.notification,
+div.title,
+div.message,
+div.text {
+  box-sizing: border-box;
+}
+
+.message img {
+  max-width: 90%;
+  height: auto;
+}

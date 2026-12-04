@@ -1,5 +1,5 @@
 import { createApp } from 'vue'
-import ActionSheet from '../../components/popup/actionSheet.vue'
+import ActionSheet from '../../components/popup/actionSheet.tsx'
 
 /**
  * To show an action sheet. Click outside to close.Click option to callback.
@@ -12,14 +12,25 @@ export default function showActionSheet(
   onSelect: (idx: number) => void,
 ) {
   const div = document.createElement('div')
+  const previousFocus = document.activeElement
   document.body.appendChild(div)
   const app = createApp(ActionSheet, {
     options,
-    close: () => {
-      app.unmount()
-      div.remove()
-    },
+    close,
     onSelect,
   })
   app.mount(div)
+  const initialFocusTarget =
+    div.querySelector<HTMLButtonElement>('button') ??
+    div.querySelector<HTMLElement>('[tabindex="-1"]')
+  initialFocusTarget?.focus()
+
+  function close() {
+    const shouldRestoreFocus = div.contains(document.activeElement)
+    app.unmount()
+    div.remove()
+    if (shouldRestoreFocus && previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+      previousFocus.focus()
+    }
+  }
 }

@@ -1,5 +1,5 @@
 /**
- * 作品详情页测试 - ExperimentSummary.vue
+ * 作品详情页测试 - ExperimentSummary
  *
  * 测试内容：
  * - 作品详情页加载
@@ -103,7 +103,7 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
           Status: 200,
           Message: 'OK',
           // Data 本身就是 Summary 对象，不要嵌套在 Data.Summary 里
-          // See: ExperimentSummary.vue fetchSummary() → data.value = res.Data
+          // See: ExperimentSummary fetchSummary() → data.value = res.Data
           Data: {
             $type: 'Quantum.Models.Contents.Summary, Quantum Models',
             Type: 0,

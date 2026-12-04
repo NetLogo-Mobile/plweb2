@@ -1,38 +1,28 @@
-import vue from 'eslint-plugin-vue'
 import typescript from '@typescript-eslint/eslint-plugin'
 import typescriptParser from '@typescript-eslint/parser'
-import vueEslintParser from 'vue-eslint-parser'
 
 export default [
   {
-    files: ['**/*.ts', '**/*.vue'],
+    files: ['**/*.ts', '**/*.tsx'],
     ignores: ['**/*.js'],
     languageOptions: {
-      parser: vueEslintParser,
+      parser: typescriptParser,
       parserOptions: {
-        parser: typescriptParser,
         projectService: true,
-        extraFileExtensions: ['.vue'],
         ecmaVersion: 2020,
+        ecmaFeatures: { jsx: true },
       },
     },
     plugins: {
       '@typescript-eslint': typescript,
-      vue: vue,
     },
     rules: {
       ...typescript.configs.recommended.rules,
-      ...vue.configs.recommended.rules,
       'no-console': ['off'],
       'no-debugger': ['error'],
       '@typescript-eslint/no-explicit-any': ['off'],
-      'vue/no-v-html': ['off'],
       'no-implicit-globals': 'error',
       'max-params': ['warn', 6],
-      'vue/order-in-components': 'error',
-      'vue/no-mutating-props': 'error',
-      'vue/require-prop-types': 'warn',
-      'vue/no-ref-as-operand': 'error',
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-unused-vars': [
         'warn',

@@ -1,5 +1,5 @@
 /**
- * 首页测试 - Home.vue
+ * 首页测试 - Home
  *
  * 测试内容：
  * - 首页加载与渲染
@@ -50,8 +50,7 @@ test.describe('首页 (Home)', () => {
     await waitForPageReady(page)
     const userArea = page.locator('.user')
     await userArea.click()
-    const loginCard = page.locator('.container .card').first()
-    await expect(loginCard).toBeVisible({ timeout: 5000 })
+    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 })
   })
 
 

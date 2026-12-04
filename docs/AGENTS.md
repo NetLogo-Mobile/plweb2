@@ -7,17 +7,17 @@
 ## 1. 项目概述
 
 - **项目**: plweb2 — 物理实验室 (Physics Lab) 的 Web 社区前端
-- **技术栈**: Vue 3 (Composition API, `<script setup lang="ts">`) + TypeScript + Vite 7
+- **技术栈**: Vue 3 Composition API + TSX + TypeScript + Vite 8.3.5
 - **包管理**: npm (package-lock.json)
 - **Node 要求**: 参见 package.json 中 engines 字段 (未指定则任意现代版本)
-- **UI 库**: Naive UI (devDependency, 仅通过 `createDiscreteApi` 使用, 无组件式使用)
+- **UI 库**: Naive UI (用于页面组件及 `createDiscreteApi`)
 - **PWA**: vite-plugin-pwa + Workbox (injectManifest 策略)
 - **支持语言**: 中文, 英文, 德文, 日文, 法文
 
 **关键设计原则**:
 - 所有 API 请求走 `getData` (不允许绕过)
-- 所有组件函数/逻辑在 `<script setup lang="ts">` 中
-- 所有组件使用 BEM 命名的 scoped CSS
+- Vue 组件使用 `defineComponent`、Composition API 和 TSX
+- 组件样式使用 CSS Modules；确需全局影响的样式明确使用全局选择器或独立 CSS
 - 无 Pinia/Vuex — 组件间通信通过 EventEmitter 和 storageManager 进行
 - 弹窗类 UI 脱离主 Vue 应用根节点独立挂载
 
@@ -31,17 +31,18 @@
 - 注入 `window.$ErrorLogger` (ErrorLogger 实例) 和 `window.$Logger` (LogManager 实例)
 - 引入 `highlight.js` 的 GitHub 主题 CSS
 
-### src/App.vue
-- `<CookieNotice />` 放在 `<router-view>` 之前
-- 使用 `<keep-alive>` 缓存路由组件 (设置页 `keepAlive: false`, 其余 `true`)
+### src/App.tsx
+- `<CookieNotice />` 放在 `<RouterView>` 之前
+- 使用 `<KeepAlive>` 缓存路由组件 (设置页和编辑器 `keepAlive: false`, 其余 `true`)
 - 全局点击委托: 点击 `.RUser` 元素弹出用户卡片 (`showUserCard`)
+- 路由视图按 `$route.fullPath` 设置组件 key
 
 ---
 
 ## 3. 路由系统
 
 **文件**: `src/router/index.ts`
-**模式**: `createWebHashHistory("/plweb2/")` — 所有 URL 以 `#/plweb2/` 开头
+**模式**: `createWebHashHistory()`，以 Vite `base` 解析部署子路径和 hash history
 
 | 路径 | 页面 | keepAlive |
 |---|---|---|
@@ -55,7 +56,11 @@
 | `/f` | 好友 | true |
 | `/l/:config` | 作品列表 | true |
 | `/s` | 设置 | false |
+| `/e/:category?/:id?` | 编辑器 | false |
+| `/about` | 关于 | true |
 | `/:catchAll(.*)` | 404 | true |
+
+旧路径 `/black-hole`、`/notifications`、`/ExperimentSummary/...`、`/Comments/...`、`/profile/...`、`/friends`、`/list/...` 和 `/settings` 重定向到规范路由。
 
 ---
 
@@ -345,7 +350,6 @@ t('cookieNotice.title');
 ### 全局声明
 - `src/global.d.ts`: 扩展 `Window` 接口 (`$Logger`, `$ErrorLogger`)
 - `src/types/global.d.ts`: 扩展 `ErrorConstructor`
-- `src/shims-vue.d.ts`: `*.vue` 模块声明
 - `src/shims-katex.d.ts`: KaTeX auto-render 模块声明
 
 ---
@@ -369,29 +373,34 @@ t('cookieNotice.title');
 
 ---
 
-## 16. Vue 组件约定
+## 16. Vue TSX 组件约定
 
 ### 目录结构
 ```
 src/components/
-  blocks/       — Block.vue, TopicBlock.vue
-  friends/      — item.vue, list.vue
-  messages/     — MessageItem, MessageList, NotificationItem, NotificationList
-  popup/        — 弹窗/单独立挂载组件 (actionSheet, ApiErrorDialog, loginModel, userProfileDialog)
-  projects/     — brief, detailed, item, wortList
-  utils/        — CommentComposer, CookieNotice, Footer, Header, infiniteScroll, Tag, TagLarger
+  blocks/       — Block.tsx, TopicBlock.tsx
+  friends/      — item.tsx, list.tsx
+  messages/     — MessageItem.tsx, MessageList.tsx, NotificationItem.tsx, NotificationList.tsx
+  popup/        — actionSheet.tsx, ApiErrorDialog.tsx, loginModel.tsx, userProfileDialog.tsx
+  projects/     — brief.tsx, detailed.tsx, item.tsx, wortList.tsx
+  utils/        — CommentComposer.tsx, CookieNotice.tsx, Footer.tsx, Header.tsx,
+                  infiniteScroll.tsx, Tag.tsx, TagLarger.tsx
+src/layout/     — BiLayout.tsx, useResponsive.ts
+src/views/      — TSX pages; App.tsx is the application root
 ```
 
 ### 组件规范
-- 使用 `<script setup lang="ts">` + TypeScript
-- 使用 scoped CSS 和 BEM 命名
+- 使用 `defineComponent` + TypeScript TSX
+- 局部样式使用与组件同名的 CSS Module (`Component.module.css`)
+- CSS Modules 不会自动作用于普通 DOM 子树；跨组件选择器应显式标记 `:global(...)`
 - 国际化使用 `useI18n()` (不使用 `this.$t`)
 - 组件名使用 PascalCase, 文件名保持一致
-- 弹窗组件 (`src/services/popup/` 中的 .vue 文件) 独立挂载, 不通过 App.vue 路由
+- 弹窗 UI 组件位于 `src/components/popup/`；`src/services/popup/` 中的服务负责独立挂载
 - 内置 `<keep-alive>` 缓存路由组件 (见路由表)
+- 项目源码当前不保留 Vue SFC；如未来重新引入 SFC，需同步恢复 Vite、ESLint 和 TypeScript 支持配置
 
 ### 布局组件
-- `src/layout/BiLayout.vue`: 响应式双列布局 (宽屏左右, 竖屏上下)
+- `src/layout/BiLayout.tsx`: 响应式双列布局 (宽屏左右, 竖屏上下)
 - `src/layout/useResponsive.ts`: 提供 `width`, `height`, `isPortrait`, `isCompact`, `isUltraCompact`, `blockItemsPerRow` 响应式状态
 
 ---
@@ -454,10 +463,11 @@ VITE_STATIC_URL=https://physics-lab.oss-cn-hongkong.aliyuncs.com
 ## 21. 常见开发模式
 
 ### 新增一个页面
-1. 在 `src/views/` 中创建 `.vue` 文件
+1. 在 `src/views/` 中创建 `.tsx` 文件，使用 `defineComponent` 和 Composition API
 2. 在 `src/router/index.ts` 中添加路由 (懒加载)
 3. 添加 i18n 翻译到所有 5 个语言文件
 4. 保持 `keepAlive` 一致性
+5. 页面样式放在对应的 `.module.css` 文件；跨组件样式显式保留全局选择器
 
 ### 新增一个 API 端点
 1. 在 `src/services/api/types.ts` 的 `ApiPath` 中补充类型
@@ -478,7 +488,7 @@ VITE_STATIC_URL=https://physics-lab.oss-cn-hongkong.aliyuncs.com
 3. 在模板中使用 `t('section.key')`
 
 ### 新增一个弹窗
-1. 创建 `.vue` 文件在 `src/components/popup/`
+1. 创建 TSX 组件在 `src/components/popup/`
 2. 创建对应的 `.ts` 文件在 `src/services/popup/`
 3. 使用 `createApp(Component).mount(div)` 独立挂载
 4. 在 `src/services/popup/index.ts` 中重新导出
@@ -502,9 +512,9 @@ VITE_STATIC_URL=https://physics-lab.oss-cn-hongkong.aliyuncs.com
 
 ## 23. 构建与部署要点
 
-- 构建命令: `npm run build` (先 `vue-tsc -b` 类型检查, 再 `vite build`)
+- 构建命令: `npm run build` (先 `vue-tsc -b` 检查 TSX/TypeScript, 再 `vite build`)
 - 构建产物在 `dist/` 目录
 - PWA service worker 使用 injectManifest 策略, 自定义 `src/sw.ts`
-- Git 页面部署: 哈希路由 `base: "/plweb2/"`, 适合 GitHub Pages
+- Git 页面部署: 哈希路由和 Vite `base` 配置适配 GitHub Pages
 - 类型检查严格: `noUnusedLocals` 和 `noUnusedParameters` 为 true, 引入未使用的变量/参数会导致构建失败
 - `@vue/tsconfig/tsconfig.dom.json` 作为基础配置
