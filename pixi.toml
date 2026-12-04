@@ -1,0 +1,19 @@
+[workspace]
+name = "plweb2"
+version = "1.2.4"
+channels = ["conda-forge"]
+platforms = ["win-64", "linux-64", "osx-64", "osx-arm64"]
+
+[dependencies]
+nodejs = ">=22"
+
+[tasks]
+install = "npm ci"
+dev = "npm run dev"
+build = "npm run build"
+preview = "npm run preview"
+lint = "npm run eslint"
+test-toolchain = "npm run test:toolchain"
+electron-dev = "npm run electron:dev"
+electron-build = "npm run electron:build"
+electron-preview = "npm run electron:preview"
