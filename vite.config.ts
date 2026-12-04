@@ -126,6 +126,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '0.0.0.0',
+      port: 48080,
       watch: {
         ignored: ['**/out/**', '**/dist_electron/**'],
       },
