@@ -4,6 +4,9 @@
   "version": "1.2.4",
   "type": "module",
   "main": "./dist-electron/main.js",
+  "config": {
+    "devPort": 48080
+  },
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vue-tsc --build  --force && vite build",

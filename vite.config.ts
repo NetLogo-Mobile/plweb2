@@ -126,6 +126,8 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '0.0.0.0',
+      port: pkg.config.devPort,
+      strictPort: true,
       watch: {
         ignored: ['**/out/**', '**/dist_electron/**'],
       },

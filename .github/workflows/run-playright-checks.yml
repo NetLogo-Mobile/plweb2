@@ -42,11 +42,24 @@ jobs:
 
       - name: Start dev server
         run: |
-          npm run dev > /dev/null 2>&1 &
+          server_url=$(node -p "'http://127.0.0.1:' + require('./package.json').config.devPort")
+          server_log="$RUNNER_TEMP/vite.log"
+          npm run dev > "$server_log" 2>&1 &
+          server_pid=$!
           for i in $(seq 1 60); do
-            curl -s http://localhost:5173 > /dev/null 2>&1 && break
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              echo "::error::Dev server exited before becoming ready at $server_url"
+              cat "$server_log"
+              exit 1
+            fi
+            if curl --fail --silent --max-time 1 "$server_url" > /dev/null; then
+              exit 0
+            fi
             sleep 1
           done
+          echo "::error::Dev server did not become ready at $server_url"
+          cat "$server_log"
+          exit 1
 
       - name: Run Playwright tests chromium
         run: npx playwright test --config scripts/tests/playwright.config.ts --project=chromium
