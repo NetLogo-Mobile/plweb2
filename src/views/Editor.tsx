@@ -431,22 +431,25 @@ export default defineComponent({
       listRef: typeof discListRef,
       category: Category,
     ) {
-      let initialized = false
-      watch(sentinelRef, (el) => {
-        if (!el || initialized) return
-        initialized = true
-        const root = listRef.value || el.parentElement
-        if (!root) return
-        const obs = new IntersectionObserver(
-          (entries) => {
-            if (entries[0]!.isIntersecting) {
-              loadMoreWorks(category)
-            }
-          },
-          { root, rootMargin: '200px' },
-        )
-        obs.observe(el)
-      })
+      watch(
+        sentinelRef,
+        (el, _previousEl, onCleanup) => {
+          if (!el) return
+          const root = listRef.value || el.parentElement
+          if (!root) return
+          const obs = new IntersectionObserver(
+            (entries) => {
+              if (entries[0]!.isIntersecting) {
+                loadMoreWorks(category)
+              }
+            },
+            { root, rootMargin: '200px' },
+          )
+          obs.observe(el)
+          onCleanup(() => obs.disconnect())
+        },
+        { flush: 'post' },
+      )
     }
 
     setupTabObserver(discSentinelRef, discListRef, 'Discussion')

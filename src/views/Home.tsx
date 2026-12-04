@@ -1,4 +1,4 @@
-import { defineComponent, onActivated, onMounted, ref, type Ref } from 'vue'
+import { defineComponent, onActivated, onMounted, onUnmounted, ref, type Ref } from 'vue'
 import { NGi, NGrid } from 'naive-ui'
 import router from '../router'
 import { checkLogin, getPath, getUserUrl } from '@services/utils'
@@ -198,14 +198,16 @@ export default defineComponent({
       })
     })
 
-    Emitter.on('userLogin', (response) => {
+    function handleUserLogin(response: ResultOf<Users['Authenticate']>) {
       const userInfo = response.Data?.User
       if (!userInfo) return
       user.value = mapUser(userInfo)
-    })
+    }
 
-    Emitter.on('loginRequired', () => {
-      showLoginModel()
+    Emitter.on('userLogin', handleUserLogin)
+
+    onUnmounted(() => {
+      Emitter.off('userLogin', handleUserLogin)
     })
 
     // It is astonishing that server respond with projects data when login with (null,null)
