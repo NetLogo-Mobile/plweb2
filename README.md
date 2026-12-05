@@ -75,7 +75,7 @@ npm run electron:preview
 > **Note:** In Electron mode, the PWA service worker is automatically skipped. All Web APIs (API calls, OSS resources) work the same as in the browser.
 ### start a pull request
 
-Run `npm run lint` to format the code and check ESLint.Run `npm run build` to perform TypeScript checks.After that you can start a poor request and it will be revealed within a few days once it has been margin into the main branch it will automatically deploy to to the production environment.
+Run `npm run eslint` to check ESLint and translation keys, and `npm run format` to format the code. Run `npm run build` to check TypeScript/TSX with `tsc` and build the application. After that you can start a pull request.
 
 ## Project structure & interfaces
 
@@ -92,6 +92,6 @@ Run `npm run lint` to format the code and check ESLint.Run `npm run build` to pe
 
 - pl-server-main: https://github.com/maizi20/pl-serve-type
 - pltxt2htm: https://github.com/SekaiArendelle/pltxt2htm
-- fingerprintjs, highlight.js, katex, mermaid, prettier, vue3, vue-i18n, vue-router
-- @types/katex, @types/node, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, @vitejs/plugin-vue, @vue/tsconfig, autoprefixer, eslint, eslint-plugin-vue, naive-ui, playwright, typescript, vite, vite-plugin-pwa, vue-tsc
+- fingerprintjs, date-fns, highlight.js, katex, md-editor-v3, mermaid, naive-ui, vue3, vue-i18n, vue-router, workbox
+- @cloudflare/workers-types, @faker-js/faker, @playwright/test, @types/node, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, @vitejs/plugin-vue-jsx, @vue/tsconfig, electron, electron-builder, eslint, prettier, typescript, vite, vite-plugin-electron, vite-plugin-pwa
 
