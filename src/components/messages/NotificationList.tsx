@@ -34,7 +34,7 @@ export default defineComponent({
 
     const items = ref<NotificationMessage[]>([])
     const loading = ref(false)
-    const skip = ref(0) // 获取消息API的必要参数 A necessary parameter for the GetMessages API
+    const skip = ref(0) // Advance the item offset only after appending a successful page.
     const noMore = ref(false)
     let templates: MessageTemplate[] = [
       {
@@ -85,7 +85,6 @@ export default defineComponent({
           /{Users}/g,
           message.Users.map(
             (user: string, index: number) => `<user=${user}>${message.UserNames[index]}</user>`,
-            // `<span class='RUser' data-user='${user}'>${message.UserNames[index]}</span>`,
           ).join(' '),
         )
         .replace(
@@ -108,7 +107,7 @@ export default defineComponent({
 
     const handleLoad = async (noTemplates = true) => {
       if (storageManager.getObj('userInfo').value?.Nickname == null) return
-      if (loading.value) return // Lock
+      if (loading.value) return // Prevent overlapping page requests.
       if (noMore.value) return
       loading.value = true
       try {

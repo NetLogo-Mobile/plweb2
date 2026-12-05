@@ -62,8 +62,8 @@ export default {
     specialStar: '星标',
   },
   profile: {
-    fans: 'C-粉丝 {count}', // Magic: to make sure it is rendered by Tag componemt
-    follows: 'C-关注 {count}', // Magic: to make sure it is rendered by Tag componemt
+    fans: 'C-粉丝 {count}', // C- marks an already-localized label for TagLarger.
+    follows: 'C-关注 {count}', // TagLarger strips this prefix before display.
     coverTip: '点击进入封面作品',
     works: '作品',
     comments: '留言板({count})',

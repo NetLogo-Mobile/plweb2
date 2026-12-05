@@ -1,9 +1,4 @@
-/**
- * Completed (conservative): added enums/types and clarified several fields.
- * - 新增类型: MessageCategory, DisplayType, AppointType, RelationFlags
- * - 将若干 `unknown` 替换为更明确的类型并允许 null，若后续发现真实取值再进一步精化。
- */
-/** 保守的枚举和类型补充（可依据后续发现再精化） */
+// Provisional protocol enums and aliases; refine as upstream values are confirmed.
 export enum MessageCategories {
   System = 0,
   User = 1,
@@ -14,19 +9,7 @@ export type MessageCategory = keyof typeof MessageCategories | number
 export type DisplayType = 'Followers' | 'Following' | 'Mutual' | 'Blocked' | number
 export type AppointType = 'Editor' | 'Moderator' | 'Teacher' | string
 export type RelationFlags = number
-/** 枚举 */
-/** 需要导出的命名空间，命名空间导出前置于依赖 */
-// export namespace Exports {
-//   export { Enums, Enum, Unit, Entity, Serve }
-// }
-// export namespace Enums {
-//   export { Categories, Verifications, Sorts, CommentSpecials, QuerySpecials, APIMessages }
-// }
-// /** 枚举值的类型 */
-// export namespace Enum {
-//   export type { Category, Verification, Sort, CommentSpecial, QuerySpecial, APIMessage }
-// }
-/** 部分上下文允许任意字符串 */
+/** Known language identifiers; some API contexts also accept other strings. */
 export type Language = keyof typeof Languages
 export enum Languages {
   Chinese = 'Chinese',
@@ -40,7 +23,7 @@ export enum Languages {
   Spanish = 'Spanish',
   Ukrainian = 'Ukrainian',
 }
-/** 在早期作品为null */
+/** Category identifier; legacy content may return null at runtime. */
 export type Category = keyof typeof Categories
 export enum Categories {
   User = 'User',
@@ -48,7 +31,7 @@ export enum Categories {
   Discussion = 'Discussion',
   Model = 'Model',
 }
-/** 普通用户为null */
+/** Verification role; the API returns null for ordinary users. */
 export type Verification = keyof typeof Verifications
 export enum Verifications {
   Oldtimer = 'Oldtimer',
@@ -57,12 +40,12 @@ export enum Verifications {
   Emeritus = 'Emeritus',
   Editor = 'Editor',
   Administrator = 'Administrator',
-  /** plweb2 - added */
+  /** Added by plweb2. */
   Banned = 'Banned',
-  /** 仅存在于翻译文件中的身份 */
+  /** Role found only in translation files. */
   Teacher = 'Teacher',
 }
-/** TODO：不同环境（例如分区和服务器）枚举数字似乎不同 */
+// TODO: Verify numeric sort codes across regions and servers; they appear to differ.
 export type Sort = keyof typeof Sorts | number
 export enum Sorts {
   Default,
@@ -73,18 +56,20 @@ export type CommentSpecial = keyof typeof CommentSpecials
 export enum CommentSpecials {
   Reminder = 'Reminder',
   Locked = 'Locked',
-  // plweb2 edited
+  // Adapted by plweb2.
   Anonymous = 'Anonymous',
 }
-/** 正常查询为null */
+/** Query mode; ordinary queries use null rather than a named mode. */
 export type QuerySpecial = keyof typeof QuerySpecials
 export enum QuerySpecials {
   Favorite = 'Favorite',
   Support = 'Support',
   Star = 'Star',
 }
-/** TODO: more tags */
-/** plweb2 - edited */
+/**
+ * Summary tag identifier; adapted by plweb2.
+ * TODO: Enumerate known summary tags.
+ */
 export type SummaryTag = string
 export type Price = keyof typeof Prices
 export enum Prices {
@@ -123,7 +108,7 @@ export const APIRouterCategories = {
   GetMessage: 'Messages',
 } as const
 export type APIRouterCategory = keyof typeof APIRouterCategories
-// TODO: 我更想知道对应的响应状态码
+// TODO: Document the response status codes associated with each message.
 export type APIMessage = keyof typeof APIMessages | keyof typeof UnamedMessages
 export enum APIMessages {
   'Server.Exception' = '服务器发生错误，请稍候再试……',
@@ -196,42 +181,38 @@ export enum UnamedMessages {
   'Input.Field.Invalid',
 }
 
-// export namespace Unit {
-//   export type { TypeTag, ID, int32, TimeStamp, float64, DateTime, ElementID }
-// }
 
 export type TypeTag = string
-/** 24位hex */
+/** 24-character hexadecimal identifier. */
 export type ID = string
 export type int32 = number
-/** 通常是在f64范围内的时间戳 */
+/** Timestamp, typically within the float64 range. */
 export type TimeStamp = number
-/** 用于设备参数等不影响服务的部分 */
+/** Numeric value for device parameters and other non-service-critical data. */
 export type float64 = number
 export type DateTime = string
-/** Exam: 1;3;Ocean*/
+/** Element identifier, for example, `1;3;Ocean`. */
 export type ElementID = string
 
-/** 可能用到的实体 */
 export interface User {
-  /** 匿名发布的作品作者ID为空，特殊场景要用UserID字段 */
+  /** Empty for anonymous content authors; some contexts require UserID instead. */
   ID: ID
-  /** 在评论等有自己的ID的实体中使用UserID替代ID字段 */
+  /** Used when the containing entity, such as a comment, has its own ID field. */
   UserID?: ID
   Nickname: string
   Avatar: int32
   AvatarRegion: int32
   /**
-   * 不能超过20字符，实际上19字符就是上限了（可能为null）
-   * @TODO: 检查是否可能出现空字符串
-   * */
+   * Reported limit: 19 characters, despite a nominal limit of 20; may be null at runtime.
+   * TODO: Verify whether the API can also return an empty string.
+   */
   Signature: string
-  /** （总是为零）2021年提出的徽章时不时会以字段的方式提醒我们还没实装 */
+  /** Reserved for unimplemented badges; observed values are always zero. */
   Decoration: int32
   Verification: Verification
 }
 export interface Summary {
-  /** plweb2 edited */
+  /** Adapted by plweb2. */
   $type: string
   ID: ID
   Tags: SummaryTag[]
@@ -250,7 +231,7 @@ export interface Summary {
   Comments: int32
   Language: Language
   ParentID?: string
-  /** plweb2 edited */
+  /** Adapted by plweb2. */
   Settings?: Record<'Comment-Post' | 'Comment-View', int32> | Record<string, never>
   Supports: int32
   Coauthors: User[]
@@ -261,7 +242,11 @@ export interface Summary {
   Popularity: int32
   UpdateDate: TimeStamp
   Visibility: int32
-  /** 查询作品不一定带有正文，但查询作品的评论（包括翻页）总是返回最新正文（然而评论区看不到正文，打开正文还要重新获取） */
+  /**
+   * Content queries may omit the body. Comment queries, including pagination,
+   * return the latest body even when the comment view does not display it;
+   * opening the content still triggers another fetch.
+   */
   Description?: string[]
   ImageRegion: int32
   SortingDate: TimeStamp
@@ -292,10 +277,10 @@ export interface UserInComment {
 }
 export interface CommentResult extends CommentCore, UserInComment {
   Flags?: CommentSpecial[]
-  /** 我也不知道已删除的评论该怎么看到 */
+  /** Whether the comment is hidden; access to deleted comments is unverified. */
   Hidden: boolean
   ID: ID
-  /** 这玩意总是空列表 */
+  /** Observed responses contain an empty list. */
   Replies?: never[]
   Timestamp: TimeStamp
 }
@@ -375,7 +360,7 @@ export interface Statistic {
   CommentCount: int32
   Counters: Empty
   Cover: CoverAnon
-  /** exam: 1012-0 */
+  /** Example: `1012-0`. */
   Experiment: string
   ExperimentCount: int32
   FirstPublished: DateTime
@@ -393,7 +378,7 @@ export interface Statistic {
   PushFrequency: int32
   PushRecord: int32
   PushTags: never[]
-  /** exam: 0|Android */
+  /** Example: `0|Android`. */
   PushToken: string
   Registration: DateTime
   ResearchSurvey: never
@@ -455,7 +440,7 @@ export interface ContentTag {
   Identifier: string
   ModeratorTips: string | null
   Subject: Lang10
-  // plweb2 edited
+  // Adapted by plweb2.
   Tips: any
 }
 
@@ -507,7 +492,7 @@ export interface Sync {
     Mobile: never
   }
 }
-/** TODO: 其实有部分字段是必须的 */
+// TODO: Identify which device fields the API requires and mark them as required.
 export interface Device {
   CPU?: string
   GPU?: string
@@ -553,7 +538,7 @@ export interface TopicBlock extends Block {
   AuxiliaryTarget: unknown
 }
 export interface ExperimentQuery {
-  /** 留空并不能找到Category为null的作品 */
+  /** Leaving this filter unset does not match content whose Category is null. */
   Category?: Category | null
   Sort?: Sort
   Languages: Language[]
@@ -563,14 +548,14 @@ export interface ExperimentQuery {
   ModelID?: ID
   Special?: QuerySpecial | null
   ParentID?: ID
-  /** 也可以是Nickname */
+  /** Accepts a user ID or nickname. */
   UserID?: ID
   Days?: int32
   Tags: string[]
   Take: int32
-  /** TODO: 大部分查询条件不能用From */
+  /** TODO: Identify query conditions that support this cursor; most do not. */
   From?: ID
-  /** 上限24，但负值取正最多101 */
+  /** Normally capped at 24; negative values use their absolute value, up to 101. */
   Skip?: int32
   ShowAnnouncement?: boolean
 }
@@ -587,7 +572,7 @@ export type Homepage = Library
 export interface ContentSubmitSummary extends Summary {
   Anonymous?: boolean
 }
-/** 可以在本地存档里用 */
+/** User metadata accepted in local save files. */
 export interface UserVerify {
   Avatar?: int32
   AvatarRegion?: int32
@@ -616,21 +601,26 @@ export interface SubmitExperiment {
   UserToken: unknown
 }
 export interface SubmitToken {
+  /** Used for Aliyun uploads. */
   AccessKey: string | null
   Authorization: string
   Policy: string
+  /** Aliyun upload endpoint; the client selects Upyun when this is null or empty. */
   RequestHost: string | null
+  /** Aliyun object key or Upyun bucket path, depending on the provider. */
   RequestURI: string
 }
 
 export interface UploadRequest {
   Extension: string
+  /** Avatar uploads send the negated byte count, which is zero for empty files. */
   FileSize: int32
 }
 
-// Users/RequestAvatar returns the same credential shape as
-// Contents/SubmitExperiment (backend: AliyunUtility / UpyunUtility
-// .AuthorizeUpload). Aliased so the RPC-specific name stays discoverable.
+/**
+ * Upload credentials shared by Users/RequestAvatar and Contents/SubmitExperiment
+ * (AliyunUtility/UpyunUtility.AuthorizeUpload on the backend).
+ */
 export type UploadToken = SubmitToken
 
 export interface Workspace {
@@ -658,20 +648,20 @@ export interface Message {
     Content: string
     Discussion: string
     DiscussionID: ID
-    // plweb2 - edited
+    // Adapted by plweb2.
     Experiment: string
     ExperimentID: ID
     TargetName: string
     Until: string
-    // plweb2 - edited
+    // Adapted by plweb2.
     User: string
-    // plweb2 - edited
+    // Adapted by plweb2.
     UserID: ID
     Editor: string
   }
   Handled: int32
   ID: ID
-  // plweb2 - edited
+  // Adapted by plweb2.
   Numbers: Record<string, int32>
   TargetID: ID
   TemplateID: ID
@@ -683,13 +673,10 @@ export interface Message {
   Users: ID[]
 }
 
-// export namespace Serve {
-//   export type { Param, Result, ResultOf, ParamOf, Server, Contents, Users, Messages }
-// }
 export type Param<T> = T
-// API Data 包装：允许对象附带 $type 字段，也允许为 null（错误或无数据时）
+/** Object payloads may include $type metadata; errors or missing data may return null. */
 export type APIData<T> = (T extends object ? T & { $type?: TypeTag } : T) | null
-// TODO 整理和测试异常的Result，似乎不是所有异常都是Data:null
+// TODO: Document and verify error payloads; not all error responses appear to use Data: null.
 export interface Result<
   Data = unknown,
   Message extends APIMessage | '' = APIMessage | '',
@@ -707,11 +694,10 @@ export interface Server extends Contents, Users, Messages {
   Homepage(): Promise<Result<Homepage>>
   Route(query: Param<unknown>): Promise<Result>
 
-  // Example?(q: Param<unknown>): Promise<Result<unknown>>
 }
 export interface Contents {
-  // Contents VisitExperiment,SelectExperiment,AcknowledgeExperiment,
-  // RemoveExperiment,RestoreExperiment,InviteCoauthor,RemoveCoauthor
+  // TODO: Add contracts for VisitExperiment, SelectExperiment, AcknowledgeExperiment,
+  // RemoveExperiment, RestoreExperiment, InviteCoauthor, and RemoveCoauthor.
   QueryExperiments(q: Param<{ Query: ExperimentQuery }>): Promise<Result<{ $values: Summary[] }>>
   GetWorkspace(q: Param<{ ContentID: ID; Language: string }>): Promise<Result<Workspace>>
   GetLibrary(q: Param<{ Identifier: string; Language: string }>): Promise<Result<Library>>
@@ -749,7 +735,8 @@ export interface Contents {
   ): Promise<Result<RelationList>>
 }
 export interface Users {
-  // Users Report(cat,id),UpdateAvatar(img),SwitchRegion(Region, Transfer)
+  // TODO: Add contracts for Report(cat, id), UpdateAvatar(img), and
+  // SwitchRegion(Region, Transfer).
   Authenticate(
     q: Param<{
       Device: Device
@@ -761,7 +748,7 @@ export interface Users {
   ): Promise<Result<Sync>>
   SyncActivities(q: Param<{ ContentID: ID; Language: string }>): Promise<Result<Sync>>
   GetUser(q: Param<{ ID: ID }>): Promise<Result<RelationList>>
-  // Education,Identity
+  // Known field names include Education and Identity.
   ModifyInformation(q: Param<{ Field: string; Target: string }>): Promise<Result<RelationList>>
   Rename(q: Param<{ Target: string; UserID: ID }>): Promise<Result<RelationList>>
   Follow(q: Param<{ Action: int32; TargetID: ID }>): Promise<Result<boolean>>
@@ -785,13 +772,12 @@ export interface Users {
   ): Promise<Result<Sync>>
   SetCover(q: Param<{ Category: string; ContentID: ID }>): Promise<Result<RelationList>>
   RequestAvatar(q: Param<{ Request: UploadRequest }>): Promise<Result<UploadToken>>
-  // Returns a UserPackage (RelationList shape) with the updated User —
-  // same as Rename / ModifyInformation. Verified against the backend UserController.
+  /** Returns a user package like Rename and ModifyInformation; User may be omitted. */
   ConfirmAvatar(q: Param<{ Avatar: int32 }>): Promise<Result<RelationList>>
   Unban(q: Param<{ Reason: string; TargetID: ID }>): Promise<Result<string>>
 }
 export interface Messages {
-  // HandleInvitation(id,bool)
+  // TODO: Add a contract for HandleInvitation(id, bool).
   RemoveComment(q: Param<{ CommentID: ID; TargetType: Category }>): Promise<Result<string>>
   GetComments(
     q: Param<{

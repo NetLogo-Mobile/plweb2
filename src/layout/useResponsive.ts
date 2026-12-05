@@ -10,8 +10,7 @@ const breakpoints = {
 }
 
 function getViewportHeight() {
-  // Avoid mobile keyboard / visualViewport changes causing layout jitter.
-  // Keep layout height based on layout viewport instead of visual viewport.
+  // Use the layout viewport to avoid reacting directly to visualViewport changes.
   return Math.round(window.innerHeight)
 }
 
@@ -60,7 +59,7 @@ function getFontSizeS(w: number) {
 }
 
 /**
- * Provide shared width/height responsive refs for layout decisions.
+ * Returns viewport dimensions and derived layout values that update on resize.
  */
 export function useResponsive() {
   const width = ref(window.innerWidth)

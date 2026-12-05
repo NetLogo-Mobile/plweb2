@@ -1,4 +1,4 @@
-/** 枚举 */
+/** Enum values. */
 export {
   Categories,
   Verifications,

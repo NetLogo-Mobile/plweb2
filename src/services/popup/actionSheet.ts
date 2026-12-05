@@ -1,11 +1,10 @@
 import { createApp } from 'vue'
 import ActionSheet from '../../components/popup/actionSheet.tsx'
 
-/**
- * To show an action sheet. Click outside to close.Click option to callback.
- * 弹出底部操作选项，点击遮罩关闭，点击选项回调
- * @param options 选项数组，每项 { label: string }
- * @param onSelect 选中回调 (index: number)
+/** Mounts an action sheet that closes on outside click or Escape.
+ * The selection callback receives the selected option's zero-based index.
+ * @param options - Actions to display.
+ * @param onSelect - Called with the selected action's index.
  */
 export default function showActionSheet(
   options: { label: string }[],

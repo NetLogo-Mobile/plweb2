@@ -34,7 +34,7 @@ export default defineComponent({
 
       try {
         const request = {
-          // Preserve the API's nullable defaults despite the narrower upstream query type.
+          // Keep nullable API defaults when asserting the stricter ExperimentQuery type.
           Query: {
             Category: 'Discussion',
             Languages: [],

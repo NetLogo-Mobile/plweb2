@@ -42,9 +42,9 @@ export default defineComponent({
       try {
         loading.value = true
         await props.onConfirm()
-        // on success the caller may close via close()
+        // The caller controls closing after a successful confirmation.
       } catch (_e) {
-        // keep dialog open on failure – caller can decide behavior
+        // Leave the dialog open so the user can retry a failed confirmation.
       } finally {
         loading.value = false
       }

@@ -1,7 +1,5 @@
 /**
- * 将服务器响应Data.Message字段翻译为中文，是一个暂未实现的中间层
- * @param error 错误信息
- * @returns 中文
+ * Translates known login error codes to Chinese and returns other messages unchanged.
  */
 export default function (error: string): string {
   switch (error) {

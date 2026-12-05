@@ -2,9 +2,8 @@ import { createApp } from 'vue'
 import UserCard from '../../components/popup/userProfileDialog.tsx'
 import i18n from '@i18n/index'
 
-/**
- * To open a user information card without handling any other events
- * @param {string} userid
+/** Mounts a user profile card in an independent Vue app.
+ * @param userid - ID of the user whose profile to display.
  */
 export default async function showUserProfileDialog(userid: string) {
   const div = document.createElement('div')

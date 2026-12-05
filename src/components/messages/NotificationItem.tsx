@@ -125,7 +125,7 @@ export default defineComponent({
       }
     })
 
-    // Navigate to the conversation context; later this may jump directly to the sentence index.
+    // Comment notifications link to the conversation without a comment anchor.
     function showComment() {
       if (props.notification.msg_type === 3) window.open(getCommentUrl(props.notification), '_self')
     }

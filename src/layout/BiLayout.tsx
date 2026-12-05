@@ -1,8 +1,7 @@
 import { defineComponent } from 'vue'
 import styles from './BiLayout.module.css'
 
-// BiLayout用于Profile和ExperimentSummaries页面的适配，宽屏左右分布，长屏上下分布。
-// Profile and ExperimentSummaries use two columns on wide screens and stacked blocks on tall screens.
+/** Displays profile and experiment details side by side in landscape and stacked in portrait. */
 export default defineComponent({
   name: 'BiLayout',
   setup(_props, { slots }) {

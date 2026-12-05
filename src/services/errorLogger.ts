@@ -4,18 +4,8 @@ import { showNotification } from '@popup/naiveui'
 import { isRequestInterruptedError, isRequestInterruptedMessage } from './api/requestInterruption'
 
 /**
- * 增强的错误日志系统
- * 记录详细的错误信息和上下文，便于调试
- */
-
-/**
- * 写入 localStorage 前遮盖响应/请求体中的敏感字段（登录凭证与上传凭证）。
- * getData 会把原始响应直接传进 captureApiError（如 Result<UploadToken>），
- * 调用方的 removeToken 只覆盖自己包过的对象，兜底脱敏必须在这里做。
- * Mask credential-shaped fields (login and upload) before an API error is
- * persisted to localStorage. getData passes the RAW response here (e.g.
- * Result<UploadToken>); per-call-site removeToken cannot cover that path,
- * so the belt-and-braces redaction has to live in this file.
+ * Credential keys whose string values retain only a six-character prefix when masked.
+ * API errors can bypass call-site redaction, so captureApiError applies this list.
  */
 const SENSITIVE_LOG_KEYS = new Set([
   'token',
@@ -81,6 +71,7 @@ export interface ErrorLog extends ErrorContext {
   sessionId: string
 }
 
+/** Captures diagnostic errors and context for storage, inspection, and reporting. */
 class ErrorLogger {
   private logs = ref<ErrorLog[]>([])
   private maxLogs = 100
@@ -91,18 +82,18 @@ class ErrorLogger {
   private maxJsonDepth = 4
   private isDev = false
   private logTextBuffer = ''
-  // For deduplication and reducing notification spam
+  // Track repeated signatures to suppress duplicate notifications and console details.
   private lastErrorSignature?: string
   private lastErrorTime = 0
   private lastErrorCount = 0
-  private dedupInterval = 2500 // milliseconds
+  private dedupInterval = 2500 // Milliseconds before matching message/stack output is allowed again.
 
   constructor(app: any) {
     this.sessionId = this.generateSessionId()
     this.isDev = import.meta.env.DEV
     this.initDebugMode()
 
-    // Always load logs from storage so they survive refreshes (sanitization performed on save)
+    // Load persisted logs before registering handlers; future writes use a bounded snapshot.
     this.loadLogsFromStorage()
 
     this.setupGlobalHandlers(app)
@@ -128,9 +119,7 @@ class ErrorLogger {
     return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
   }
 
-  /**
-   * 限制 JSON 深度，最多保留 4 层
-   */
+  /** Bounds nested JSON depth, array length, and object property count for log data. */
   private limitJsonDepth(obj: any, depth = 0): any {
     if (depth >= this.maxJsonDepth) {
       if (typeof obj === 'object' && obj !== null) {
@@ -174,8 +163,7 @@ class ErrorLogger {
       const stored = localStorage.getItem('error_logs')
       if (stored) {
         this.logs.value = JSON.parse(stored)
-        // 不适用StorageManager是为了防止其本身也有错误
-        // We don't use StorageManager to avoid potential errors from it
+        // Read directly to avoid relying on StorageManager while handling storage-related errors.
       }
     } catch (e) {
       console.error('Failed to load error logs from storage', e)
@@ -184,8 +172,7 @@ class ErrorLogger {
 
   private saveLogsToStorage() {
     try {
-      // Serialize only a sanitized, serializable snapshot to avoid losing logs due to
-      // unserializable Error objects or circular references.
+      // Persist selected fields, omitting original Error objects and arbitrary context fields.
       const toStore = this.logs.value.slice(-this.maxLogs).map((log) => {
         return {
           id: log.id,
@@ -196,7 +183,7 @@ class ErrorLogger {
           url: log.url,
           type: log.type,
           message: log.message,
-          // keep only the first line of stack to save space and still be useful
+          // Keep only the first stack line to reduce storage use.
           stack: log.stack ? String(log.stack).split('\n')[0] : undefined,
           statusCode: log.statusCode,
           responseData: log.responseData,
@@ -212,13 +199,14 @@ class ErrorLogger {
   }
 
   private setupGlobalHandlers(app: any) {
+    // These handlers remain installed for the instance's lifetime; no teardown is provided.
     // Vue error handler
     app.config.errorHandler = (err: any, _vm: any, info: any) => {
       this.captureError({
         type: 'vue',
         message: err?.message || String(err),
         stack: err?.stack,
-        // pass original Error so console can expand it
+        // Pass the original Error so the console can expand it.
         error: err,
         component: info,
         breadcrumbs: [...this.breadcrumbs],
@@ -231,14 +219,14 @@ class ErrorLogger {
         type: 'window',
         message: String(message),
         stack: error?.stack,
-        // pass original error object so console can expand it
+        // Pass the original error object so the console can expand it.
         error,
         source,
         lineno,
         colno,
         breadcrumbs: [...this.breadcrumbs],
       })
-      // Allow browser to also show its default error logging
+      // Returning false leaves the browser's default error reporting enabled.
       return false
     }
 
@@ -248,40 +236,28 @@ class ErrorLogger {
         type: 'promise',
         message: event.reason?.message || String(event.reason),
         stack: event.reason?.stack,
-        // pass original rejection reason so console can expand it
+        // Pass the original rejection reason so the console can expand it.
         error: event.reason,
         breadcrumbs: [...this.breadcrumbs],
       }
       this.captureError(context)
-      // Suppress the browser's native "Unhandled Promise Rejection" log for
-      // benign request interruptions (e.g. a WebKit request aborted by another
-      // navigation/fuzzing operation). Otherwise WebKit-based Playwright tests
-      // observe a `pageerror` / console error even though the interruption is
-      // harmless. Real errors keep the default logging behavior.
+      // Suppress native reporting only for likely request interruptions; keep other rejections visible.
       if (this.isBenignRequestInterruption(context)) {
         event.preventDefault()
       }
     })
   }
 
-  /**
-   * 捕获错误并记录（含去重与精简输出）
-   */
+  /** Records errors, suppressing notifications and error-level output for likely request interruptions. */
   captureError(context: ErrorContext) {
-    // A request interrupted by a navigation or by another operation running
-    // before it could complete is not a real application bug. WebKit (Safari)
-    // is the engine most likely to surface such interruptions (e.g.
-    // `TypeError: Load failed` / `AbortError: Fetch is aborted`). Record the
-    // log entry for diagnostics, but never surface it as an error-level console
-    // message or a notification, so WebKit-based Playwright tests stay clean.
+    // Retain interrupted requests for diagnostics without error-level output or notifications.
     const isInterruption = this.isBenignRequestInterruption(context)
-    // Always record API/network errors: even in non-debug mode we want these for diagnostics.
-    // Other non-vital logs still respect debugMode.
+    // Debug mode gates custom logs; Vue, window, promise, API, and network errors are always retained.
     if (!this.debugMode && !['vue', 'window', 'promise', 'api', 'network'].includes(context.type)) {
       return
     }
 
-    // Prepare sanitized log for storage
+    // Bound request/response data and breadcrumb details before storing the entry.
     const errorLog: ErrorLog = {
       id: `error_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       timestamp: Date.now(),
@@ -303,13 +279,13 @@ class ErrorLogger {
         })) || [],
     }
 
-    // Deduplication: if the same message+stack appears within dedupInterval, treat as duplicate
+    // Suppress repeated output for the last message/stack pair within the deduplication window.
     const signature = `${context.message || ''}||${context.stack || ''}`
     const now = Date.now()
     const isDuplicate =
       signature === this.lastErrorSignature && now - this.lastErrorTime < this.dedupInterval
 
-    // push to storage regardless
+    // Persist every occurrence, including duplicates.
     if (this.logs.value.length >= this.maxLogs) this.logs.value.shift()
     this.logs.value.push(errorLog)
     this.saveLogsToStorage()
@@ -320,31 +296,31 @@ class ErrorLogger {
 
     if (isDuplicate) {
       this.lastErrorCount++
-      // skip console and notification for duplicates to avoid spam
+      // Skip console and notification output for duplicates.
       return
     }
 
-    // If previous error repeated multiple times, emit a compact summary to console
+    // Summarize prior repeats before starting another deduplication window.
     if (this.lastErrorCount > 1) {
       console.info(`(Previous error repeated ${this.lastErrorCount} times)`)
     }
 
-    // Reset counters for new signature
+    // Start a new deduplication window for this signature.
     this.lastErrorSignature = signature
     this.lastErrorTime = now
     this.lastErrorCount = 1
 
-    // Show a concise notification for critical errors (skip benign interruptions)
+    // Notify only for critical errors that are not likely request interruptions.
     if (this.isErrorCritical(context.type) && !isInterruption) {
       this.showErrorNotification(errorLog, this.lastErrorCount)
     }
 
-    // Console output: be concise to avoid double noise (browser already prints native errors)
+    // Keep console output concise; recognized interruptions do not need error details.
     const rawContext = { ...context }
     console.info(context.message)
     if (!isInterruption) {
       if (rawContext.error) {
-        // print the original Error object so it can be expanded when needed
+        // Print the original Error object so it can be expanded when needed.
         console.error('Error object:', rawContext.error)
       } else if (context.stack) {
         console.error('Stack:', context.stack)
@@ -356,18 +332,12 @@ class ErrorLogger {
     console.groupEnd()
   }
 
-  /**
-   * 判断是否为"请求被中断"这类良性错误（导航/路由切换等打断在途请求）
-   * WebKit/Safari 最容易把这类中断暴露成 `TypeError: Load failed`、
-   * `AbortError: Fetch is aborted` 或 `NSURLErrorDomain` cancelled 错误。
-   */
+  /** Uses the shared error and message heuristics to identify likely request interruptions. */
   private isBenignRequestInterruption(context: ErrorContext): boolean {
     return isRequestInterruptedError(context.error) || isRequestInterruptedMessage(context.message)
   }
 
-  /**
-   * 添加面包屑（导航轨迹）
-   */
+  /** Adds a timestamped breadcrumb and retains only the most recent entries. */
   addBreadcrumb(category: string, message: string, data?: any) {
     const breadcrumb: Breadcrumb = {
       timestamp: Date.now(),
@@ -383,9 +353,7 @@ class ErrorLogger {
     }
   }
 
-  /**
-   * 记录自定义日志
-   */
+  /** Records a custom diagnostic message when debug mode is enabled. */
   writeLog(message: any, category = 'info', data?: any) {
     if (!this.debugMode) return
 
@@ -401,7 +369,8 @@ class ErrorLogger {
   }
 
   /**
-   * 记录 API 错误
+   * Records an API failure with bounded request/response data and masked credential
+   * fields. Masked strings retain their first six characters.
    */
   captureApiError(
     method: string,
@@ -416,9 +385,7 @@ class ErrorLogger {
       method,
       url: path,
       statusCode,
-      // redactSecrets 克隆并遮盖凭证；limitJsonDepth 再截断深度/键数。
-      // redactSecrets clones and masks credentials first; limitJsonDepth
-      // then bounds the depth and key count for storage.
+      // Redact credential strings before bounding nested depth, array length, and property count.
       responseData: responseData ? this.limitJsonDepth(redactSecrets(responseData)) : undefined,
       requestData: requestData ? this.limitJsonDepth(redactSecrets(requestData)) : undefined,
       breadcrumbs: [...this.breadcrumbs],
@@ -438,7 +405,7 @@ class ErrorLogger {
       description: shortDescription,
     })
 
-    // Only print the full sanitized details when debug mode is enabled to avoid noise
+    // Include stored context and any original error when debug mode is enabled.
     if (this.debugMode) {
       console.group(`Error details: ${errorLog.id}`)
       console.log('Sanitized context:', errorLog)
@@ -448,16 +415,12 @@ class ErrorLogger {
     }
   }
 
-  /**
-   * 获取所有日志
-   */
+  /** Returns the live array of retained error logs. */
   getLogs() {
     return this.logs.value
   }
 
-  /**
-   * 按条件过滤日志
-   */
+  /** Returns retained logs matching all nonempty filters. */
   filterLogs(filter: { type?: string; sessionId?: string; userId?: string }) {
     return this.logs.value.filter((log) => {
       if (filter.type && log.type !== filter.type) return false
@@ -467,25 +430,19 @@ class ErrorLogger {
     })
   }
 
-  /**
-   * 获取面包屑轨迹
-   */
+  /** Returns the live array of recent diagnostic breadcrumbs. */
   getBreadcrumbs() {
     return this.breadcrumbs
   }
 
-  /**
-   * 清空所有日志
-   */
+  /** Clears the log and breadcrumb arrays and removes persisted error logs. */
   clearLogs() {
     this.logs.value = []
     this.breadcrumbs = []
     localStorage.removeItem('error_logs')
   }
 
-  /**
-   * 获取统计信息
-   */
+  /** Summarizes retained logs by type, including the first and last stored entries. */
   getStatistics() {
     const typeCount: { [key: string]: number } = {}
     this.logs.value.forEach((log) => {
