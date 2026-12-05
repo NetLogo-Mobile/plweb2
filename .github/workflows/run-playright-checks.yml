@@ -13,9 +13,6 @@ permissions:
   checks: write
   pull-requests: write
 
-env:
-  NODE_VERSION: '22'
-
 jobs:
   test:
     name: run playwright checks
@@ -25,17 +22,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Pixi toolchain
+        uses: prefix-dev/setup-pixi@v0.9.4
         with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
+          pixi-version: v0.82.1
+          locked: true
+          activate-environment: true
 
       - name: Install dependencies
-        run: npm ci
+        run: pixi run --locked install
 
       - name: Check build toolchain compatibility
-        run: npm run test:toolchain
+        run: pixi run --locked test-toolchain
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
@@ -44,7 +42,7 @@ jobs:
         run: |
           server_url=$(node -p "'http://127.0.0.1:' + require('./package.json').config.devPort")
           server_log="$RUNNER_TEMP/vite.log"
-          npm run dev > "$server_log" 2>&1 &
+          pixi run --locked dev > "$server_log" 2>&1 &
           server_pid=$!
           for i in $(seq 1 60); do
             if ! kill -0 "$server_pid" 2>/dev/null; then
