@@ -12,10 +12,9 @@ let buildHash = 'unknown'
 try {
   buildHash = execSync('git rev-parse --short HEAD').toString().trim()
 } catch {
-  // not a git repository or git not available
+  // Keep the fallback hash when Git metadata is unavailable.
 }
 
-// https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isElectron = mode === 'electron' || mode === 'electron-build'
 
@@ -81,7 +80,7 @@ export default defineConfig(({ mode }) => {
           globIgnores: ['assets/icons/logo-192.png', 'assets/icons/logo-512.png'],
         },
       }),
-      // Electron plugin — only active when --mode electron is set
+      // The Electron plugin is enabled in development and packaged-build modes.
       ...(isElectron
         ? [
             electron([
@@ -132,7 +131,6 @@ export default defineConfig(({ mode }) => {
         ignored: ['**/out/**', '**/dist_electron/**'],
       },
       proxy: {
-        // Proxy for Aliyun OSS
         '/static': {
           target: 'https://physics-static-cn.turtlesim.com',
           changeOrigin: true,
@@ -142,7 +140,7 @@ export default defineConfig(({ mode }) => {
           headers: {
             Referer: 'https://www.turtlesim.com/',
           },
-          secure: false, // Disable TLS verification
+          secure: false, // Do not verify the proxy target's TLS certificate.
         },
         '/api': {
           target: 'https://physics-api-cn.turtlesim.com',
@@ -157,8 +155,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    // `vite preview` reads preview.allowedHosts (not server.allowedHosts) —
-    // this unblocks preview deployments on *.monkeycode-ai.online.
+    // Vite preview has a separate host allowlist for *.monkeycode-ai.online deployments.
     preview: {
       allowedHosts: ['.monkeycode-ai.online'],
     },

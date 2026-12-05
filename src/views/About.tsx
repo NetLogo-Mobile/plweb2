@@ -205,7 +205,7 @@ function renderAboutView({
 }: AboutViewState) {
   return (
     <div id="stage" ref={stageRef} class={styles.stage}>
-      {/* dot and logo */}
+      {/* Dots that morph into the logo. */}
       <div
         id="charContainer"
         ref={charContainerRef}
@@ -228,7 +228,7 @@ function renderAboutView({
         </div>
       </div>
 
-      {/* search bar */}
+      {/* Search animation with a typed phrase. */}
       <div
         id="searchBar"
         ref={searchBarRef}
@@ -250,7 +250,7 @@ function renderAboutView({
         </svg>
       </div>
 
-      {/* pl-card */}
+      {/* Version card revealed after the typing sequence. */}
       <div
         id="banknoteCard"
         ref={banknoteCardRef}
@@ -272,7 +272,7 @@ function renderAboutView({
         </div>
       </div>
 
-      {/* slogan */}
+      {/* Slogan revealed alongside the version card. */}
       <div id="sloganText" class={[styles.slogan, sloganShow ? styles.show : '']}>
         <span>{slogans[0]}</span> <span>{slogans[1]}</span>
         <span>{slogans[2]}</span>

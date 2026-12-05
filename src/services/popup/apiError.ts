@@ -5,7 +5,7 @@ import i18n from '@i18n/index'
 import { showMessage } from './naiveui'
 import type { Result } from '../../pl-serve-type-main/type/main'
 
-// Single dialog state for reuse (prevents stacking)
+// Reuse one dialog, updating its content instead of stacking dialogs.
 let current: {
   close: () => void
   title: Ref<string>
@@ -25,12 +25,13 @@ function showRetryFailure() {
   })
 }
 
+/** Shows an API error dialog, reusing the current dialog and its retry flow when present. */
 export function showAPiError(
   title: string,
   message: string,
   retry?: () => Promise<unknown> | void,
 ) {
-  // If there's already a dialog, update its content and retry handler and reuse it
+  // Reuse an open dialog with the latest message and retry callback.
   if (current) {
     current.title.value = title
     current.message.value = message
@@ -46,7 +47,7 @@ export function showAPiError(
   document.body.appendChild(div)
 
   const app = createApp(ApiErrorDialog, {
-    // pass refs so the component can display live updates
+    // Pass refs so the dialog reflects content updates while it remains mounted.
     titleRef,
     messageRef,
     confirmLabel: (i18n.global.t('ui.ok') as string) || 'OK',
@@ -63,8 +64,7 @@ export function showAPiError(
       try {
         const res = await retry()
 
-        // Retry callbacks may return no API result and report failure by
-        // updating this singleton with showAPiError().
+        // A retry may update the singleton through showAPiError() instead of returning an API result.
         if (current?.close !== close) return
 
         if (retrySucceeded(res, revision, current.revision)) {
@@ -89,7 +89,7 @@ export function showAPiError(
       app.unmount()
       div.remove()
     } catch (_e) {
-      // ignore
+      // Continue clearing the dialog state even if component teardown throws.
     }
     if (current && current.close === close) current = null
   }

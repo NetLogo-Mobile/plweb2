@@ -46,7 +46,8 @@ export type APIParam<P extends ApiPath> = ParamOf<PathMap[P]>
 export type APIResult<P extends ApiPath> = ResultOf<PathMap[P]>
 
 /**
- * 运行时归一化：支持 `?user/GetUser` 等一些简写（不是必须，但常见）。
+ * Expands shorthand such as ?user/GetUser to /Users/GetUser and strips a
+ * leading /@api. Other paths pass through without validation.
  */
 export function normalizePath(path: string): string {
   if (path.startsWith('?')) {
@@ -63,40 +64,3 @@ export function normalizePath(path: string): string {
   }
   return path
 }
-
-/**
- * 运行时已知路径列表，供拦截器和运行时检查使用。
- * 请注意：如果在此处添加/删除路径，请保持与上方 `PathMap` 接口一致。
-//  */
-// export const KNOWN_PATHS: ApiPath[] = [
-//   "/Users/Authenticate",
-//   "/Users/GetUser",
-//   "/Users/ModifyInformation",
-//   "/Users/Rename",
-//   "/Users/Follow",
-//   "/Users/GetRelations",
-//   "/Users/Appoint",
-//   "/Users/Ban",
-//   "/Users/Block",
-//   "/Users/Logout",
-//   "/Users/ReceiveBonus",
-//   "/Users/SetCover",
-//   "/Users/Unban",
-
-//   "/Contents/QueryExperiments",
-//   "/Contents/GetWorkspace",
-//   "/Contents/GetLibrary",
-//   "/Contents/SubmitExperiment",
-//   "/Contents/GetDerivatives",
-//   "/Contents/GetProfile",
-//   "/Contents/ConfirmExperiment",
-//   "/Contents/GetSummary",
-//   "/Contents/MoveCategory",
-//   "/Contents/StarContent",
-
-//   "/Messages/RemoveComment",
-//   "/Messages/GetComments",
-//   "/Messages/PostComment",
-//   "/Messages/GetMessage",
-//   "/Messages/GetMessages",
-// ];

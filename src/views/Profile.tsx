@@ -75,7 +75,6 @@ const initialUserData: ProfileUserData = {
 
 export default defineComponent({
   name: 'Profile',
-  // This composition intentionally keeps page state and the original handlers together.
   // eslint-disable-next-line max-lines-per-function
   setup() {
     const { t } = useI18n()
@@ -89,7 +88,7 @@ export default defineComponent({
     const isLoading = ref(false)
     const upDate = ref(1)
     const replyID = ref('')
-    // App remounts this page per route, so an own-profile result never needs resetting.
+    // App keys cached page instances by full route, keeping this flag scoped to one profile.
     const isOwnProfile = ref(false)
     const avatarChanging = ref(false)
     const selectedTab = ref('Intro')
@@ -111,7 +110,6 @@ export default defineComponent({
       if (isOwnProfile.value) copyUser()
     }
 
-    // Preserve the API's early-return sequence and only load user data after profile data succeeds.
     // eslint-disable-next-line complexity
     async function fetchProfile() {
       const userId = profileUserId.value

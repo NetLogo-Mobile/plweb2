@@ -3,7 +3,9 @@ import storageManager from '@storage/index.ts'
 interface StoredEntry {
   cacheKey: string
   value: unknown
+  /** Write time in Unix milliseconds; reads do not refresh it. */
   timestamp: number
+  /** Serialized value size in bytes for offline eviction; zero for user entries. */
   size: number
 }
 
@@ -19,11 +21,12 @@ const OFFLINE_MAX_AGE = 15 * 24 * 60 * 60 * 1000
 
 const USER_CACHE_MAX_AGE = 5 * 60 * 1000
 
-// One-time cleanup of the old localStorage-based cache.
+// Remove the legacy localStorage cache now that responses live in IndexedDB.
 if (localStorage.getItem('apiResponseCache')) {
   localStorage.removeItem('apiResponseCache')
 }
 
+// Share one database-open attempt for the module lifetime, including a rejected attempt.
 let dbPromise: Promise<IDBDatabase> | null = null
 
 function openDB(): Promise<IDBDatabase> {
@@ -67,6 +70,10 @@ function getActiveUserKey(): string {
   return userInfo?.ID || 'anonymous'
 }
 
+/**
+ * Keys responses by the stored user ID (or anonymous), path, and recursively
+ * sorted request fields. Null and omitted bodies share a key; paths are not normalized.
+ */
 export function buildApiCacheKey(path: string, body?: unknown): string {
   return `${getActiveUserKey()}::${path}::${stableStringify(body ?? null)}`
 }
@@ -75,7 +82,7 @@ function getStoredSize(value: unknown): number {
   return new Blob([JSON.stringify(value)]).size
 }
 
-// ── Offline cache (fallback on network error, long TTL + eviction) ──
+// Offline fallback: 15-day lifetime, with oldest-write eviction across users.
 
 async function evictOfflineEntries(justWrittenKey: string): Promise<void> {
   let db: IDBDatabase
@@ -107,6 +114,7 @@ async function evictOfflineEntries(justWrittenKey: string): Promise<void> {
   const writeTx = db.transaction(OFFLINE_STORE, 'readwrite')
   const writeStore = writeTx.objectStore(OFFLINE_STORE)
 
+  // This eviction pass protects the just-written key, even if its value exceeds 4 MiB.
   for (const entry of allEntries) {
     if (totalCount <= OFFLINE_MAX_ENTRIES && totalSize <= OFFLINE_MAX_BYTES) break
     if (entry.cacheKey === justWrittenKey) continue
@@ -121,6 +129,10 @@ async function evictOfflineEntries(justWrittenKey: string): Promise<void> {
   })
 }
 
+/**
+ * Reads an offline response, deleting it if its write is over 15 days old.
+ * Cache misses, database-open rejections, and read-request errors return null.
+ */
 export async function readOfflineCache<T>(path: string, body?: unknown): Promise<T | null> {
   const key = buildApiCacheKey(path, body)
   let db: IDBDatabase
@@ -152,6 +164,12 @@ export async function readOfflineCache<T>(path: string, body?: unknown): Promise
   })
 }
 
+/**
+ * Stores a response and starts eviction toward 200 entries and 4 MiB of serialized
+ * values. Eviction is neither awaited nor caught. Database-open rejections and
+ * write-transaction error events are swallowed; serialization or synchronous
+ * transaction errors can still reject.
+ */
 export async function writeOfflineCache(path: string, body: unknown, value: unknown): Promise<void> {
   const key = buildApiCacheKey(path, body)
   const entry: StoredEntry = {
@@ -180,8 +198,12 @@ export async function writeOfflineCache(path: string, body: unknown, value: unkn
   })
 }
 
-// ── User cache (short TTL, for GetUser reads) ──
+// GetUser cache: five-minute lifetime, separate from the offline eviction budget.
 
+/**
+ * Reads a GetUser response, deleting it if its write is over five minutes old.
+ * Cache misses, database-open rejections, and read-request errors return null.
+ */
 export async function readUserCache<T>(path: string, body?: unknown): Promise<T | null> {
   const key = buildApiCacheKey(path, body)
   let db: IDBDatabase
@@ -213,6 +235,10 @@ export async function readUserCache<T>(path: string, body?: unknown): Promise<T 
   })
 }
 
+/**
+ * Stores a GetUser response. Database-open rejections and write-transaction error
+ * events are swallowed; synchronous transaction errors can still reject.
+ */
 export async function writeUserCache(path: string, body: unknown, value: unknown): Promise<void> {
   const key = buildApiCacheKey(path, body)
   const entry: StoredEntry = {

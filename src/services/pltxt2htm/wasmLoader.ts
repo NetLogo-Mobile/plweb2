@@ -2,9 +2,8 @@ let wasmInstance: any = null
 let wasmInstancePromise: Promise<any> | null = null
 
 /**
- * To load the WebAssembly instance only once and reuse it.
- * Guard initialization using a promise so concurrent calls won't re-init multiple times.
- * @returns WebAssembly instance.
+ * Lazily initializes and caches the WebAssembly instance.
+ * Concurrent callers share initialization; a failed initialization can be retried.
  */
 export async function getWasmInstance() {
   if (wasmInstance) return wasmInstance

@@ -4,7 +4,7 @@ import { mkdirSync } from 'fs'
 import { join } from 'path'
 import { injectLoginStateWithoutNavigation } from './test-helpers'
 
-// 只有 Footer 那几个页面可以直接打开，其他靠点击自然跳转
+// Reach detail pages through rendered links rather than constructing IDs.
 const ROUTES = ['/', '/b', '/n', '/f', '/s', '/about', '/nonexistent-page']
 
 async function isAppRendered(page: any) {
@@ -77,7 +77,7 @@ test.describe('Fuzz Testing', () => {
       })
     })
 
-    // API 速率控制
+    // Delay interactions when an API request started less than 250 ms ago.
     let lastApiTime = 0
     page.on('request', (req) => {
       if (req.url().includes('/api/')) {
@@ -104,13 +104,12 @@ test.describe('Fuzz Testing', () => {
       const roll = Math.random()
 
       if (roll < 0.25) {
-        // 跳转路由
         await respectRateLimit()
         const route = ROUTES[Math.floor(faker.number.int({ min: 0, max: ROUTES.length - 1 }))]
         await page.goto(`/#${route}`).catch(() => {})
         await page.waitForTimeout(faker.number.int({ min: 3000, max: 5000 }))
       } else {
-        // 点击可跳转元素（<a> <button> 等，无类名依赖）
+        // Use rendered controls without depending on component class names.
         await respectRateLimit()
         const el = await pickRandomNavigable(page)
         if (el) {
@@ -118,7 +117,7 @@ test.describe('Fuzz Testing', () => {
             await el.click({ timeout: 3000 })
             await page.waitForTimeout(faker.number.int({ min: 1500, max: 3000 }))
           } catch {
-            // skip
+            // Tolerate failed clicks so later iterations can still run.
           }
         }
       }
@@ -164,8 +163,7 @@ test.describe('Fuzz Testing', () => {
       'ERR_BLOCKED_BY_CLIENT',
       'Failed to load resource',
       'net::ERR_',
-      // Browsers interrupt in-flight requests when another fuzzing operation
-      // runs before the request completes; these benign messages are noise.
+      // Navigation can interrupt in-flight requests; ignore the resulting browser errors.
       //   WebKit:  TypeError: Load failed / AbortError: Fetch is aborted
       //   Firefox: The operation was aborted. / NetworkError when attempting...
       //   Safari:  NSURLErrorDomain cancelled / "The operation couldn't be..."

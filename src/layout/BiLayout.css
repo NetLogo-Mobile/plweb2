@@ -11,8 +11,7 @@
   }
 }
 
-/* 消息列表容器 ，需要留出底部输入框的高度*/
-/* Container for messages, need to leave space for input box at bottom */
+/* Leave space below the message list for the comment input. */
 .message-wrapper {
   position: absolute;
   top: 2px;

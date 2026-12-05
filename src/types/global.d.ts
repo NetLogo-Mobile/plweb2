@@ -1,15 +1,14 @@
-// 全局类型定义，用于解决 KaTeX 类型检查问题
+// Global Error declarations for KaTeX type checking.
 
 declare global {
-  // 扩展 Error 构造函数，使其可以处理 unknown 类型
   var Error: ErrorConstructor
 
-  // 定义一个 Error 构造函数，可以接受 unknown 类型的参数
+  /** Allows unknown values as Error messages in type checks. */
   interface ErrorConstructor {
     new (message?: string | unknown): Error
     (message?: string | unknown): Error
   }
 }
 
-// 重新导出 Error 以确保类型系统正确识别
+// Mark this file as a module so declare global augments the global scope.
 export {}

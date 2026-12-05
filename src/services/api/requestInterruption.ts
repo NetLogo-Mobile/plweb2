@@ -1,15 +1,8 @@
 /**
- * Shared detection of "request interrupted" errors.
+ * Best-effort detection for errors that commonly indicate an interrupted request.
+ * Message matching is heuristic and may also match unrelated errors with the same text.
  *
- * A request is interrupted when the browser aborts an in-flight request because
- * another navigation/fuzzing/UI operation ran before it could complete (page
- * unload, route switch, tab switch, ...). These are benign: they are NOT
- * application bugs, and WebKit/Safari is the engine most likely to surface them
- * (e.g. `TypeError: Load failed`, `AbortError: Fetch is aborted` or an
- * `NSURLErrorDomain` cancelled error).
- *
- * This module is shared by the API layer (`getData`) and the global error
- * logger (`ErrorLogger`) so both always classify the same set of errors.
+ * Shared by the API layer and global logger so both use the same interruption markers.
  */
 
 const INTERRUPTED_ERROR_PATTERNS = [
@@ -24,13 +17,13 @@ const INTERRUPTED_ERROR_PATTERNS = [
   'canceled',
 ]
 
-/** True when the message text looks like a request interruption. */
+/** Returns whether a message contains one of the known interruption markers. */
 export function isRequestInterruptedMessage(message: unknown): boolean {
   const low = String(message ?? '').toLowerCase()
   return INTERRUPTED_ERROR_PATTERNS.some((pattern) => low.includes(pattern))
 }
 
-/** Detect whether an error/rejection was caused by a request interruption. */
+/** Classifies AbortError exceptions and rejections with a known interruption marker. */
 export function isRequestInterruptedError(error: unknown): boolean {
   if (error instanceof DOMException && error.name === 'AbortError') return true
   if (error instanceof Error) return isRequestInterruptedMessage(error.message)

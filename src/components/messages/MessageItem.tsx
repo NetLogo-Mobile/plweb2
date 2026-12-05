@@ -34,9 +34,8 @@ export default defineComponent({
     const setCurrentAvatar = async () => {
       const isAnonymous = props.message.Flags?.includes('Anonymous')
 
+      // Use profile avatars only for identified, non-anonymous authors.
       if (!isAnonymous && props.message.UserID !== '') {
-        // 有些地方是匿名的，所以userID为空，不设置心得头像就会沿用默认头像
-        // Some places are anonymous, so if userID is empty, the default avatar will be used.
         avatarUrl.value = await getAvatarUrl(props.message.UserID)
       } else if (/^\d{4}$/.test(props.message.Nickname)) {
         avatarUrl.value = getAnonymousAvatarByNickname(props.message.Nickname)
@@ -55,8 +54,7 @@ export default defineComponent({
       emit('msgClick', props.message)
     }
 
-    // 删除消息需要将n事件上报到父组件，因为其具有数据所有权
-    //The delete message needs to report the  event to the parent component, because it has ownership of the data.
+    // The parent owns the list and handles deletion and rollback.
     function deleteMsg() {
       emit('deleteMsg', props.message)
     }

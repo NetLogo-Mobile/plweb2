@@ -37,7 +37,7 @@ export default defineComponent({
             ))}
           </div>
         </div>
-        {/* Activity content is adapted for the web in the API layer; see getData.ts. */}
+        {/* Activity clicks use a separate optional parent callback. */}
         <div
           class={styles.activity}
           style={{ backgroundImage: `url(${getPath('/@base/assets/support.png')})` }}
