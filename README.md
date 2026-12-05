@@ -15,19 +15,20 @@ And most importantly, we sincerely thanks to the previous contributors: Arenfell
 
 To start a contribution follow these steps
 
-### set up an enviroment
+### set up an environment
 
-1. Install [Node.js](https://nodejs.org/) (v22).We recommend you install [nvm](https://github.com/nvm-sh/nvm) (Node Version Manager) and run `nvm install 22`.
-2. [Optional] Install [nrm](https://github.com/Pana/nrm) (NPM Registry Manager) and run `nrm use taobao`.This will speed up the installation if you are in China.
-3. Clone the repository and run `npm install` to install dependencies. You can ignore all warnings.
+1. Install [Pixi](https://pixi.sh/latest/installation/). The project requires Node.js >=24; Pixi provides a locked Node.js 24.x toolchain, and npm manages JavaScript dependencies.
+2. Clone the repository and enter its root directory.
+3. [Optional] If you need a faster npm registry, configure it with `pixi run npm config set registry <registry-url>`. For example, use `https://registry.npmmirror.com` in China.
+4. Run `pixi run --locked install`. This provisions the toolchain from `pixi.lock` and installs JavaScript dependencies with `npm ci`.
 
 ### start coding
 
-Before you modify the code youd better run `npm run dev` to start the dev server.This will automatically apply your notifications to the browser.And you can also preview the current version on your smart phone or other devices.Most importantly, if you want to add some features related to the API,please read the [API Interface Documentation](./src/services//api/readme.md).
+Run `pixi run dev` to start the dev server. This will automatically apply your notifications to the browser, and you can also preview the current version on your smartphone or other devices. If you want to add API-related features, please read the [API Interface Documentation](./src/services/api/readme.md).
 
-The dev server now uses `http://localhost:48080` for both `npm run dev` and `npm run electron:dev`. Vite, Playwright, and CI share the port from `config.devPort` in `package.json`; change it there to keep them aligned. If the port is occupied, startup fails instead of selecting another port.
+The dev server now uses `http://localhost:48080` for both `pixi run dev` and `pixi run electron-dev`. Vite, Playwright, and CI share the port from `config.devPort` in `package.json`; change it there to keep them aligned. If the port is occupied, startup fails instead of selecting another port.
 
-**If you are using agents**, please install skills using `npx skills update`.And read AGENTS.md in docs.
+**If you are using agents**, run `pixi run npx skills update` and read [docs/AGENTS.md](./docs/AGENTS.md).
 
 
 ## Build as Electron App
@@ -36,12 +37,12 @@ This project can be packaged as a desktop application using [Electron](https://w
 
 ### Prerequisites
 
-Run `npm install` to install all dependencies, including `vite-plugin-electron`.
+Run `pixi run install` to install all dependencies, including `vite-plugin-electron`, using the Pixi-managed Node.js and npm.
 
 ### Development (with hot reload)
 
 ```bash
-npm run electron:dev
+pixi run electron-dev
 ```
 
 This runs `vite --mode electron` with the electron plugin active — it starts the Vite dev server for the renderer, builds main/preload, and launches the Electron window with hot reload.
@@ -49,7 +50,7 @@ This runs `vite --mode electron` with the electron plugin active — it starts t
 ### Production Build
 
 ```bash
-npm run electron:build
+pixi run electron-build
 ```
 
 This runs `vite build --mode electron` to build renderer + main + preload, then `electron-builder` to package the app. The output is placed under `dist_electron/`:
@@ -62,7 +63,7 @@ This runs `vite build --mode electron` to build renderer + main + preload, then 
 ### Preview production build
 
 ```bash
-npm run electron:preview
+pixi run electron-preview
 ```
 
 ### Configuration
@@ -75,7 +76,11 @@ npm run electron:preview
 > **Note:** In Electron mode, the PWA service worker is automatically skipped. All Web APIs (API calls, OSS resources) work the same as in the browser.
 ### start a pull request
 
-Run `npm run lint` to format the code and check ESLint.Run `npm run build` to perform TypeScript checks.After that you can start a poor request and it will be revealed within a few days once it has been margin into the main branch it will automatically deploy to to the production environment.
+Run `pixi run lint`, `pixi run test-toolchain`, and `pixi run build` to check ESLint and i18n, verify build toolchain compatibility, and type-check and build the application. Then open a pull request for review. Changes merged into `main` are automatically deployed to production.
+
+Use `pixi run eslint-fix` for automatic ESLint fixes and `pixi run format` for Prettier formatting. Other npm scripts can be run with `pixi run npm run <script>`.
+
+Playwright CI installs the Pixi environment with `--locked` and runs `pixi run --locked test-toolchain` to validate the committed toolchain and lockfile.
 
 ## Project structure & interfaces
 

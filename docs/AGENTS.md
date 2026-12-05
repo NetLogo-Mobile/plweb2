@@ -8,8 +8,10 @@
 
 - **项目**: plweb2 — 物理实验室 (Physics Lab) 的 Web 社区前端
 - **技术栈**: Vue 3 Composition API + TSX + TypeScript + Vite 8.3.5
-- **包管理**: npm (package-lock.json)
-- **Node 要求**: 参见 package.json 中 engines 字段 (未指定则任意现代版本)
+- **工具链**: Pixi (`pixi.toml` / `pixi.lock`) 提供 Node.js 24.x
+- **包管理**: npm (`package-lock.json`)，通过 `pixi run --locked install` 安装依赖
+- **Node 要求**: Node.js >=24，以 `package.json` 的 `engines.node` 为准；Pixi 和 CI 使用 24.x
+- **项目版本**: 以 `package.json` 为准，`pixi.toml` 不重复声明
 - **UI 库**: Naive UI (用于页面组件及 `createDiscreteApi`)
 - **PWA**: vite-plugin-pwa + Workbox (injectManifest 策略)
 - **支持语言**: 中文, 英文, 德文, 日文, 法文
@@ -447,16 +449,25 @@ VITE_STATIC_URL=https://physics-lab.oss-cn-hongkong.aliyuncs.com
 
 ---
 
-## 20. npm 脚本
+## 20. 开发命令
+
+先安装 [Pixi](https://pixi.sh/latest/installation/)，在仓库根目录运行 `pixi run --locked install`。该命令自动从 `pixi.lock` 配置 Node.js 工具链，再运行 `npm ci`，无需全局安装 Node.js 或 npm。
 
 | 命令 | 说明 |
 |---|---|
-| `npm run dev` | 启动开发服务器 (host 0.0.0.0) |
-| `npm run build` | `vue-tsc --build --force` + `vite build` |
-| `npm run preview` | 预览 production build |
-| `npm run eslint` | 运行 ESLint 修复 |
-| `npm run format` | 运行 Prettier 格式化 |
-| `npm run lint:i18n` | 检查 i18n 键同步性 |
+| `pixi run dev` | 启动开发服务器 (host 0.0.0.0) |
+| `pixi run build` | `vue-tsc --build --force` + `vite build` |
+| `pixi run preview` | 预览 production build |
+| `pixi run lint` | 检查 ESLint 和 i18n 键同步性 |
+| `pixi run eslint-fix` | 自动修复 ESLint 问题并检查 i18n 键同步性 |
+| `pixi run format` | 运行 Prettier 格式化 |
+| `pixi run lint-i18n` | 检查 i18n 键同步性 |
+| `pixi run test-toolchain` | 验证 Workbox 预缓存和 Electron 文件匹配兼容性 |
+| `pixi run electron-dev` | 启动 Electron 开发环境 |
+| `pixi run electron-build` | 构建并打包 Electron 应用 |
+| `pixi run electron-preview` | 预览 Electron 构建 |
+
+其他 npm 脚本使用 `pixi run npm run <script>`，更新 Agent skills 使用 `pixi run npx skills update`。CI 使用 `--locked` 检查清单与锁文件是否一致，并运行 `pixi run --locked test-toolchain`。
 
 ---
 
@@ -484,7 +495,7 @@ VITE_STATIC_URL=https://physics-lab.oss-cn-hongkong.aliyuncs.com
 
 ### 新增一个 i18n 翻译键
 1. 在所有 5 个语言文件中添加相同的键 (zh, en, de, ja, fr)
-2. 运行 `npm run lint:i18n` 检查同步性
+2. 运行 `pixi run lint-i18n` 检查同步性
 3. 在模板中使用 `t('section.key')`
 
 ### 新增一个弹窗
@@ -512,7 +523,7 @@ VITE_STATIC_URL=https://physics-lab.oss-cn-hongkong.aliyuncs.com
 
 ## 23. 构建与部署要点
 
-- 构建命令: `npm run build` (先 `vue-tsc -b` 检查 TSX/TypeScript, 再 `vite build`)
+- 构建命令: `pixi run build` (先 `vue-tsc -b` 检查 TSX/TypeScript, 再 `vite build`)
 - 构建产物在 `dist/` 目录
 - PWA service worker 使用 injectManifest 策略, 自定义 `src/sw.ts`
 - Git 页面部署: 哈希路由和 Vite `base` 配置适配 GitHub Pages
