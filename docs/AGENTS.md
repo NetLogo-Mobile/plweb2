@@ -90,10 +90,14 @@
 
 **调用约定**:
 - 所有请求 POST 到 `getPath('/@api' + normalizedPath)`
-- 自动携带 header: `x-API-Token`, `x-API-AuthCode`, `x-API-Version`
+- 自动携带 header: `x-API-Token` (仅已登录会话), `x-API-AuthCode` (会话或游客码), `x-API-Version`
 - 自动执行 `beforeRequest` / `afterRequest` 拦截器 (速率限制, 加载提示, 历史记录)
-- 非 2xx 或 API 返回非 200 时自动记录到 `$ErrorLogger` 并弹出错误通知
+- 需要登录的接口在无会话时直接返回 `Login.Required`，不发送请求
+- 服务端返回 `Login.Expired` / `Login.Required` 时清除失效会话，公开接口自动以游客身份重试一次；其他 403 (权限、限流、敏感词) 保留会话
+- 非 2xx 或 API 返回非 200 时记录到 `$ErrorLogger`；错误弹窗由调用方决定
 - 调用方只需处理应用层业务逻辑错误
+
+**登录态**: 统一通过 `@services/session.ts` 的 `isLoggedIn()` 判断（凭据 `userAuthInfo` 与档案 `userInfo` 必须同时存在且属于同一账号）；不要只读 `userInfo`。`isLoginRequired(result)` 为真时应引导登录而不是弹 API 错误。
 
 **可缓存路径** (离线回退):
 `GetProfile`, `GetSummary`, `GetComments`, `GetMessages`, `GetLibrary`, `GetUser`
@@ -194,6 +198,7 @@ sm.setObj('visitorId', 'abc123', 365 * 24 * 60 * 60 * 1000);
 | `updateUserConfig` | `Record<string, unknown>` | 用户配置更新 |
 | `notificationUnreadChanged` | `boolean` | 未读通知状态变化 |
 | `userLogin` | `ResultOf<Users["Authenticate"]>` | 用户登录成功 |
+| `userLogout` | 无 | 会话被清除（服务端拒绝凭据、设置页重置） |
 
 ### 使用模式
 
@@ -292,7 +297,7 @@ import { showMessage, showNotification, showDialog, showModal, showLoadingBar } 
 | `encodeAPITargetLink(input)` / `decodeHrefToQueryObj(base64)` | API targetLink 编解码 |
 | `formatDate(id, showRelative?, type?)` | 从十六进制 ID 格式化日期 (支持相对时间) |
 | `removeToken(obj)` | 遮盖对象中的 token/authCode 字段 |
-| `checkLogin(showLoginLeader?)` | 检查登录状态 (可显示引导弹窗) |
+| `checkLogin(showLoginLeader?)` | 检查登录状态 (可显示引导弹窗)；基于 `@services/session.ts` 的 `isLoggedIn()` |
 
 ---
 

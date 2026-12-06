@@ -6,7 +6,7 @@ import Header from '../components/utils/Header.tsx'
 import Footer from '../components/utils/Footer'
 import { checkLogin } from '@services/utils'
 import { clearNotificationUnread } from '@services/notificationUnread'
-import storageManager from '@storage/index.ts'
+import { isLoggedIn } from '@services/session.ts'
 import styles from './Notifications.module.css'
 
 export default defineComponent({
@@ -17,8 +17,7 @@ export default defineComponent({
     onActivated(async () => {
       clearNotificationUnread()
       await nextTick()
-      const nickname = storageManager.getObj('userInfo').value?.Nickname
-      if (nickname) return
+      if (isLoggedIn()) return
       checkLogin()
     })
 

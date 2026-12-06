@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { getData } from '@services/api/getData.ts'
 import { showAPiError } from '@popup/index.ts'
 import { checkLogin, removeToken } from '@services/utils.ts'
+import { isLoginRequired } from '@services/session.ts'
 import { showMessage } from '@popup/naiveui'
 import type {
   Category as CategoryType,
@@ -92,6 +93,12 @@ export default defineComponent({
         from,
         skip: skip.value || 0,
       })
+
+      if (isLoginRequired(getMessagesResponse)) {
+        // getData already cleared the rejected session; background loads stay quiet.
+        loading.value = false
+        return
+      }
 
       if (getMessagesResponse.Status !== 200 || !getMessagesResponse.Data) {
         showAPiError(

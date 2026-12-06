@@ -7,6 +7,7 @@ import {
 } from 'date-fns'
 import i18n from '@i18n/index'
 import storageManager from './storage'
+import { isLoggedIn } from '@services/session.ts'
 import { showDialog } from '@popup/naiveui'
 import router from '../router/index'
 import type { ExperimentQuery } from '../pl-serve-type-main/type/main'
@@ -382,22 +383,20 @@ export function removeToken<T>(obj: T): T {
 }
 
 /**
- * Checks whether stored user information includes a nickname and optionally prompts for login.
- * @param showLoginLeader - Whether to show a login-required warning when no nickname is stored.
- * @returns Whether a nickname is present in stored user information.
+ * Checks whether an account session is stored and optionally prompts for login.
+ * @param showLoginLeader - Whether to show a login-required warning when no session is stored.
+ * @returns Whether a signed-in user is stored.
  */
 export function checkLogin(showLoginLeader = true): boolean {
-  if (storageManager.getObj('userInfo').value?.Nickname == null) {
-    if (showLoginLeader)
-      showDialog('warning', {
-        title: i18n.global.t('login.loginRequired'),
-        content: i18n.global.t('login.loginContent'),
-        positiveText: i18n.global.t('login.confirm'),
-        onPositiveClick: async () => {
-          router.push({ name: 'Home' })
-        },
-      })
-    return false
-  }
-  return true
+  if (isLoggedIn()) return true
+  if (showLoginLeader)
+    showDialog('warning', {
+      title: i18n.global.t('login.loginRequired'),
+      content: i18n.global.t('login.loginContent'),
+      positiveText: i18n.global.t('login.confirm'),
+      onPositiveClick: async () => {
+        router.push({ name: 'Home' })
+      },
+    })
+  return false
 }

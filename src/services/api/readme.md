@@ -22,13 +22,15 @@ if (result.Status === 200) {
 - `login(arg1, arg2, is_token?)` — authenticates the user (password or token)
 
 **What happens when you call `getData`:**
-1. Interceptor checks rate limits (you can't spam comments too fast)
-2. For `/Users/GetUser`, tries the short-lived user cache first (unless `skipUserCache` is set)
-3. Auto-injects `x-API-Token`, `x-API-AuthCode`, `x-API-Version` headers
-4. Sends POST to the server (auto-resolves `@api` → real URL)
-5. On success (Status 200) writes the response to the offline/user cache
-6. If the request fails (network error), serves from the offline cache when available; otherwise re-throws the error so callers can decide how to surface it
-7. Non-200 / HTTP error responses are logged to `$ErrorLogger` (`captureApiError`)
+1. Endpoints that need an account return `Login.Required` without a request when no session is stored
+2. Interceptor checks rate limits (you can't spam comments too fast)
+3. For `/Users/GetUser`, tries the short-lived user cache first (unless `skipUserCache` is set)
+4. Auto-injects `x-API-Token` (only for a stored session), the `x-API-AuthCode` of that session or the guest code, and `x-API-Version`
+5. Sends POST to the server (auto-resolves `@api` → real URL)
+6. On success (Status 200) writes the response to the offline/user cache
+7. If the server answers `Login.Expired` or `Login.Required` to a request that used a stored session, clears that session and retries a public request once as a guest; other 403 messages keep the session
+8. If the request fails (network error), serves from the offline cache when available; otherwise re-throws the error so callers can decide how to surface it
+9. Non-200 / HTTP error responses are logged to `$ErrorLogger` (`captureApiError`)
 
 **Typed paths:** Every API path has TypeScript types. Use `ApiPath` to get full parameter/result types:
 
@@ -49,6 +51,14 @@ const result: APIResult<'/Users/GetUser'> = await getData('/Users/GetUser', {
 - `APIParam<Path>` — extracts the parameter type for a given path
 - `APIResult<Path>` — extracts the return type for a given path
 - `normalizePath(path)` — converts shorthand like `?user/GetUser` to `/Users/GetUser`
+
+### Sessions — `src/services/session.ts`
+
+The server requires a valid `x-API-AuthCode` on every request, public reads included. Guests send the guest code; a signed-in user sends the token and auth code stored in `userAuthInfo` together with the profile in `userInfo`.
+
+- `isLoggedIn()` — the only way to ask whether the visitor is signed in; a cached profile without credentials never counts
+- `isLoginRequired(result)` — whether a result is the server's `Login.Expired` / `Login.Required` answer; callers then prompt for a login instead of showing an API error
+- `saveSession`, `renewSession`, `clearSession` — store, refresh from response headers, or drop credentials together with the cached profile (`clearSession` emits `userLogout`)
 
 ### `Interceptor.ts` — Before & after each request
 
