@@ -1,0 +1,38 @@
+name: Windows NSIS candidate smoke test
+on:
+  push:
+    branches:
+      - miku/plweb2-256-windows-ci
+
+permissions:
+  contents: read
+
+jobs:
+  nsis:
+    runs-on: windows-2025
+    timeout-minutes: 18
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --no-fund
+      - run: npm run test:toolchain
+      - run: npm run electron:build -- --win nsis --x64 --publish never
+      - name: Verify Windows installer and packaged app
+        shell: pwsh
+        run: |
+          $setup = @(Get-ChildItem dist_electron -File -Filter '*Setup*.exe')
+          if ($setup.Count -ne 1 -or $setup[0].Length -lt 10MB) { throw 'Missing complete NSIS installer' }
+          if (!(Test-Path 'dist_electron/win-unpacked/resources/app.asar' -PathType Leaf)) { throw 'Missing app.asar' }
+          $assets = & .\node_modules\.bin\asar.cmd list 'dist_electron/win-unpacked/resources/app.asar'
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read ASAR' }
+          foreach ($suffix in @('dist-electron/main.js','dist/index.html','dist/sw.js')) {
+            if (($assets -replace '\\','/') -notcontains ('/' + $suffix)) { throw "Missing ASAR asset: $suffix" }
+          }
+          Get-FileHash -Algorithm SHA256 -LiteralPath $setup[0].FullName | Format-List
