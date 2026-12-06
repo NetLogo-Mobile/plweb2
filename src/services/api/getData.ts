@@ -14,7 +14,6 @@ import {
   getSession,
   isCredentialFailure,
   isLoginRequired,
-  renewSession,
   saveSession,
 } from '@services/session.ts'
 
@@ -101,8 +100,8 @@ function applyAfterRequest<T extends Result>(data: T): T {
 
 /**
  * Sends one request. Guests send the guest AuthCode and no token; a stored session
- * adds its token and adopts the credentials the server renews in response headers.
- * HTTP errors return their status; business errors are logged and returned as is.
+ * adds its token. HTTP errors return their status; business errors are logged and
+ * returned as is.
  */
 async function sendRequest(npath: string, body: unknown, session: Session | null): Promise<Result> {
   const headers: Record<string, string> = {
@@ -147,14 +146,6 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
       path: npath,
       dataStatus: data.Status,
     })
-  }
-
-  if (session) {
-    renewSession(
-      session,
-      response.headers.get('x-API-Token'),
-      response.headers.get('x-API-AuthCode'),
-    )
   }
 
   if (data.Status !== 200) {

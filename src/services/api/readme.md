@@ -58,7 +58,7 @@ The server requires a valid `x-API-AuthCode` on every request, public reads incl
 
 - `isLoggedIn()` — the only way to ask whether the visitor is signed in; a cached profile without credentials never counts
 - `isLoginRequired(result)` — whether a result is the server's `Login.Expired` / `Login.Required` answer; callers then prompt for a login instead of showing an API error
-- `saveSession`, `renewSession`, `clearSession` — store, refresh from response headers, or drop credentials together with the cached profile (`clearSession` emits `userLogout`)
+- `saveSession`, `clearSession` — store credentials with the profile, or drop both together (`clearSession` emits `userLogout`)
 
 ### `Interceptor.ts` — Before & after each request
 

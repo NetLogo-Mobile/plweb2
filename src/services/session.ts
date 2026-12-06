@@ -57,23 +57,6 @@ export function saveSession(token: string, authCode: string, user: UserInfo): vo
   storageManager.setObj('userInfo', user)
 }
 
-/**
- * Stores credentials renewed by the server in response headers. The renewal is
- * skipped when the request's session has since been replaced or cleared.
- */
-export function renewSession(used: Session, token: string | null, authCode: string | null): void {
-  const current = getSession()
-  if (!current || current.token !== used.token) return
-  const nextToken = token?.trim() || current.token
-  const nextAuthCode = authCode?.trim() || current.authCode
-  if (nextToken === current.token && nextAuthCode === current.authCode) return
-  storageManager.setObj(
-    'userAuthInfo',
-    { ...current, token: nextToken, authCode: nextAuthCode },
-    SESSION_TTL_MS,
-  )
-}
-
 /** Drops the stored credentials together with the profile cached for them. */
 export function clearSession(): boolean {
   const hadSession =
