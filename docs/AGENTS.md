@@ -352,7 +352,7 @@ t('cookieNotice.title');
 ### 全局声明
 - `src/global.d.ts`: 扩展 `Window` 接口 (`$Logger`, `$ErrorLogger`)
 - `src/types/global.d.ts`: 扩展 `ErrorConstructor`
-- `src/shims-katex.d.ts`: KaTeX auto-render 模块声明
+- KaTeX 使用 `katex/contrib/auto-render` 官方入口和包内类型，无需本地 shim 或直接声明 `@types/katex`
 
 ---
 
@@ -456,7 +456,7 @@ VITE_STATIC_URL=https://physics-lab.oss-cn-hongkong.aliyuncs.com
 | 命令 | 说明 |
 |---|---|
 | `pixi run dev` | 启动开发服务器 (host 0.0.0.0) |
-| `pixi run build` | `vue-tsc --build --force` + `vite build` |
+| `pixi run build` | `tsc --build --force` + `vite build` |
 | `pixi run preview` | 预览 production build |
 | `pixi run lint` | 检查 ESLint 和 i18n 键同步性 |
 | `pixi run eslint-fix` | 自动修复 ESLint 问题并检查 i18n 键同步性 |
@@ -468,6 +468,14 @@ VITE_STATIC_URL=https://physics-lab.oss-cn-hongkong.aliyuncs.com
 | `pixi run electron-preview` | 预览 Electron 构建 |
 
 其他 npm 脚本使用 `pixi run npm run <script>`，更新 Agent skills 使用 `pixi run npx skills update`。CI 使用 `--locked` 检查清单与锁文件是否一致，并运行 `pixi run --locked test-toolchain`。
+
+### 依赖维护
+
+- 运行库 (包括 Naive UI 和 `src/sw.ts` 直接导入的五个 Workbox 包) 放在 `dependencies`，Prettier 等开发工具放在 `devDependencies`
+- 项目仅含 TypeScript/TSX，使用现有 TypeScript 的 `tsc` 检查类型，无需 `vue-tsc`；如重新引入 Vue SFC，需恢复相应工具链
+- Playwright 测试和 CLI 使用 `@playwright/test`，无需重复直接声明 `playwright`
+- `@rollup/rollup-linux-x64-gnu` 暂保留为历史 CI 安装兼容项，移除前应验证 Linux 上的干净 `npm ci`
+- `minimatch` / Workbox `glob` 的 overrides 有配套兼容性要求，变更时运行 `npm run test:toolchain`
 
 ---
 
@@ -523,7 +531,7 @@ VITE_STATIC_URL=https://physics-lab.oss-cn-hongkong.aliyuncs.com
 
 ## 23. 构建与部署要点
 
-- 构建命令: `pixi run build` (先 `vue-tsc -b` 检查 TSX/TypeScript, 再 `vite build`)
+- 构建命令: `pixi run build` (先 `tsc --build --force` 检查 TSX/TypeScript, 再 `vite build`)
 - 构建产物在 `dist/` 目录
 - PWA service worker 使用 injectManifest 策略, 自定义 `src/sw.ts`
 - Git 页面部署: 哈希路由和 Vite `base` 配置适配 GitHub Pages
