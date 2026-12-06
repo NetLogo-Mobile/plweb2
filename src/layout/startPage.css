@@ -1,7 +1,6 @@
-/* 首页和黑洞的外层容器，包含一个边框和底部导航栏高度留出 */
-/*  The container of the start page and black hole, which contains a border and a bottom navigation bar height for margin. */
+/* Scrollable home and Black Hole content with space for the header and bottom navigation. */
 .block-container {
-  /* For Header */
+  /* Reserve the combined header and navigation height. */
   height: calc(100dvh - 110px);
   padding: 10px 20px 0px 10px;
   overflow-y: scroll;

@@ -14,7 +14,7 @@
       "@i18n/*": ["src/i18n/*"]
     },
 
-    /* Linting */
+    /* Compiler checks */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,

@@ -16,7 +16,7 @@ interface IIntercetporResponse {
 const RATE_LIMIT_STATUS = 429
 const RATE_LIMIT_MESSAGE = 'Server.Offline'
 
-// No loading message for these paths
+// Suppress loading messages for user lookups and comment posts.
 const noMessagesPath = ['/Users/GetUser', '/Messages/PostComment']
 const noDestroyPath = ['Quantum.Models.Packages.UserPackage, Quantum Models']
 
@@ -79,6 +79,7 @@ function syncUserHistory(userId: string) {
   persistHistory()
 }
 
+// Each write persists history for two days; switching users clears the in-memory records.
 function rateLimit(path: string, userId: string): boolean {
   if (path !== '/Messages/PostComment') return false
 
@@ -120,6 +121,7 @@ function rateLimitResponse(): Result {
   }
 }
 
+/** Returns whether a response matches this client's synthetic rate-limit result. */
 export function isRateLimitResponse(response: unknown): boolean {
   const data = (response as Result)?.Data as { i18nKey?: string } | null
   return (
@@ -131,6 +133,10 @@ export function isRateLimitResponse(response: unknown): boolean {
   )
 }
 
+/**
+ * Supplies a synthetic result for throttled comment posts; otherwise starts a
+ * loading message unless the path is exempt.
+ */
 export function beforeRequest(path: string): IIntercetporResponse {
   const userId = getUserId()
   if (rateLimit(path, userId)) {
@@ -147,12 +153,14 @@ export function beforeRequest(path: string): IIntercetporResponse {
   return { continue: true, data: null }
 }
 
+/**
+ * Returns the response unchanged. Destroys the latest loading message only when
+ * Data is truthy and its $type is not exempt.
+ */
 export function afterRequest(response: Result): IIntercetporResponse {
   const re = response
   if (messageRef && re.Data && !noDestroyPath.some((p) => (re.Data as any)?.$type === p))
     messageRef.destroy()
-  // re.Status = 400;
-  //  For testing purpose
   return {
     continue: false,
     data: re,

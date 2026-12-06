@@ -1,5 +1,4 @@
-// Check the status when using storage
-// If you don't need to raise a notification when storage.status!=success, try `sm.getObj("key").value?.a?.b?.c`
+// Storage reads include a status; use optional chaining when missing or expired values need no separate handling.
 
 import type { AppLanguage } from '@i18n/index'
 import type { ContentTag, UserInfo } from '../../pl-serve-type-main/type/main'

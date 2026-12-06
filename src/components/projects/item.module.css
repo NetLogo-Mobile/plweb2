@@ -26,8 +26,7 @@
   right: 8px;
   color: white;
   font-size: 1em;
-  /* mix-blend-mode: difference; */
-  /* 放弃解决白色底板看不清 give up solving white-background mode */
+  /* TODO: Improve timestamp contrast on light cover images. */
 }
 
 .info {

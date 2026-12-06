@@ -21,7 +21,7 @@ export default defineComponent({
     return () => (
       <div class={styles.outer}>
         <div class={styles.head}>
-          {/* The title should be processed automatically by the server for i18n. */}
+          {/* Treat the API-provided header as display text. */}
           <div class={styles.title}>{props.block.Header}</div>
           <RouterLink class={styles.more} to={`/l/${EncodeAPITargetLink(props.block.TargetLink)}`}>
             <div>{t('worklist.more')}</div>

@@ -7,7 +7,6 @@
   flex-direction: row;
   gap: 10px;
   background: white;
-  /* white-space: nowrap; */
   overflow: hidden;
   word-break: break-all;
 }
@@ -71,7 +70,6 @@
   font-size: 1em;
   text-align: left;
   height: fit-content;
-  /* overflow-wrap: break-word; */
   max-width: 100%;
   white-space: wrap;
   overflow: hidden;

@@ -1,14 +1,3 @@
-/**
- * 用户资料页测试 - Profile
- *
- * 测试内容：
- * - 用户资料页加载
- * - 用户信息展示
- * - 作品列表展示
- * - 评论标签页
- * - 设置按钮（自己的资料页）
- * - API 覆盖（/Contents/GetProfile, /Users/GetUser）
- */
 
 import { test, expect } from './fixtures'
 import type { Page } from '@playwright/test'
@@ -95,7 +84,6 @@ test.describe('用户资料页 (Profile)', () => {
     await waitForPageReady(page)
     await page.waitForTimeout(1500)
 
-    // 验证 API 被调用
     expect(
       calledApis.length > 0,
       `应触发 API 调用，实际调用: ${calledApis.join(', ')}`,
@@ -104,20 +92,14 @@ test.describe('用户资料页 (Profile)', () => {
 })
 
 test.describe('更换头像 (Change Avatar)', () => {
-  // 1x1 透明 PNG：本地校验只看 MIME 与大小，内容不做解码。
-  // A 1x1 transparent PNG: local validation only checks MIME and size.
+  // A 1x1 PNG is sufficient because local validation checks MIME type and size only.
   const TINY_PNG = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
     'base64',
   )
 
-  /**
-   * 打开资料页操作单并选中第 4 项（更换头像）。
-   * 按稳定索引选择而非翻译文案；第 4 项仅自己的资料页存在。
-   * Open the profile action sheet and pick the 4th entry (change avatar).
-   * Dispatch on the stable index, not on translated labels; the 4th entry
-   * only exists on one's own profile.
-  */
+  // The fourth action is available on the current user's profile; selecting it
+  // by index avoids depending on translated labels.
   async function chooseChangeAvatar(page: Page) {
     await page.locator('.user-avatar').click()
     const options = page.getByRole('dialog').getByRole('button')
@@ -131,7 +113,7 @@ test.describe('更换头像 (Change Avatar)', () => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
     await waitForPageReady(page)
-    // 等待资料页自身的 GetUser 完成并把用户缓存写满（回归测试的前置条件）
+    // Allow GetUser to populate the cache before testing the avatar refresh.
     await page.waitForTimeout(1500)
   })
 
@@ -146,7 +128,6 @@ test.describe('更换头像 (Change Avatar)', () => {
       })
     })
 
-    // 非图片
     const fileChooser1 = await chooseChangeAvatar(page)
     await fileChooser1.setFiles({
       name: 'notes.txt',
@@ -155,7 +136,7 @@ test.describe('更换头像 (Change Avatar)', () => {
     })
     await expect(page.locator('.n-message').filter({ hasText: '仅支持图片文件' })).toBeVisible()
 
-    // 超过 1MB（后端硬限制）
+    // Exceed the backend's 1 MiB upload limit by one byte.
     const fileChooser2 = await chooseChangeAvatar(page)
     await fileChooser2.setFiles({
       name: 'huge.png',
@@ -164,14 +145,11 @@ test.describe('更换头像 (Change Avatar)', () => {
     })
     await expect(page.locator('.n-message').filter({ hasText: '图片大小不能超过 1MB' })).toBeVisible()
 
-    // 两次本地校验失败都不应触达后端
     expect(requestAvatarCalls).toBe(0)
   })
 
   test('应绕过用户缓存重读头像索引并确认新值', async ({ page }) => {
-    // 424242 不可能是真实账号的当前索引：若走了缓存，确认值必然不同
-    // 424242 cannot be the live account's index; a cache-served read would
-    // necessarily confirm a different value.
+    // Return a recognizable server index to detect stale cached data during confirmation.
     const MOCK_SERVER_AVATAR = 424242
     const confirmBodies: { Avatar?: number }[] = []
     let getUserNetworkCalls = 0
@@ -225,13 +203,13 @@ test.describe('更换头像 (Change Avatar)', () => {
       page.locator('.n-message').filter({ hasText: '头像更换成功' }),
     ).toBeVisible({ timeout: 15000 })
 
-    // 回归点 1：更换头像的 GetUser 必须真实发起网络请求（skipUserCache），
-    // 页面加载时写满的 5 分钟用户缓存不允许拦截这次读取
+    // Avatar refresh must bypass the five-minute user cache populated during page load
+    // by passing skipUserCache.
     expect(
       getUserNetworkCalls,
       'changeAvatar 的 GetUser 应绕过用户缓存（真实网络请求）',
     ).toBeGreaterThanOrEqual(1)
-    // 回归点 2：ConfirmAvatar 收到的是服务器索引 + 1
+    // ConfirmAvatar must receive the fresh server index plus one.
     expect(confirmBodies[0]?.Avatar).toBe(MOCK_SERVER_AVATAR + 1)
   })
 })

@@ -14,5 +14,3 @@ declare global {
 }
 
 export {}
-
-// global augmentations (window helpers are declared above)

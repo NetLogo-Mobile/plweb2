@@ -65,7 +65,7 @@ async function initializeHome(
   user: Ref<HomeUser>,
   loadPageData: (response: ResultOf<Users['Authenticate']>) => void,
 ) {
-  // First render from cache, then update it
+  // Refresh the cached user independently of the public home content.
   async function processAuthInfo() {
     const authInfo = sm.getObj('userAuthInfo')
     if (authInfo.status === 'success' && authInfo.value?.token != null) {
@@ -210,9 +210,7 @@ export default defineComponent({
       Emitter.off('userLogin', handleUserLogin)
     })
 
-    // It is astonishing that server respond with projects data when login with (null,null)
-    // And responed with user data when login with token/password
-    // Fourtunately, both data has the same structure
+    // Anonymous authentication returns home blocks in the same response envelope as user login.
     function loadPageData(response: ResultOf<Users['Authenticate']>) {
       if (!response.Data) return
       isLoading.value = false
@@ -222,8 +220,7 @@ export default defineComponent({
       blocks.value = [...(response.Data.Library?.Blocks ?? [])]
       const userData = response.Data.User
 
-      // Both null-null-login or real-login can get user data,but the previous one is fake
-      // The nickName is null in fake user data
+      // Anonymous responses may include a placeholder user with a null nickname.
       if (userData?.Nickname != null) {
         user.value = {
           ...mapUser(userData),

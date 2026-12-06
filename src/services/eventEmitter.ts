@@ -1,5 +1,4 @@
-// 这就是一个主流的正常的发布订阅模式
-//  publish-subscribe pattern
+// Minimal typed publish/subscribe event emitter.
 
 import type { ContentTag, ResultOf, Users } from '../pl-serve-type-main/type/main'
 

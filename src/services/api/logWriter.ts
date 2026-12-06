@@ -1,5 +1,5 @@
-// see repository CIVITAS-John/Quantum-Intermediates ( ask @CIVITAS-John for access )
-// Up till now, nobody kowns whether it works, as the log-uploading API well repond with 200 nomatter what.
+// Protocol reference: CIVITAS-John/Quantum-Intermediates.
+// The endpoint is reported to return 200 for invalid payloads; HTTP success alone does not confirm acceptance.
 
 export type LogSession = {
   type: 0
@@ -11,13 +11,15 @@ export type LogSession = {
   language: string
   screenSize: number
   timestamp: number
-  relativeTime: number // The difference between the timestamp of this event and the timestamp of the start of the session.
+  /** Elapsed milliseconds since the logger's current start time; zero on this record. */
+  relativeTime: number
 }
 
 export type LogPage = {
   type: 1
   pageLink: string
   timestamp: number
+  /** Elapsed milliseconds since the logger's current start time. */
   relativeTime: number
 }
 
@@ -28,26 +30,20 @@ export type LogEvent = {
   label: string
   extra?: Record<string, string>
   timestamp: number
+  /** Elapsed milliseconds since the logger's current start time. */
   relativeTime: number
 }
 
 export type LogItem = LogSession | LogPage | LogEvent
 
-/**
- * Logger class for collecting, formatting, and sending user interaction logs.
- *
- * Supports logging sessions, page views, and events, and provides methods for
- * generating human-readable explanations and binary representations of logs.
- *
- * @remarks
- * - Log types:
- *   - 0: Session
- *   - 1: Page
- *   - 2: Event
- */
+/** Buffers session, page-view, and event records for text inspection and binary upload. */
 class Logger {
   logs: LogItem[] = []
   private startTime = Date.now()
+  /**
+   * Resets relative timing and starts a three-minute upload interval.
+   * Each call adds an interval with no teardown; callers should start a session once.
+   */
   logSession(session: Omit<LogSession, 'type' | 'relativeTime'>) {
     const now = Date.now()
     this.logs.push({ type: 0, ...session, relativeTime: 0 })
@@ -101,6 +97,7 @@ class Logger {
     const buffer: number[] = []
     const writeByte = (v: number) => buffer.push(v & 0xff)
     const writeSByte = (v: number) => buffer.push(v < 0 ? 256 + v : v)
+    // Encode 32-bit unsigned fields and UTF-8 string lengths in little-endian order.
     const writeUInt32 = (v: number) => {
       for (let i = 0; i < 4; i++) buffer.push((v >> (i * 8)) & 0xff)
     }

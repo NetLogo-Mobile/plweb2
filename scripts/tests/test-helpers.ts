@@ -4,10 +4,7 @@ export const TEST_USER_ID = '6666ff550b5f97d6e49d12d7'
 export const TEST_EXPERIMENT_ID = '66a84559744ed757b46f8917'
 export const TEST_CATEGORY = 'Discussion'
 
-/**
- * 模拟指定 API 返回错误
- * 用于测试前端对后端错误的处理
- */
+/** Fulfill matching requests with an API error envelope over HTTP 200. */
 export async function mockApiError(page: Page, urlPattern: string, status: number, message: string, data?: unknown) {
   await page.route(urlPattern, async (route) => {
     await route.fulfill({
@@ -18,9 +15,7 @@ export async function mockApiError(page: Page, urlPattern: string, status: numbe
   })
 }
 
-/**
- * 模拟指定 API 网络断开/超时
- */
+/** Abort matching requests, defaulting to the connectionfailed error code. */
 export async function mockApiAbort(page: Page, urlPattern: string, errorCode?: string) {
   await page.route(urlPattern, async (route) => {
     await route.abort(errorCode as any ?? 'connectionfailed')

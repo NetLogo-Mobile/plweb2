@@ -118,8 +118,7 @@
 @media (max-aspect-ratio: 1/1) {
   .return {
     display: blobk;
-    /* 等到做了收藏和支持，这里会被隐藏 */
-    /* Wait until you do the collection and support, this will be hidden */
+    /* TODO: Hide the portrait return button once collection and support actions are available. */
   }
 }
 

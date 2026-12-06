@@ -40,14 +40,8 @@ function canOfflineCache(path: string): boolean {
   return OFFLINE_CACHE_PATHS.has(path)
 }
 
-/**
- * A page-lifetime AbortController. When the page is being unloaded (real
- * navigation / reload / close) we abort every in-flight fetch so the browser
- * does not have to tear them down itself. Aborting through a signal produces a
- * deterministic `AbortError`, which `isRequestInterruptedError` recognizes, so
- * callers never observe an unhandled rejection for requests that were killed by
- * a navigation.
- */
+// Share an abort signal across getData requests so pagehide/beforeunload can
+// cancel in-flight fetches. Rejections still propagate when no cache is available.
 let pageLifecycleController: AbortController | null = null
 function getPageLifecycleSignal(): AbortSignal {
   // Create a fresh controller if none exists or the previous one was already
@@ -166,15 +160,9 @@ async function getDataImpl(
       })
       return applyAfterRequest(cached)
     }
-    // A request interrupted by a navigation (or by another fuzzing/UI operation
-    // running before it could complete) is not an application error. It must NOT
-    // be surfaced as a regular API failure: returning a non-200 result would make
-    // callers show error dialogs and log `console.error(... returned N)`. Instead
-    // we let the rejection propagate as an `AbortError` / interruption error; the
-    // global `unhandledrejection` handler in `errorLogger` recognizes it and
-    // suppresses the noise (browser native log + Playwright pageerror). This is
-    // especially important for WebKit, which reports these interruptions as
-    // `TypeError: Load failed` / `AbortError: Fetch is aborted`.
+    // Preserve rejections rather than turn interruptions into API failure results
+    // that trigger dialogs. The global logger suppresses matching unhandled
+    // rejections, including WebKit's generic "Load failed" errors.
     if (isRequestInterruptedError(error)) {
       window.$ErrorLogger.addBreadcrumb('api-interrupted', `${npath} interrupted`, {
         message: error instanceof Error ? error.message : String(error),
@@ -185,6 +173,16 @@ async function getDataImpl(
   }
 }
 
+/**
+ * Posts to an API path with user-scoped caches, running the before interceptor first.
+ * Cached responses and parsed HTTP-success results run the after interceptor.
+ * HTTP errors return their status directly, without cache fallback or the after
+ * interceptor. Fetch/JSON rejections try eligible cached responses and propagate
+ * if no cached response is found.
+ *
+ * @param options - skipUserCache bypasses the initial five-minute GetUser lookup,
+ * but still permits cache writes and fallback reads after a rejection.
+ */
 export function getData<Path extends ApiPath>(
   path: Path,
   body: APIParam<Path>,
@@ -198,6 +196,15 @@ export function getData(
   return getDataImpl(path, body, options)
 }
 
+/**
+ * Authenticates with credentials or an existing token pair. If both arguments
+ * and the response token are nonempty, stores the returned credentials for 30 days.
+ * HTTP failures retain their status; fetch/JSON failures return Status 0.
+ *
+ * @param arg1 - Login name, or API token when is_token is true; null for a guest.
+ * @param arg2 - Password, or API auth code when is_token is true; null for a guest.
+ * @param is_token - Uses token headers instead of login/password fields; defaults to false.
+ */
 export async function login(
   arg1: string | null,
   arg2: string | null,

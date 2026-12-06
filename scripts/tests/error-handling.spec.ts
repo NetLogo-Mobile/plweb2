@@ -7,13 +7,11 @@ import {
   TEST_CATEGORY,
 } from './test-helpers'
 
-// 错误处理测试本身就会触发控制台错误（API 报错、网络断开等）
-// 关闭 autoCollectErrors 以避免误报
+// These tests trigger API and network errors that the console fixture would otherwise report.
 test.use({ suppressErrorCollection: true })
 
-// 匹配后端 API 端点（/api/Contents/...）但不会误伤 Vite 服务的源文件
-// （/src/services/api/getData.ts 等）。`**/api/**` 会同时匹配两者，
-// 导致模块脚本被替换为 JSON 返回 → MIME 错误 → 白屏。
+// Restrict interception to /api/ paths: **/api/** also matches Vite modules
+// such as /src/services/api/getData.ts, replacing JavaScript with JSON.
 const API_URL_MATCH = (url: URL) => url.pathname.startsWith('/api/')
 
 test.describe('错误状态与边界 (Error Handling)', () => {
@@ -30,13 +28,13 @@ test.describe('错误状态与边界 (Error Handling)', () => {
   })
 
   test('API 超时应显示友好提示', async ({ page }) => {
-    // 模拟 API 超时（延迟 10 秒，足够模拟"慢"但不超过测试超时）
+    // Delay the route handler for 10 seconds to exercise slow-request rendering.
     await page.route(API_URL_MATCH, async () => {
       await new Promise((resolve) => setTimeout(resolve, 10000))
     })
 
     await page.goto('/')
-    // 不等待 networkidle（那会等待延迟的 API 返回），只等 DOM 加载
+    // Avoid networkidle while the intercepted API requests are pending.
     await page.waitForLoadState('domcontentloaded')
     await page.waitForTimeout(3000)
 
@@ -112,8 +110,7 @@ test.describe('错误状态与边界 (Error Handling)', () => {
     await waitForPageReady(page)
     await assertNoWhiteScreen(page)
 
-    // GetSummary 返回 404 后，应用会弹出错误对话框，遮挡 footer 导航
-    // 先关闭对话框（点击 close 按钮）再点击 footer 链接
+    // A GetSummary error can open a modal over the footer; dismiss it before navigating.
     const closeBtn = page.locator('.n-modal .n-base-close').first()
     if (await closeBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
       await closeBtn.click()
