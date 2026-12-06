@@ -1,0 +1,12 @@
+{
+  "name": "tar",
+  "version": "8.1.2",
+  "description": "tar v8 adapter for node-gyp's legacy writable extraction pipeline",
+  "main": "index.cjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "tar-v8": "npm:tar@^8.0.2"
+  }
+}
