@@ -37,8 +37,8 @@ export default defineComponent({
   setup() {
     const comment = ref('')
     const isLoading = ref(false)
+    // This value is watched to refresh the comment list.
     const upDate = ref(1)
-    // Used to trigger refreshes via watch.
     const replyID = ref('')
     const selectedTab = ref('Intro')
     const nickname = ref<HTMLElement | null>(null)
@@ -148,7 +148,6 @@ export default defineComponent({
       data.value = res.Data
       avatarUrl.value = getUserUrl(data.value.User)
       avatarLoaded.value = false
-      // Keep the existing no-cors cover request before updating the displayed URL.
       await fetch(getCoverUrl(res.Data), {
         referrerPolicy: 'no-referrer',
         mode: 'no-cors',
@@ -380,7 +379,6 @@ export default defineComponent({
         showMessage('success', t('ui.messages.uploadSuccess'), {
           duration: 2000,
         })
-        // Keep the existing delayed cover refresh timing.
         setTimeout(async () => {
           const refreshed = await getData('/Contents/GetSummary', {
             ContentID: route.params.id as string,

@@ -51,8 +51,7 @@ export default async function postComment(
       })
     }
   } catch (e) {
-    // A request interrupted by a navigation / another operation is benign;
-    // do not surface it as a console error.
+    // Request interruptions are expected during navigation; keep them out of the console error log.
     if (!isRequestInterruptedError(e)) {
       console.error(e)
     }

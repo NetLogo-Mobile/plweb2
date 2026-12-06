@@ -64,8 +64,8 @@ export default {
     specialStar: 'Starred',
   },
   profile: {
-    fans: 'C-followers {count}', // Magic: to make sure it is rendered by Tag componemt
-    follows: 'C-following {count}', // Magic: to make sure it is rendered by Tag componemt
+    fans: 'C-followers {count}', // C- marks an already-localized label for TagLarger.
+    follows: 'C-following {count}', // TagLarger strips this prefix before display.
     coverTip: 'Click to enter cover works',
     works: 'works',
     comments: 'message board({count})',

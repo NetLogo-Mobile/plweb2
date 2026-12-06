@@ -23,12 +23,10 @@ export default defineComponent({
     let hasInformed = ref(false)
     const items = ref<RelationList[]>([])
     const { t } = useI18n()
-    // Vue对于Ref会自动处理数据竞争问题
-    // Vue automatically handles data race issues with Ref.
 
     async function handleLoad() {
       if (!props.userid) return
-      if (loading.value) return // Serves as a "lock"
+      if (loading.value) return // Prevent overlapping page requests.
       loading.value = true
       if (noMore.value) {
         if (!hasInformed.value) showMessage('info', t('ui.messages.noMore'))
@@ -63,8 +61,7 @@ export default defineComponent({
         loading.value = false
         return
       }
-      // 在某些地方用的skip传入的是时间戳，但是这里找不到可能与时间戳有关的逻辑，skip为整数也能work
-      // In some places, the 'skip' is a timestamp, but here there doesn't seem to be any logic related to the timestamp; 'skip' as an integer also works.
+      // Relations use an item offset for Skip.
       noMore.value = (getRelationsRes.Data?.$values?.length ?? 0) < 24
       loading.value = false
       skip.value += 24

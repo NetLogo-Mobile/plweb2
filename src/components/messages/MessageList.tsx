@@ -26,7 +26,7 @@ export default defineComponent({
   },
   // eslint-disable-next-line max-lines-per-function
   setup(props, { emit }) {
-    const items = ref<PMessageItem[]>([]) // 前端的消息列表  front-end message list
+    const items = ref<PMessageItem[]>([]) // Local state supports optimistic deletion and rollback.
     const loading = ref(false)
     const noMore = ref(false)
     const skip = ref(0)
@@ -48,8 +48,6 @@ export default defineComponent({
       let removed: CommentResult[] = []
       if (index !== -1) {
         removed = items.value.splice(index, 1)
-        // splice方法会直接改动数据的
-        // method splice will directly modify the data
         removed = [...removed]
       }
       try {
@@ -57,8 +55,7 @@ export default defineComponent({
           TargetType: props.Category,
           CommentID: message.ID,
         })
-        // 删除未成功，加回列表原有位置
-        // if the delete failed, add the removed item back to the original position
+        // Restore the optimistically removed comment if the API rejects deletion.
         if (re.Status !== 200 && index !== -1 && removed[0]) {
           items.value.splice(index, 0, removed[0])
           showMessage('error', t('messagesI18n.errorOnDelete'), { duration: 2000 })
@@ -83,7 +80,7 @@ export default defineComponent({
     // eslint-disable-next-line complexity
     const handleLoad = async () => {
       if (
-        // CheckLogin without popup for the sake of avoiding API Handling errors
+        // Avoid repeating the login prompt during automatic page loads.
         checkLogin(false) === false &&
         props.Category === 'User'
       ) {
@@ -146,8 +143,8 @@ export default defineComponent({
       await nextTick()
     }
 
+    // Prompt once for user comments; automatic page loads check silently.
     if (props.Category === 'User') checkLogin()
-    // CheckLogin with popup for the sake of leading user
     handleLoad()
 
     watch(

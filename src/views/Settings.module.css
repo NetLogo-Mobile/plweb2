@@ -105,7 +105,7 @@
   gap: 8px;
 }
 
-/* Toggle Switch Styles */
+/* Keep the native checkbox available while drawing the visible toggle with CSS. */
 .toggle-wrapper {
   position: relative;
   display: inline-block;
@@ -161,7 +161,6 @@
   box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
 }
 
-/* Export Button Styles */
 .export-button {
   padding: 10px 24px;
   background-color: #8293dd;
@@ -207,7 +206,7 @@
   letter-spacing: 0.5px;
 }
 
-/* Responsive Design */
+/* Stack controls below their labels on narrow screens. */
 @media (max-width: 600px) {
   .settings-wrapper {
     padding: 10px 0;

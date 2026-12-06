@@ -2,11 +2,11 @@ name: OpenCode Codex-Style PR Reviewer
 
 on:
   pull_request:
-    types: [opened, synchronize] # PR 创建或更新时触发
+    types: [opened, synchronize] # Review new pull requests and subsequent pushes
 
 permissions:
-  contents: read          # 允许读取代码和 Git 历史
-  pull-requests: write   # 允许在 PR 下发评论
+  contents: read          # Read code and Git history
+  pull-requests: write   # Post review comments
 
 jobs:
   code-review:
@@ -15,7 +15,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # 必须为 0，AI 才能读取完整 Git 历史记录
+          fetch-depth: 0 # Include full Git history for the review
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -29,7 +29,7 @@ jobs:
 
       - name: Fetch Target Base Branch
         run: |
-          # 确保 AI 在本地可以对比 origin/<base_ref> 和 当前 HEAD
+          # Fetch the pull request's base branch for local comparison.
           git fetch origin ${{ github.base_ref }}:${{ github.base_ref }}
 
       - name: Execute OpenCode Agent (Self-Exploration Mode)
@@ -38,7 +38,6 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           BASE_REF: ${{ github.base_ref }}
         run: |
-          # 构造让 AI 自主探索仓库的提示词
           cat << 'EOF' > review_prompt.txt
           You are a Senior Vue Architect performing an expert-level Pull Request Code Review.
 
@@ -55,7 +54,6 @@ jobs:
           5. Write a concise, objective, and constructive Markdown review report.
           EOF
 
-          # 启动 OpenCode，AI 会自动调用 Bash 终端执行 git 命令并分析
           opencode run \
             --model opencode/big-pickle \
             --variant high \
@@ -66,7 +64,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # 如果 AI 生成了报告则发表评论
           if [ -s review_report.md ]; then
             echo "### 🤖 Codex-Style Code Review by OpenCode (Vue Best Practice Enabled)" > final_comment.md
             echo "> 💡 Autonomous AI Reviewer inspecting git commit history and Vue code quality." >> final_comment.md

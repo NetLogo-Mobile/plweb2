@@ -34,7 +34,7 @@ dist_electron
 **/*.xz
 **/*.zstd
 
-# debugs
+# Local development files
 *.http
 temp
 phyEngine/
@@ -56,7 +56,6 @@ src/composables/useDragAndDrop.ts
 .claude/
 dist-electron/
 
-# Playwright run output (reports + test artifacts); a nested run from
-# scripts/tests repeats the same tree, ignore that copy as well
+# Playwright reports and artifacts, including output nested by runs from scripts/tests
 scripts/tests/reports/
 scripts/tests/scripts/

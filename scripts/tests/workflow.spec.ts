@@ -20,8 +20,7 @@ test.describe('用户操作流程 (Workflows)', () => {
     const blockContainer = page.locator('.block-container')
     await expect(blockContainer).toBeVisible({ timeout: 10000 })
 
-    // 首页项目链接：TopicBlock 内 brief 渲染为路由链接（<a>）
-    // 直接匹配指向 /p/ 的链接
+    // Select detail links because TopicBlock renders briefs as anchors.
     const firstWork = page.locator('.block-container a[href*="/p/"]').first()
     await expect(firstWork).toBeVisible({ timeout: 10000 })
     await firstWork.click()

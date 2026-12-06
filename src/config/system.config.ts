@@ -10,7 +10,7 @@ const sysConfig = {
     },
   ],
   contributors: [
-    // Finish it later
+    // TODO: Complete the contributor list.
     {
       plid: '12345',
       nickName: 'wsxaiolin',

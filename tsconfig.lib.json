@@ -12,16 +12,16 @@
       "@i18n/*": ["src/i18n/*"]
     },
 
-    /* Linting - Keeping strict checks but excluding problematic libraries */
+    /* Compiler checks with relaxed settings for library compatibility */
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "noImplicitAny": false,           // Temporarily disabled for library compatibility
-    "noImplicitThis": false,          // Temporarily disabled for library compatibility
-    "strictNullChecks": false,        // Temporarily disabled for library compatibility
-    "strictFunctionTypes": false,     // Temporarily disabled for library compatibility
-    "noUncheckedIndexedAccess": false, // Temporarily disabled for library compatibility
-    "exactOptionalPropertyTypes": false, // Temporarily disabled for library compatibility
+    "noImplicitAny": false,
+    "noImplicitThis": false,
+    "strictNullChecks": false,
+    "strictFunctionTypes": false,
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "erasableSyntaxOnly": false,

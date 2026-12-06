@@ -1,11 +1,11 @@
-/** 无依赖的枚举值的类型 */
+/** Enum-related types. */
 import * as Enum from './enum.ts'
-/** 无依赖的枚举 */
+/** Enum values. */
 import * as Enums from './enums.ts'
-/** 无依赖的基元类型的别名 */
+/** Primitive type aliases. */
 import * as Unit from './unit.ts'
-/** 形状 */
+/** Data model interfaces. */
 import * as Shape from './shape.ts'
-/** 服务相关接口 */
+/** Service contracts. */
 import * as Serve from './serve.ts'
 export { Serve, Enum, Enums, Unit, Shape }

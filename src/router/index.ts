@@ -57,7 +57,7 @@ const routes: RouteRecordRaw[] = [
     meta: { keepAlive: false },
   },
 
-  // To maintain compatibility with old versions, we add some redirects for old paths
+  // Preserve links that use legacy route paths.
   { path: '/black-hole', redirect: '/b' },
   { path: '/notifications', redirect: '/n' },
 
