@@ -100,8 +100,8 @@ function applyAfterRequest<T extends Result>(data: T): T {
 
 /**
  * Sends one request. Guests send the guest AuthCode and no token; a stored session
- * adds its token. HTTP errors return their status; business errors are logged and
- * returned as is.
+ * adds its token. Business errors are logged and returned as is; HTTP errors keep
+ * their status unless the body carries a business envelope.
  */
 async function sendRequest(npath: string, body: unknown, session: Session | null): Promise<Result> {
   const headers: Record<string, string> = {
@@ -127,11 +127,8 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
       })
     }
     window.$ErrorLogger.captureApiError('POST', npath, response.status, undefined, body)
-    try {
-      await response.json()
-    } catch {
-      // Ignore malformed error payloads.
-    }
+    const envelope = await readErrorEnvelope(response)
+    if (envelope) return envelope
     return {
       Status: response.status,
       Message: 'Network Error',
@@ -162,9 +159,30 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
 }
 
 /**
+ * Returns the business envelope of a failed HTTP response, or null when the body
+ * is not one. A gateway may forward `Login.Expired` with its own HTTP status.
+ */
+async function readErrorEnvelope(response: Response): Promise<Result | null> {
+  try {
+    const body = (await response.json()) as Partial<Result> | null
+    if (typeof body?.Status === 'number' && typeof body.Message === 'string') {
+      return {
+        Status: body.Status,
+        Message: body.Message,
+        Data: body.Data ?? null,
+      } as unknown as Result
+    }
+  } catch {
+    // Ignore non-JSON error bodies.
+  }
+  return null
+}
+
+/**
  * Sends a request with the stored session, if any. Credentials the server rejects
- * are cleared together with the cached profile, and a public request is retried
- * once as a guest. Endpoints that need an account return the rejection instead, so
+ * are cleared together with the cached profile and the request is repeated once
+ * with the session stored by then: a newer login, or none for a public endpoint.
+ * Endpoints that need an account return the rejection when no session is left, so
  * the caller can ask for a login rather than report a server failure.
  */
 async function requestWithRecovery(npath: string, body: unknown, gated: boolean): Promise<Result> {
@@ -172,10 +190,10 @@ async function requestWithRecovery(npath: string, body: unknown, gated: boolean)
   const data = await sendRequest(npath, body, session)
   if (!session || !isLoginRequired(data)) return data
 
-  window.$ErrorLogger.addBreadcrumb('auth', `session cleared after ${data.Message} on ${npath}`)
-  clearSession()
-  if (gated) return data
-  return sendRequest(npath, body, null)
+  window.$ErrorLogger.addBreadcrumb('auth', `session rejected with ${data.Message} on ${npath}`)
+  clearSession(session)
+  if (gated && !getSession()) return data
+  return sendRequest(npath, body, getSession())
 }
 
 async function getDataImpl(
@@ -260,24 +278,26 @@ export function getData(
  * then dropped with its cached profile. Other failures, such as an unreachable
  * server, keep the saved session for the next start.
  */
-function storeLoginResult(
-  data: ResultOf<Users['Authenticate']>,
-  isRealLogin: boolean,
-  isTokenLogin: boolean,
-): void {
+function storeLoginResult(data: ResultOf<Users['Authenticate']>, isTokenLogin: boolean): void {
   const user = data.Data?.User
   // A nickname marks an account session; token login can answer with an anonymous user.
-  if (isRealLogin && data.Status === 200 && user && user.Nickname != null && data.Token) {
-    updateNotificationUnread(data.Data?.Statistic)
-    saveSession(data.Token, data.AuthCode || '', user)
-  } else if (isTokenLogin && (data.Status === 200 || isCredentialFailure(data.Message))) {
-    if (!clearSession()) return
-    window.$ErrorLogger.addBreadcrumb(
-      'auth',
-      `saved session dropped after ${data.Message || data.Status}`,
-    )
-    showMessage('warning', i18n.global.t('login.autoLoginFailed'), { duration: 3000 })
+  if (data.Status === 200 && user && user.Nickname != null) {
+    // Token login may confirm the stored pair without issuing a new one.
+    const stored = isTokenLogin ? getSession() : null
+    const token = data.Token || stored?.token
+    if (token) {
+      updateNotificationUnread(data.Data?.Statistic)
+      saveSession(token, data.AuthCode || stored?.authCode || '', user)
+      return
+    }
   }
+  if (!isTokenLogin || (data.Status !== 200 && !isCredentialFailure(data.Message))) return
+  if (!clearSession()) return
+  window.$ErrorLogger.addBreadcrumb(
+    'auth',
+    `saved session dropped after ${data.Message || data.Status}`,
+  )
+  showMessage('warning', i18n.global.t('login.autoLoginFailed'), { duration: 3000 })
 }
 
 /**
@@ -343,8 +363,7 @@ export async function login(
     }
 
     const data = (await response.json()) as ResultOf<Users['Authenticate']>
-    const isRealLogin = Boolean((is_token && arg1 && arg2) || (!is_token && arg1 && arg2))
-    storeLoginResult(data, isRealLogin, is_token)
+    storeLoginResult(data, is_token)
 
     const userConfig = sm.getObj('userConfig').value || {}
     const languageManuallySelected = Boolean(userConfig.languageManuallySelected)

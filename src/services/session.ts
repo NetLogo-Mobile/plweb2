@@ -28,16 +28,29 @@ export function isCredentialFailure(message: unknown): boolean {
 }
 
 /** Returns whether an API result rejects the request because no account session backs it. */
-export function isLoginRequired(result: { Status?: number; Message?: string } | null | undefined): boolean {
+export function isLoginRequired(
+  result: { Status?: number; Message?: string } | null | undefined,
+): boolean {
   return result?.Status === 403 && isCredentialFailure(result.Message)
 }
 
 /** Returns the stored credentials, or null when none are usable. */
 export function getSession(): Session | null {
-  const stored = storageManager.getObj('userAuthInfo').value
-  const token = stored?.token?.trim()
-  if (!token || !stored.authCode) return null
-  return { token, authCode: stored.authCode, userId: stored.userId }
+  const stored = storageManager.getObj('userAuthInfo')
+  if (stored.status === 'expired') {
+    // Credentials expire before the profile is read again; drop both so they cannot disagree.
+    storageManager.remove('userAuthInfo')
+    storageManager.remove('userInfo')
+    return null
+  }
+  const token = stored.value?.token?.trim()
+  if (!token) return null
+  return {
+    token,
+    // Sessions saved without a code, as older clients did, use the guest code.
+    authCode: stored.value.authCode?.trim() || GUEST_AUTH_CODE,
+    userId: stored.value.userId ?? stored.value.userID ?? stored.value.ID,
+  }
 }
 
 /**
@@ -57,10 +70,15 @@ export function saveSession(token: string, authCode: string, user: UserInfo): vo
   storageManager.setObj('userInfo', user)
 }
 
-/** Drops the stored credentials together with the profile cached for them. */
-export function clearSession(): boolean {
-  const hadSession =
-    storageManager.getObj('userAuthInfo').value != null || storageManager.getObj('userInfo').value != null
+/**
+ * Drops the stored credentials together with the profile cached for them and
+ * returns whether anything was dropped. When the session a request used is passed,
+ * only that session is dropped, so a login stored in the meantime is kept.
+ */
+export function clearSession(rejected?: Session | null): boolean {
+  const current = getSession()
+  if (rejected && current && current.token !== rejected.token) return false
+  const hadSession = current != null || storageManager.getObj('userInfo').value != null
   storageManager.remove('userAuthInfo')
   storageManager.remove('userInfo')
   if (!hadSession) return false

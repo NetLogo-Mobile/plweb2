@@ -255,4 +255,62 @@ test.describe('登录状态与会话 (Session)', () => {
     await expect(page.getByTestId('login-dialog')).toBeVisible({ timeout: 5000 })
     expect(postCommentRequests).toBe(0)
   })
+
+  // The browser logs the non-2xx response as a console error; this test expects it.
+  test.describe('HTTP 层错误信封', () => {
+    test.use({ suppressErrorCollection: true })
+
+    test('HTTP 层 403 携带业务信封时应同样以游客身份重试', async ({ page }) => {
+      await injectLoginStateWithoutNavigation(page)
+      await mockRemainingApi(page)
+      await mockAuthenticate(page, accountSession())
+
+      const tokenHeaders: string[] = []
+      await page.route('**/api/Contents/GetSummary', async (route) => {
+        tokenHeaders.push(route.request().headers()['x-api-token'])
+        if (tokenHeaders.length === 1) {
+          // A gateway may forward the business envelope with its own HTTP status.
+          await route.fulfill({
+            status: 403,
+            contentType: 'application/json',
+            body: JSON.stringify({ Status: 403, Message: 'Login.Expired', Data: null }),
+          })
+          return
+        }
+        await route.fulfill(envelope(summaryResponse()))
+      })
+
+      await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
+      await waitForPageReady(page)
+
+      await expect(page.getByText('Session Test Topic').first()).toBeVisible({ timeout: 10000 })
+      expect(tokenHeaders).toHaveLength(2)
+      expect(tokenHeaders[1]).toBeUndefined()
+      expect((await storedSession(page)).auth).toBeNull()
+      await expect(page.locator('#api-error-dialog-title')).toHaveCount(0)
+    })
+  })
+
+  test('密码登录成功时应保存会话与档案', async ({ page }) => {
+    await mockRemainingApi(page)
+    await page.route('**/api/Users/Authenticate', async (route) => {
+      const body = (route.request().postDataJSON() || {}) as { Login?: string }
+      await route.fulfill(envelope(body.Login ? accountSession() : anonymousHome))
+    })
+
+    await page.goto('/')
+    await waitForPageReady(page)
+    await page.locator('.user').click()
+    const loginDialog = page.getByTestId('login-dialog')
+    await expect(loginDialog).toBeVisible({ timeout: 5000 })
+    await loginDialog.locator('input[name="username"]').fill('user@example.com')
+    await loginDialog.locator('input[name="password"]').fill('user-password')
+    await loginDialog.getByTestId('login-submit').click()
+
+    await expect(page.locator('.username')).toHaveText('TestUser', { timeout: 10000 })
+    const stored = await storedSession(page)
+    expect(JSON.parse(stored.auth || '{}').value.token).toBe('account-token')
+    expect(JSON.parse(stored.auth || '{}').value.userId).toBe(TEST_USER_ID)
+    expect(JSON.parse(stored.user || '{}').value.Nickname).toBe('TestUser')
+  })
 })

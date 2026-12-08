@@ -2,7 +2,8 @@ import { getData } from './api/getData'
 import storageManager from './storage'
 import { setAvatarCache } from './getUserCurentAvatarByID'
 import { removeToken } from './utils'
-import { isLoggedIn } from './session.ts'
+import { isLoggedIn, isLoginRequired } from './session.ts'
+import Emitter from './eventEmitter.ts'
 import type { UploadRequest, UploadToken, UserInfo } from '../pl-serve-type-main/type/main'
 
 /** Upyun upload endpoint; avatars and covers share the `qphysics` bucket. */
@@ -61,6 +62,7 @@ async function fetchFreshUser(ID: string): Promise<UserInfo> {
   const res = await getData('/Users/GetUser', { ID }, { skipUserCache: true })
   const user = res.Data?.User
   if (res.Status !== 200 || !user) {
+    if (isLoginRequired(res)) Emitter.emit('loginRequired')
     logApiError('/Users/GetUser', res.Status, removeToken(res), removeToken({ ID }))
     throw new Error(`/Users/GetUser returned ${res.Status}`)
   }
@@ -71,6 +73,7 @@ async function fetchFreshUser(ID: string): Promise<UserInfo> {
 async function requestUploadToken(request: UploadRequest): Promise<UploadToken> {
   const res = await getData('/Users/RequestAvatar', { Request: request })
   if (res.Status !== 200 || !res.Data) {
+    if (isLoginRequired(res)) Emitter.emit('loginRequired')
     logApiError('/Users/RequestAvatar', res.Status, removeToken(res), removeToken(request))
     throw new Error(`/Users/RequestAvatar returned ${res.Status}`)
   }
@@ -85,6 +88,7 @@ async function confirmAvatarUpdate(newAvatar: number, serverUser: UserInfo): Pro
   const request = { Avatar: newAvatar }
   const res = await getData('/Users/ConfirmAvatar', request)
   if (res.Status !== 200) {
+    if (isLoginRequired(res)) Emitter.emit('loginRequired')
     logApiError('/Users/ConfirmAvatar', res.Status, removeToken(res), removeToken(request))
     throw new Error(`/Users/ConfirmAvatar returned ${res.Status}`)
   }

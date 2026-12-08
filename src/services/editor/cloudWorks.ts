@@ -1,6 +1,8 @@
 import i18n from '@i18n/index'
 import { getData } from '@services/api/getData.ts'
 import storageManager from '@storage/index.ts'
+import Emitter from '@services/eventEmitter.ts'
+import { isLoginRequired } from '@services/session.ts'
 import type {
   Category,
   ExperimentQuery,
@@ -207,7 +209,13 @@ export async function publishEditorWork(
     requestBody as any,
   )) as unknown as Result<Summary>
   if (response.Status !== 200) {
-    throw new Error(response.Message || t('mdEditor.saveWorkFailed', { status: response.Status }))
+    // A session that ended mid-edit asks for a login instead of a save failure.
+    if (isLoginRequired(response)) Emitter.emit('loginRequired')
+    throw new Error(
+      isLoginRequired(response)
+        ? t('login.loginRequired')
+        : response.Message || t('mdEditor.saveWorkFailed', { status: response.Status }),
+    )
   }
 
   const updatedWork: EditorWork = {

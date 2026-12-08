@@ -5,6 +5,7 @@ import { getData } from '@services/api/getData.ts'
 import { showAPiError } from '@popup/index.ts'
 import { checkLogin, removeToken } from '@services/utils.ts'
 import { isLoginRequired } from '@services/session.ts'
+import Emitter from '@services/eventEmitter.ts'
 import { showMessage } from '@popup/naiveui'
 import type {
   Category as CategoryType,
@@ -56,6 +57,12 @@ export default defineComponent({
           TargetType: props.Category,
           CommentID: message.ID,
         })
+        // A session that ended restores the comment and asks for a login instead of an error.
+        if (isLoginRequired(re)) {
+          if (index !== -1 && removed[0]) items.value.splice(index, 0, removed[0])
+          Emitter.emit('loginRequired')
+          return
+        }
         // Restore the optimistically removed comment if the API rejects deletion.
         if (re.Status !== 200 && index !== -1 && removed[0]) {
           items.value.splice(index, 0, removed[0])
