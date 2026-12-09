@@ -186,14 +186,19 @@ async function readErrorEnvelope(response: Response): Promise<Result | null> {
  * the caller can ask for a login rather than report a server failure.
  */
 async function requestWithRecovery(npath: string, body: unknown, gated: boolean): Promise<Result> {
-  const session = getSession()
-  const data = await sendRequest(npath, body, session)
-  if (!session || !isLoginRequired(data)) return data
-
-  window.$ErrorLogger.addBreadcrumb('auth', `session rejected with ${data.Message} on ${npath}`)
-  clearSession(session)
-  if (gated && !getSession()) return data
-  return sendRequest(npath, body, getSession())
+  let session = getSession()
+  let data = await sendRequest(npath, body, session)
+  // A session rejected once is dropped, then retried with whatever session is stored
+  // by then: a newer login, or none for a public endpoint. The retry may in turn carry
+  // another concurrently stored session that is also rejected, so clear at most twice.
+  for (let attempt = 0; session && isLoginRequired(data) && attempt < 2; attempt++) {
+    window.$ErrorLogger.addBreadcrumb('auth', `session rejected with ${data.Message} on ${npath}`)
+    clearSession(session)
+    session = getSession()
+    if (gated && !session) return data
+    data = await sendRequest(npath, body, session)
+  }
+  return data
 }
 
 async function getDataImpl(

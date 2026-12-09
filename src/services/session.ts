@@ -43,13 +43,14 @@ export function getSession(): Session | null {
     storageManager.remove('userInfo')
     return null
   }
-  const token = stored.value?.token?.trim()
-  if (!token) return null
+  const value = stored.value
+  const token = value?.token?.trim()
+  if (!value || !token) return null
   return {
     token,
     // Sessions saved without a code, as older clients did, use the guest code.
-    authCode: stored.value.authCode?.trim() || GUEST_AUTH_CODE,
-    userId: stored.value.userId ?? stored.value.userID ?? stored.value.ID,
+    authCode: value.authCode?.trim() || GUEST_AUTH_CODE,
+    userId: value.userId ?? value.userID ?? value.ID,
   }
 }
 

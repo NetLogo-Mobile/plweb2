@@ -210,9 +210,10 @@ export async function publishEditorWork(
   )) as unknown as Result<Summary>
   if (response.Status !== 200) {
     // A session that ended mid-edit asks for a login instead of a save failure.
-    if (isLoginRequired(response)) Emitter.emit('loginRequired')
+    const loginRequired = isLoginRequired(response)
+    if (loginRequired) Emitter.emit('loginRequired')
     throw new Error(
-      isLoginRequired(response)
+      loginRequired
         ? t('login.loginRequired')
         : response.Message || t('mdEditor.saveWorkFailed', { status: response.Status }),
     )
