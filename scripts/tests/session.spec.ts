@@ -293,13 +293,19 @@ test.describe('登录状态与会话 (Session)', () => {
     test('Token 登录在 HTTP 403 携带 Login.Expired 时应清除失效会话', async ({ page }) => {
       await injectLoginStateWithoutNavigation(page)
       await mockRemainingApi(page)
-      // The gateway rejects the stored token login with a non-2xx status but a Login.* body.
+      // The gateway rejects the stored token login with a non-2xx status but a Login.* body;
+      // a guest login (no token header) still succeeds, as it would against the real server.
       await page.route('**/api/Users/Authenticate', async (route) => {
-        await route.fulfill({
-          status: 403,
-          contentType: 'application/json',
-          body: JSON.stringify({ Status: 403, Message: 'Login.Expired', Data: null }),
-        })
+        const hasToken = Boolean(route.request().headers()['x-api-token'])
+        await route.fulfill(
+          hasToken
+            ? {
+                status: 403,
+                contentType: 'application/json',
+                body: JSON.stringify({ Status: 403, Message: 'Login.Expired', Data: null }),
+              }
+            : envelope(anonymousHome),
+        )
       })
 
       await page.goto('/')
