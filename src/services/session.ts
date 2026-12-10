@@ -34,18 +34,33 @@ export function isLoginRequired(
   return result?.Status === 403 && isCredentialFailure(result.Message)
 }
 
+/**
+ * Drops a profile that no usable credentials can back, so a logged-out visitor never
+ * looks signed in. Keeps the cleanup idempotent since getSession runs on every check.
+ */
+function dropOrphanProfile(): void {
+  if (storageManager.getObj('userInfo').value != null) {
+    storageManager.remove('userInfo')
+    clearNotificationUnread()
+  }
+}
+
 /** Returns the stored credentials, or null when none are usable. */
 export function getSession(): Session | null {
   const stored = storageManager.getObj('userAuthInfo')
   if (stored.status === 'expired') {
     // Credentials expire before the profile is read again; drop both so they cannot disagree.
     storageManager.remove('userAuthInfo')
-    storageManager.remove('userInfo')
+    dropOrphanProfile()
     return null
   }
   const value = stored.value
   const token = value?.token?.trim()
-  if (!value || !token) return null
+  if (!value || !token) {
+    // Legacy clients removed only userAuthInfo on 403, leaving the profile behind.
+    dropOrphanProfile()
+    return null
+  }
   return {
     token,
     // Sessions saved without a code, as older clients did, use the guest code.

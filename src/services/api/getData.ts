@@ -146,7 +146,12 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
   }
 
   if (data.Status !== 200) {
-    window.$ErrorLogger.captureApiError('POST', npath, data.Status, data, body)
+    // A rejected credential is an expected transition handled by recovery, not an API error.
+    if (isLoginRequired(data)) {
+      window.$ErrorLogger.addBreadcrumb('auth', `${npath} needs login (${data.Message})`)
+    } else {
+      window.$ErrorLogger.captureApiError('POST', npath, data.Status, data, body)
+    }
     return data
   }
   if (npath === USER_CACHE_PATH) {
@@ -355,16 +360,18 @@ export async function login(
     window.$ErrorLogger.writeLog(Device)
 
     if (!response.ok) {
-      try {
-        await response.json()
-      } catch {
-        // Ignore malformed error payloads.
-      }
-      return {
-        Status: response.status,
-        Message: '',
-        Data: null,
-      } as unknown as ResultOf<Users['Authenticate']>
+      // A gateway may answer with a non-2xx status but forward a `Login.*` envelope;
+      // treat it like a body-level failure so a rejected token login clears the session.
+      const envelope = await readErrorEnvelope(response)
+      const failure =
+        envelope ??
+        ({
+          Status: response.status,
+          Message: '',
+          Data: null,
+        } as unknown as Result)
+      storeLoginResult(failure as ResultOf<Users['Authenticate']>, is_token)
+      return failure as ResultOf<Users['Authenticate']>
     }
 
     const data = (await response.json()) as ResultOf<Users['Authenticate']>

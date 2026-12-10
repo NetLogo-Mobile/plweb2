@@ -70,9 +70,10 @@ export default defineComponent({
 
     async function handlePasswordLogin() {
       const res = await login(emailOrPhone.value, loginPassword.value, false)
-      // login() already persists credentials and profile; treat the account as signed in
-      // only when both agree, so a downgraded/anonymous 200 does not fake a login.
-      if (isLoggedIn()) {
+      // login() already persists credentials and profile. Require this response to succeed
+      // and the stored session to agree, so neither a downgraded 200 nor a still-present
+      // old session can fake a successful sign-in.
+      if (res.Status === 200 && isLoggedIn()) {
         Emitter.emit('userLogin', res)
         props.close()
       } else if (res.Status === 200) {

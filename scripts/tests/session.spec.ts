@@ -289,6 +289,48 @@ test.describe('登录状态与会话 (Session)', () => {
       expect((await storedSession(page)).auth).toBeNull()
       await expect(page.locator('#api-error-dialog-title')).toHaveCount(0)
     })
+
+    test('Token 登录在 HTTP 403 携带 Login.Expired 时应清除失效会话', async ({ page }) => {
+      await injectLoginStateWithoutNavigation(page)
+      await mockRemainingApi(page)
+      // The gateway rejects the stored token login with a non-2xx status but a Login.* body.
+      await page.route('**/api/Users/Authenticate', async (route) => {
+        await route.fulfill({
+          status: 403,
+          contentType: 'application/json',
+          body: JSON.stringify({ Status: 403, Message: 'Login.Expired', Data: null }),
+        })
+      })
+
+      await page.goto('/')
+      await waitForPageReady(page)
+
+      await expect(page.locator('.username')).toHaveText(GUEST_LABEL, { timeout: 10000 })
+      expect(await storedSession(page)).toEqual({ auth: null, user: null })
+      await expect(page.locator('#api-error-dialog-title')).toHaveCount(0)
+    })
+  })
+
+  test('仅残留 userInfo 而没有可用的凭据时应视为未登录', async ({ page }) => {
+    // A legacy client removed only userAuthInfo on 403, leaving the cached profile behind.
+    await page.addInitScript(() => {
+      localStorage.setItem('userAuthInfo', JSON.stringify({ status: 'empty', value: null }))
+      localStorage.setItem(
+        'userInfo',
+        JSON.stringify({
+          value: { ID: TEST_USER_ID, Nickname: 'TestUser', Avatar: 1, IsBinded: true },
+          time: Date.now(),
+          maxAgeMs: 30 * 24 * 60 * 60 * 1000,
+        }),
+      )
+    })
+    await mockRemainingApi(page)
+    await mockAuthenticate(page, accountSession())
+
+    await page.goto('/')
+    await waitForPageReady(page)
+
+    await expect(page.locator('.username')).toHaveText(GUEST_LABEL, { timeout: 10000 })
   })
 
   test('密码登录成功时应保存会话与档案', async ({ page }) => {
