@@ -4,6 +4,8 @@ import { copyText, getUserUrl, getPath } from '@services/utils'
 import storageManager from '@services/storage/index.ts'
 import { useI18n } from 'vue-i18n'
 import { showMessage } from '@popup/naiveui'
+import Emitter from '@services/eventEmitter.ts'
+import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import styles from './userProfileDialog.module.css'
 
 interface Props {
@@ -112,7 +114,15 @@ export default defineComponent({
       })
     }
 
+    /** Returns whether an account session is stored; otherwise opens the login dialog. */
+    function requireLogin(): boolean {
+      if (isLoggedIn()) return true
+      Emitter.emit('loginRequired')
+      return false
+    }
+
     async function followUser() {
+      if (!requireLogin()) return
       const re = await getData('/Users/Follow', {
         TargetID: userId,
         Action: 1,
@@ -128,6 +138,8 @@ export default defineComponent({
       if (re.Status === 200) {
         showMessage('success', t('ui.messages.followSuccess'))
         isFollowing.value = true
+      } else if (isLoginRequired(re)) {
+        Emitter.emit('loginRequired')
       } else if (re.Status === 400 && (re.Data as unknown) === 'TargetID') {
         showMessage('error', t('userCard.cantFollowYourself'))
       } else {
@@ -136,6 +148,7 @@ export default defineComponent({
     }
 
     async function unfollowUser() {
+      if (!requireLogin()) return
       const re = await getData('/Users/Follow', {
         TargetID: userId,
         Action: 0,
@@ -151,6 +164,8 @@ export default defineComponent({
       if (re.Status === 200) {
         showMessage('success', t('ui.messages.unfollowSuccess'))
         isFollowing.value = false
+      } else if (isLoginRequired(re)) {
+        Emitter.emit('loginRequired')
       } else {
         showMessage('error', re.Message)
       }

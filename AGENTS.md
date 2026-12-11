@@ -9,6 +9,7 @@
 - 交付前必须完成[独立只读审查](#独立只读审查)，文档修改同样适用。
 - Vue 组件使用 `defineComponent`、Composition API 和 TSX。组件局部样式使用 CSS Modules；跨组件样式需要的全局选择器应显式标记。
 - 界面文案通过 `useI18n()` 翻译；新增或修改翻译键时同步所有语言文件。
+- 登录态统一通过 [会话服务](./src/services/session.ts) 的 `isLoggedIn()` 判断（凭据 `userAuthInfo` 与档案 `userInfo` 必须同时存在且属于同一账号），不要只读 `userInfo`；`isLoginRequired(result)` 为真时引导登录，不要弹 API 错误。
 - 应用层复用现有 API、存储、事件和弹窗服务。公共资源路径和组件调用边界遵循 [README 的项目结构与接口约定](./README.md#project-structure--interfaces)，具体服务按下表查阅。
 
 ## 按任务查阅
@@ -17,6 +18,7 @@
 |---|---|
 | 页面、路由与组件 | [项目结构与接口约定](./README.md#project-structure--interfaces)、[路由入口](./src/router/index.ts) |
 | 后端 API 接入与缓存 | [API 服务说明](./src/services/api/readme.md) |
+| 登录态与权限区分 | [会话服务](./src/services/session.ts)、[API 服务说明](./src/services/api/readme.md) |
 | 后端协议与类型 | [API 类型说明](./src/pl-serve-type-main/README.md) |
 | 本地存储 | [存储服务说明](./src/services/storage/readme.md) |
 | 事件与弹窗 | [事件入口](./src/services/eventEmitter.ts)、[弹窗入口](./src/services/popup/index.ts) |

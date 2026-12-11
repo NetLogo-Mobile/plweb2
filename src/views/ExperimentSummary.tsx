@@ -28,6 +28,8 @@ import '../layout/BiLayout.css'
 import showActionSheet from '@popup/actionSheet.ts'
 import { showMessage } from '@popup/naiveui'
 import storageManager from '@storage/index.ts'
+import Emitter from '@services/eventEmitter.ts'
+import { isLoginRequired } from '@services/session.ts'
 import type { Category, CommentResult, Summary } from '@services/../pl-serve-type-main/type/main'
 import styles from './ExperimentSummary.module.css'
 
@@ -245,6 +247,10 @@ export default defineComponent({
           Extension: '.png',
         })
         if (confirmRes.Status !== 200) {
+          if (isLoginRequired(confirmRes)) {
+            Emitter.emit('loginRequired')
+            return
+          }
           showAPiError(
             t('errors.apiErrorTitle'),
             t('errors.apiErrorMessage', {
@@ -286,6 +292,10 @@ export default defineComponent({
           Summary: summary,
         })
         if (submitRes.Status !== 200) {
+          if (isLoginRequired(submitRes)) {
+            Emitter.emit('loginRequired')
+            return
+          }
           showAPiError(
             t('errors.apiErrorTitle'),
             t('errors.apiErrorMessage', {
@@ -337,6 +347,10 @@ export default defineComponent({
             Extension: '.png',
           })
           if (confirmRes2.Status !== 200) {
+            if (isLoginRequired(confirmRes2)) {
+              Emitter.emit('loginRequired')
+              return
+            }
             showAPiError(
               t('errors.apiErrorTitle'),
               t('errors.apiErrorMessage', {
