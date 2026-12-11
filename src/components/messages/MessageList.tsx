@@ -2,7 +2,7 @@ import { defineComponent, nextTick, ref, watch, type PropType } from 'vue'
 import { NDivider } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { getData } from '@services/api/getData.ts'
-import { showAPiError } from '@popup/index.ts'
+import { showApiError } from '@popup/index.ts'
 import { checkLogin, removeToken } from '@services/utils.ts'
 import { isLoginRequired } from '@services/session.ts'
 import Emitter from '@services/eventEmitter.ts'
@@ -108,20 +108,12 @@ export default defineComponent({
       }
 
       if (getMessagesResponse.Status !== 200 || !getMessagesResponse.Data) {
-        showAPiError(
-          t('errors.apiErrorTitle'),
-          t('errors.apiErrorMessage', {
-            path: '/Messages/GetComments',
-            status: getMessagesResponse.Status,
-            message: getMessagesResponse?.Message || '',
-          }),
-          async () => {
-            return fetchComments({
-              from,
-              skip: skip.value || 0,
-            })
-          },
-        )
+        showApiError(getMessagesResponse, async () => {
+          return fetchComments({
+            from,
+            skip: skip.value || 0,
+          })
+        })
         const _req = removeToken({
           TargetID: props.ID,
           TargetType: props.Category,

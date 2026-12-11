@@ -14,7 +14,7 @@ import { useI18n } from 'vue-i18n'
 import { getRouteCategory } from '../router/category'
 import { canEditSummary } from '@services/editor/cloudWorks'
 import { getData } from '@services/api/getData.ts'
-import { showAPiError } from '@popup/index.ts'
+import { showApiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
 import Tag from '../components/utils/TagLarger.tsx'
 import MessageList from '../components/messages/MessageList.tsx'
@@ -128,15 +128,7 @@ export default defineComponent({
         Category: routeCategory.value,
       })
       if (res.Status !== 200) {
-        showAPiError(
-          t('errors.apiErrorTitle'),
-          t('errors.apiErrorMessage', {
-            path: '/Contents/GetSummary',
-            status: res.Status,
-            message: res?.Message || '',
-          }),
-          fetchSummary,
-        )
+        showApiError(res, fetchSummary)
         const _req = removeToken({
           ContentID: route.params.id as string,
           Category: routeCategory.value,
@@ -208,20 +200,12 @@ export default defineComponent({
           Category: routeCategory.value,
         })
         if (summaryRes.Status !== 200) {
-          showAPiError(
-            t('errors.apiErrorTitle'),
-            t('errors.apiErrorMessage', {
-              path: '/Contents/GetSummary',
-              status: summaryRes.Status,
-              message: summaryRes?.Message || '',
-            }),
-            async () => {
-              return getData('/Contents/GetSummary', {
-                ContentID: route.params.id as string,
-                Category: routeCategory.value,
-              })
-            },
-          )
+          showApiError(summaryRes, async () => {
+            return getData('/Contents/GetSummary', {
+              ContentID: route.params.id as string,
+              Category: routeCategory.value,
+            })
+          })
           const _req = removeToken({
             ContentID: route.params.id,
             Category: routeCategory.value,
@@ -251,22 +235,14 @@ export default defineComponent({
             Emitter.emit('loginRequired')
             return
           }
-          showAPiError(
-            t('errors.apiErrorTitle'),
-            t('errors.apiErrorMessage', {
-              path: '/Contents/ConfirmExperiment',
-              status: confirmRes.Status,
-              message: confirmRes?.Message || '',
-            }),
-            async () => {
-              return getData('/Contents/ConfirmExperiment', {
-                Category: routeCategory.value,
-                SummaryID: route.params.id as string,
-                Image: imageIndex,
-                Extension: '.png',
-              })
-            },
-          )
+          showApiError(confirmRes, async () => {
+            return getData('/Contents/ConfirmExperiment', {
+              Category: routeCategory.value,
+              SummaryID: route.params.id as string,
+              Image: imageIndex,
+              Extension: '.png',
+            })
+          })
           const _req = removeToken({
             Category: routeCategory.value,
             SummaryID: route.params.id,
@@ -296,23 +272,15 @@ export default defineComponent({
             Emitter.emit('loginRequired')
             return
           }
-          showAPiError(
-            t('errors.apiErrorTitle'),
-            t('errors.apiErrorMessage', {
-              path: '/Contents/SubmitExperiment',
-              status: submitRes.Status,
-              message: submitRes?.Message || '',
-            }),
-            async () => {
-              return getData('/Contents/SubmitExperiment', {
-                Request: {
-                  FileSize: 0 - Math.abs(file.size),
-                  Extension: '.jpg',
-                },
-                Summary: summary,
-              })
-            },
-          )
+          showApiError(submitRes, async () => {
+            return getData('/Contents/SubmitExperiment', {
+              Request: {
+                FileSize: 0 - Math.abs(file.size),
+                Extension: '.jpg',
+              },
+              Summary: summary,
+            })
+          })
           const _req = removeToken({
             Request: {
               FileSize: 0 - Math.abs(file.size),
@@ -351,22 +319,14 @@ export default defineComponent({
               Emitter.emit('loginRequired')
               return
             }
-            showAPiError(
-              t('errors.apiErrorTitle'),
-              t('errors.apiErrorMessage', {
-                path: '/Contents/ConfirmExperiment',
-                status: confirmRes2.Status,
-                message: confirmRes2?.Message || '',
-              }),
-              async () => {
-                return getData('/Contents/ConfirmExperiment', {
-                  Category: routeCategory.value,
-                  SummaryID: route.params.id as string,
-                  Image: imageIndex,
-                  Extension: '.png',
-                })
-              },
-            )
+            showApiError(confirmRes2, async () => {
+              return getData('/Contents/ConfirmExperiment', {
+                Category: routeCategory.value,
+                SummaryID: route.params.id as string,
+                Image: imageIndex,
+                Extension: '.png',
+              })
+            })
             const _req = removeToken({
               Category: routeCategory.value,
               SummaryID: route.params.id,
@@ -399,20 +359,12 @@ export default defineComponent({
             Category: routeCategory.value,
           })
           if (refreshed.Status !== 200) {
-            showAPiError(
-              t('errors.apiErrorTitle'),
-              t('errors.apiErrorMessage', {
-                path: '/Contents/GetSummary',
-                status: refreshed.Status,
-                message: refreshed?.Message || '',
-              }),
-              async () => {
-                return getData('/Contents/GetSummary', {
-                  ContentID: route.params.id as string,
-                  Category: routeCategory.value,
-                })
-              },
-            )
+            showApiError(refreshed, async () => {
+              return getData('/Contents/GetSummary', {
+                ContentID: route.params.id as string,
+                Category: routeCategory.value,
+              })
+            })
             const _req = removeToken({
               ContentID: route.params.id,
               Category: routeCategory.value,

@@ -1,7 +1,7 @@
 import { defineComponent, ref, onActivated } from 'vue'
 import Notification from './NotificationItem'
 import { getData } from '@services/api/getData.ts'
-import { showAPiError } from '@popup/index.ts'
+import { showApiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
 import InfiniteScroll from '../utils/infiniteScroll'
@@ -122,22 +122,14 @@ export default defineComponent({
         if (isLoginRequired(getMessagesResponse)) return
 
         if (getMessagesResponse.Status !== 200 || !getMessagesResponse?.Data) {
-          showAPiError(
-            t('errors.apiErrorTitle'),
-            t('errors.apiErrorMessage', {
-              path: '/Messages/GetMessages',
-              status: getMessagesResponse.Status,
-              message: getMessagesResponse?.Message || '',
-            }),
-            async () => {
-              return getData('/Messages/GetMessages', {
-                CategoryID: props.CategoryID,
-                Take: 20,
-                Skip: skip.value,
-                NoTemplates: noTemplates,
-              })
-            },
-          )
+          showApiError(getMessagesResponse, async () => {
+            return getData('/Messages/GetMessages', {
+              CategoryID: props.CategoryID,
+              Take: 20,
+              Skip: skip.value,
+              NoTemplates: noTemplates,
+            })
+          })
           const _req = removeToken({
             CategoryID: props.CategoryID,
             Take: 20,

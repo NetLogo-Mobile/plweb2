@@ -3,7 +3,7 @@ import { NGrid, NGi } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import type { ExperimentQuery, Summary } from '@services/../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData.ts'
-import { showAPiError } from '@popup/index.ts'
+import { showApiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
 import Works from './item'
@@ -57,15 +57,7 @@ export default defineComponent({
         }
         const getProjectsRes = await getData('/Contents/QueryExperiments', request)
         if (getProjectsRes.Status !== 200) {
-          showAPiError(
-            t('errors.apiErrorTitle'),
-            t('errors.apiErrorMessage', {
-              path: '/Contents/QueryExperiments',
-              status: getProjectsRes.Status,
-              message: getProjectsRes?.Message || '',
-            }),
-            handleLoad,
-          )
+          showApiError(getProjectsRes, handleLoad)
           const _req = removeToken(request)
           const _res = removeToken(getProjectsRes)
           window.$ErrorLogger.captureApiError(
@@ -79,7 +71,7 @@ export default defineComponent({
           return
         }
         if (!getProjectsRes.Data) {
-          showAPiError(t('errors.apiErrorTitle'), t('errors.apiErrorMessage'), handleLoad)
+          showApiError(undefined, handleLoad)
           return
         }
         if (getProjectsRes.Data.$values.length < 24) {

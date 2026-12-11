@@ -1,12 +1,15 @@
+import i18n from './index'
+import { baseCode } from '@api/errors.ts'
+
 /**
- * Translates known login error codes to Chinese and returns other messages unchanged.
+ * Returns a human, localized explanation for a backend message key (or a `Code|detail`
+ * variant). Unknown keys fall back to a generic message so raw English codes are never
+ * shown to the user. Prefer `describeApiError` when the envelope is available, since it
+ * also carries the field/bounds detail needed for interpolation.
  */
-export default function (error: string): string {
-  switch (error) {
-    case 'Login.Invalid':
-      return '用户名或密码错误'
-    case 'Login.Password.Invalid':
-      return '用户名已被注册'
-  }
-  return error
+export default function translateErrorMessage(error: string): string {
+  const code = baseCode(error)
+  const key = `errors.api.${code}.message`
+  if (i18n.global.te(key)) return i18n.global.t(key) as string
+  return i18n.global.t('errors.api.fallback.message', { status: '' }) as string
 }

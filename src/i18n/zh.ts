@@ -24,8 +24,7 @@ export default {
   },
   cookieNotice: {
     title: 'Cookie 提示',
-    message:
-      '我们使用 Cookie ！',
+    message: '我们使用 Cookie ！',
     dismiss: '知道了',
   },
   networkStatus: {
@@ -112,6 +111,379 @@ export default {
     apiErrorMessage: '{path} 返回 {status}：{message}',
     tagNotFound: '标签 {tag} 未找到',
     requestTimeout: '请求超时',
+    retry: '重试',
+    dismiss: '我知道了',
+    goLogin: '去登录',
+    api: {
+      'Server.Exception': {
+        title: '服务器开小差了',
+        message: '服务器处理这次请求时出了点问题。稍等片刻再试一次，通常就能恢复。',
+      },
+      'Server.Offline': {
+        title: '服务器暂时不可用',
+        message: '联网功能可能暂时无法使用，你仍可浏览已加载的内容。请稍后再试。',
+      },
+      'Network.Offline': {
+        title: '网络似乎断开了',
+        message: '请检查 Wi-Fi 或移动数据是否正常，恢复网络后再试。',
+      },
+      'Request.Timeout': {
+        title: '请求超时了',
+        message: '网络有点慢，服务器没能及时响应。请稍后重试。',
+      },
+      'Standard.500': {
+        title: '服务器开小差了',
+        message: '服务器内部出错，请稍后重试。',
+      },
+      'Standard.503': {
+        title: '服务暂时不可用',
+        message: '服务器正在维护或繁忙，请稍后重试。',
+      },
+      'Input.Too.Large': {
+        title: '内容太大了',
+        message: '要发送的内容超过了服务器允许的大小，请精简后再试。',
+      },
+      'Input.Parsing.Failed': {
+        title: '内容格式有误',
+        message: '服务器无法解析这次提交的内容，请重试；若反复出现，请反馈给我们。',
+      },
+      'Input.Field.Missing': {
+        title: '有必填项没填',
+        message: '{field} 不能为空，请补充后再试。',
+      },
+      'Input.Field.Invalid': {
+        title: '有一项填写不正确',
+        message: '{field} 的格式不正确，请检查后重试。',
+      },
+      'Input.Field.Illegal': {
+        title: '有一项内容不合规',
+        message: '{field} 的内容不符合要求，请修改后重试。',
+      },
+      'Input.Missing': {
+        title: '缺少必要信息',
+        message: '这次请求缺少必要的信息，请返回重试。',
+      },
+      'Input.Invalid.Url': {
+        title: '链接无效',
+        message: '提供的网址格式不正确，请检查后重试。',
+      },
+      'Input.Invalid.Xml': {
+        title: '文件内容有误',
+        message: '提供的 XML 内容格式不正确，请检查后重试。',
+      },
+      'Input.Outof.Bound': {
+        title: '有一项超出范围',
+        message: '{field} 需要在 {min} 到 {max} 之间，请修改后重试。',
+      },
+      'Login.Required': {
+        title: '需要登录',
+        message: '登录后才能进行这项操作，请先登录。',
+      },
+      'Login.Expired': {
+        title: '登录已过期',
+        message: '你的登录状态已过期，已切换为游客。重新登录后即可继续。',
+      },
+      'Login.Invalid': {
+        title: '账号或密码错误',
+        message: '请检查输入的账号和密码后重试。',
+      },
+      'Login.Password.Invalid': {
+        title: '密码错误',
+        message: '密码不正确，请重新输入。',
+      },
+      'Login.Not.Bound': {
+        title: '还没有绑定登录方式',
+        message: '这个账号尚未绑定邮箱、手机或其他登录方式，请先在设置中绑定。',
+      },
+      'Register.Failed': {
+        title: '注册没有完成',
+        message: '注册过程被打断了，请重试。',
+      },
+      'Social.Verification.Failed': {
+        title: '社交账号验证失败',
+        message: '未能验证该社交账号，请重试或换一个登录方式。',
+      },
+      'Social.Already.Binded': {
+        title: '社交账号已被绑定',
+        message: '这个社交账号已经绑定到其他账号了，请更换或直接登录。',
+      },
+      'Social.Email.Banned': {
+        title: '邮箱服务商不支持',
+        message: '当前邮箱服务商不可用，请更换其他邮箱。',
+      },
+      'Nickname.Duplicated': {
+        title: '昵称已被使用',
+        message: '这个昵称已经有人用了，换一个再试。',
+      },
+      'user.save.duplicate_login': {
+        title: '该信息已被注册',
+        message: '这个邮箱或手机号已经注册过了，请直接登录。',
+      },
+      'validation.token_error': {
+        title: '验证码不正确',
+        message: '输入的验证码有误，请重新输入。',
+      },
+      'validation.too_often': {
+        title: '操作太频繁了',
+        message: '验证码刚发过，请稍等片刻再获取。',
+      },
+      'Stopword.Blocked': {
+        title: '内容包含不适宜字句',
+        message: '你输入的内容里有不适宜的词语，请修改后再提交。',
+      },
+      'Stopword.Blocked.Details': {
+        title: '内容包含不适宜字句',
+        message: '{field} 中包含不适宜的词语，请修改后再提交。',
+      },
+      'Stopword.Blocked.Moderated': {
+        title: '内容未通过审核',
+        message: '这段内容涉及敏感信息，请修改后重试。',
+      },
+      'Content.Not.Found': {
+        title: '内容不存在',
+        message: '该内容可能已被删除，或者你没有查看权限。',
+      },
+      'Content.Invalid': {
+        title: '内容不可用',
+        message: '该内容当前无法访问，请返回后重试。',
+      },
+      'Comment.Not.Allowed': {
+        title: '无法评论',
+        message: '这项内容当前不允许评论，可能已关闭评论或你没有权限。',
+      },
+      'Comment.Cannot.Remove': {
+        title: '无法删除评论',
+        message: '你没有权限删除这条评论。',
+      },
+      'Comment.Maximum': {
+        title: '评论数量已满',
+        message: '这个内容已经达到回复上限，无法再评论了。',
+      },
+      'Upload.Illegal': {
+        title: '上传内容不合规',
+        message: '待上传的内容不符合要求，请检查后重试。',
+      },
+      'Upload.Cancelled': {
+        title: '上传没有完成',
+        message: '上传被中断了，请重试。',
+      },
+      'User.Not.Allowed': {
+        title: '没有操作权限',
+        message: '你没有权限访问该内容或执行这项操作。',
+      },
+      'User.Not.Found': {
+        title: '找不到该用户',
+        message: '没有找到你要查找的用户，请确认后重试。',
+      },
+      'Block.Not.Allowed': {
+        title: '无法屏蔽该用户',
+        message: '你不能屏蔽管理人员。',
+      },
+      'Collaborator.Maximum': {
+        title: '合作者已达上限',
+        message: '作品最多只能有 {max} 位合作者。',
+      },
+      'Collaborator.Existed': {
+        title: '已经是合作者',
+        message: '你选择的用户已经是该作品的合作者了。',
+      },
+      'Activity.Not.Started': {
+        title: '活动还没开始',
+        message: '这个活动尚未开始，请稍后再来。',
+      },
+      'Activity.Already.Finished': {
+        title: '活动已结束',
+        message: '这个活动已经结束了，下次记得早点来。',
+      },
+      'Activity.Bonus.Not.Available': {
+        title: '还没达成领取条件',
+        message: '你还没有满足领取奖励的条件，继续努力吧。',
+      },
+      'Activity.Bonus.Received': {
+        title: '奖励已领取',
+        message: '这项奖励你已经领过了。',
+      },
+      'Cash.Not.Sufficient': {
+        title: '余额不足',
+        message: '当前的金币不足以完成这次操作，请先获取更多金币。',
+      },
+      'Experience.Not.Enough': {
+        title: '经验值不足',
+        message: '你的经验值还不足以领取该奖励。',
+      },
+      'Redeem.Succeeded': {
+        title: '兑换成功',
+        message: '奖励已经兑换成功，去看看吧。',
+      },
+      'Redeem.Failed': {
+        title: '兑换失败',
+        message: '兑换码不存在或已被使用，请检查后重试。',
+      },
+      'Invitation.Handled': {
+        title: '已处理邀请',
+        message: '邀请已成功处理。',
+      },
+      'Invitation.Already.Handled': {
+        title: '邀请已处理过',
+        message: '这条邀请之前已经处理过了。',
+      },
+      'Report.Already': {
+        title: '已经上报过了',
+        message: '你已经上报过这项内容了。',
+      },
+      'Report.Too.Frequent': {
+        title: '上报太频繁了',
+        message: '为了避免滥用，每 {minutes} 分钟只能上报一次。',
+      },
+      'Publish.Failed.1': {
+        title: '缺少标题',
+        message: '请填写 {field} 的标题后再发布。',
+      },
+      'Publish.Failed.2': {
+        title: '缺少介绍',
+        message: '请填写 {field} 的介绍内容后再发布。',
+      },
+      'Publish.Failed.3': {
+        title: '缺少标签',
+        message: '请至少选择一个标签后再发布。',
+      },
+      'Publish.Failed.4': {
+        title: '分类不正确',
+        message: '请选择正确的分类后再发布。',
+      },
+      'Publish.Failed.5': {
+        title: '作品内容太少',
+        message: '{field} 至少需要包含两个元件。',
+      },
+      'Publish.Failed.6': {
+        title: '标签选择不正确',
+        message: '请从下列标签中选择一个：{options}。',
+      },
+      'Publish.Failed.7': {
+        title: '发布太频繁了',
+        message: '请不要过于频繁地发布内容，稍后再试。',
+      },
+      'Publish.Failed.8': {
+        title: '发布次数已达上限',
+        message: '短时间内发布的作品过多，请先保存到本地，等一会儿再发布。',
+      },
+      'Switch.Region.China': {
+        title: '需要切换到中文区',
+        message:
+          '这项操作需要在中文区进行。中文区由 Turtle Sim LLC 运营，按美国和伊利诺伊州法律法规运作。',
+      },
+      'Switch.Region.China.Migrate': {
+        title: '需要切换到中文区',
+        message:
+          '这项操作需要在中文区进行，并会创建一个关联账号。若要在中文区登录，需要重新绑定邮箱、手机或其他登录方式。中文区由 Turtle Sim LLC 运营。',
+      },
+      'Switch.Region.US': {
+        title: '需要切换到全球区',
+        message:
+          '这项操作需要在全球区进行。全球区由 Turtle Sim LLC 运营，按美国和伊利诺伊州法律法规运作。',
+      },
+      'Switch.Region.US.Migrate': {
+        title: '需要切换到全球区',
+        message:
+          '这项操作需要在全球区进行，并会创建一个关联账号。若要在全球区登录，需要重新绑定邮箱、手机或其他登录方式。全球区由 Turtle Sim LLC 运营。',
+      },
+      'Client.Incompatible': {
+        title: '客户端版本过旧',
+        message: '当前客户端版本与服务器不兼容，请升级到最新版本后再试。',
+      },
+      'Demo.Version.Limited': {
+        title: '演示版功能受限',
+        message: '你正在使用演示版本，部分功能不可用。',
+      },
+      'IAP.Failed.1': {
+        title: '无法发起内购',
+        message: '你的设备上未启用应用内购买。',
+      },
+      'IAP.Failed.2': {
+        title: '已取消充值',
+        message: '你取消了本次充值。',
+      },
+      'IAP.Failed.3': {
+        title: '购买信息无效',
+        message: '提交的购买标识无效，请重试。',
+      },
+      'IAP.Failed.4': {
+        title: '不允许发起充值',
+        message: '当前设备未获准发起充值。',
+      },
+      'IAP.Failed.5': {
+        title: '该地区不可用',
+        message: '这个充值项目在你的所在区域暂不支持。',
+      },
+      'IAP.Failed.6': {
+        title: '没有可恢复的订单',
+        message: '没有找到可以恢复的内购订单。',
+      },
+      'IAP.Failed.7': {
+        title: '商城正在准备',
+        message: '正在等待商城服务就绪，请稍候重试。',
+      },
+      'Receipt.Validation.Failed': {
+        title: '订单验证失败',
+        message: '未能验证你的内购订单，请联系我们的客服处理。',
+      },
+      'Receipt.Server.Failed': {
+        title: '订单验证暂时失败',
+        message: '验证服务暂时不可用，请稍后重试。',
+      },
+      'Sync.Not.Authorized': {
+        title: '没有同步权限',
+        message: '这次同步请求未获授权。',
+      },
+      'Sync.Already.Running': {
+        title: '同步正在进行',
+        message: '已有同步任务在运行，请稍后再试。',
+      },
+      'Configuration.Sync.Failed': {
+        title: '配置同步失败',
+        message: '配置同步未能完成，请稍后重试。',
+      },
+      'Configuration.Translate.Failed': {
+        title: '翻译写入失败',
+        message: '翻译结果未能写入，请稍后重试。',
+      },
+      'Configuration.Download.Failed': {
+        title: '配置下载失败',
+        message: '配置下载未能完成，请稍后重试。',
+      },
+      'Translate.Unknown.Type': {
+        title: '未知的翻译类型',
+        message: '请求了不受支持的翻译类型，请检查后重试。',
+      },
+      'Wrong.Service.Token': {
+        title: '服务凭证错误',
+        message: '服务凭证验证失败，请检查配置。',
+      },
+      'Timestamp.Expired': {
+        title: '请求已过期',
+        message: '请求的时间戳已过期，请重试。',
+      },
+      'Survey.Unavailable': {
+        title: '问卷不可用',
+        message: '这份问卷当前无法填写，可能已关闭。',
+      },
+      'Survey.Completed': {
+        title: '问卷已提交',
+        message: '你已经提交过这份问卷了。',
+      },
+      'OAuth.Invalid.Client': {
+        title: '应用授权失败',
+        message: '授权应用的凭据无效，无法完成登录。',
+      },
+      'OAuth.Invalid.Code': {
+        title: '授权码无效',
+        message: '授权码无效或已过期，请重新授权。',
+      },
+      fallback: {
+        title: '请求没有成功',
+        message: '操作未能完成（{status}），请稍后重试；若持续出错，请反馈给我们。',
+      },
+    },
   },
   expeSummary: {
     enterExp: '进入实验 ',

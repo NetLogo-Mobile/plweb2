@@ -3,7 +3,7 @@
 import showLoginModel from './loginModel'
 import { showDialog, showLoadingBar, showMessage, showModal, showNotification } from './naiveui'
 import showUserProfileDialog from './userProfileDialog'
-import { showAPiError } from './apiError'
+import { showAPiError, showApiError } from './apiError'
 
 export {
   showMessage,
@@ -14,4 +14,5 @@ export {
   showUserProfileDialog,
   showLoginModel,
   showAPiError,
+  showApiError,
 }

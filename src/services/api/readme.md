@@ -111,6 +111,32 @@ window.$Logger.logEvent({ category: 'Community', action: 'Comment', label: 'expe
 3. Call it with `getData('/Your/NewEndpoint', { ... })` — types will work automatically
 4. For offline caching, add the path to `OFFLINE_CACHE_PATHS` in `getData.ts`
 
+## Surfacing errors to the user
+
+The backend returns a message *key* (e.g. `User.Not.Allowed`, `Stopword.Blocked.Details|12`), not a
+sentence, and the envelope `Status` is separate from the HTTP status. Never show `Message` directly.
+Two layers translate that into a human experience:
+
+- `@api/errors.ts` — `classifyApiError(result)` turns any envelope or transport failure into an
+  `ApiErrorInfo` with an `ErrorStrategy` (`silent` / `auto` / `manual` / `auth` / `prompt` / `inform`)
+  and `retryable` flags. Per-code decisions live in the `KNOWN` table; unknown codes fall back to a
+  strategy derived from `Status`, so new backend codes still behave sensibly.
+- `@i18n/apiErrorText.ts` — `describeApiError(result, sourceText?)` resolves the localized
+  `title` / `message` / `action` for the active language and fills `{field}` / `{max}` / `{min}` /
+  `{options}` from the envelope `Data` or a `|detail` suffix. Unknown codes fall back to a generic,
+  still-actionable message.
+
+Use `showApiError(result, retry?)` from `@popup/index` to present a failure. It:
+- opens the login flow for `auth` errors instead of an error dialog,
+- shows a **retry** button bound to `retry` for `manual` (retryable) errors,
+- shows a single-button notice otherwise,
+- returns the chosen strategy so the caller can skip its own messaging.
+
+Each catalog code must have `title` + `message` in every locale (`errors.api.<Code>`), plus the shared
+`errors.retry` / `errors.dismiss` / `errors.goLogin` labels. When the backend adds a new error code,
+add it to `KNOWN` (if it needs a non-default strategy) and add its `errors.api.<Code>` text to all
+locales; `scripts/check-i18n.mjs` enforces key parity.
+
 ## Important Notes
 
 - All requests are **POST** only

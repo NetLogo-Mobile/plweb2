@@ -7,7 +7,7 @@ import Block from '../components/blocks/Block.tsx'
 import Footer from '../components/utils/Footer'
 import { useResponsive } from '../layout/useResponsive'
 import { getData } from '@services/api/getData.ts'
-import { showAPiError } from '@popup/index.ts'
+import { showApiError } from '@popup/index.ts'
 import { getPath, removeToken } from '@services/utils.ts'
 import type {
   ListBlock,
@@ -76,15 +76,7 @@ export default defineComponent({
       })
 
       if (getLibraryResponse.Status !== 200 || !getLibraryResponse.Data) {
-        showAPiError(
-          t('errors.apiErrorTitle'),
-          t('errors.apiErrorMessage', {
-            path: '/Contents/GetLibrary',
-            status: getLibraryResponse.Status,
-            message: getLibraryResponse.Message,
-          }),
-          fetchLibrary,
-        )
+        showApiError(getLibraryResponse, fetchLibrary)
         const _req = removeToken({
           Identifier: 'Discussions',
           Language: 'Chinese',

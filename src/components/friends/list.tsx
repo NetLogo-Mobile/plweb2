@@ -2,7 +2,7 @@ import { defineComponent, ref } from 'vue'
 import { NGrid, NGi } from 'naive-ui'
 import type { RelationList } from '@services/../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData.ts'
-import { showAPiError } from '@popup/index.ts'
+import { showApiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
 import InfiniteScroll from '../utils/infiniteScroll'
 import { useI18n } from 'vue-i18n'
@@ -41,7 +41,7 @@ export default defineComponent({
         Query: '',
       })
       if (getRelationsRes.Status !== 200) {
-        showAPiError(t('errors.apiErrorTitle'), t('errors.apiErrorMessage'), handleLoad)
+        showApiError(getRelationsRes, handleLoad)
         const _req = removeToken({
           UserID: props.userid,
           DisplayType: props.type,

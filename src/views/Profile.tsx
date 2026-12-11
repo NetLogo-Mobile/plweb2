@@ -3,7 +3,7 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { NTabs, NTabPane, NInput } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { getData } from '@services/api/getData.ts'
-import { showAPiError } from '@popup/index.ts'
+import { showApiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
 import storageManager from '@services/storage'
 import postComment from '@services/postComment.ts'
@@ -116,15 +116,7 @@ export default defineComponent({
       if (!userId) return
       const expRes = await getData('/Contents/GetProfile', { ID: userId })
       if (expRes.Status !== 200) {
-        showAPiError(
-          t('errors.apiErrorTitle'),
-          t('errors.apiErrorMessage', {
-            path: '/Contents/GetProfile',
-            status: expRes.Status,
-            message: expRes?.Message || '',
-          }),
-          fetchProfile,
-        )
+        showApiError(expRes, fetchProfile)
         const _req = removeToken({ ID: userId })
         const _res = removeToken(expRes)
         window.$ErrorLogger.captureApiError(

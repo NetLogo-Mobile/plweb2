@@ -10,6 +10,7 @@ interface Props {
   confirmLabel?: string
   cancelLabel?: string
   confirmingLabel?: string
+  singleAction?: boolean
   onConfirm?: () => Promise<unknown> | void
   close?: () => void
 }
@@ -24,6 +25,7 @@ export default defineComponent({
     confirmLabel: String,
     cancelLabel: String,
     confirmingLabel: String,
+    singleAction: Boolean,
     onConfirm: Function as PropType<Props['onConfirm']>,
     close: Function as PropType<Props['close']>,
   },
@@ -68,9 +70,11 @@ export default defineComponent({
           </h3>
           <p class={styles.message}>{displayMessage.value}</p>
           <div class={styles.buttons}>
-            <button class={[styles.btn, styles.cancel]} onClick={onCancel}>
-              {props.cancelLabel || t('ui.cancel')}
-            </button>
+            {props.singleAction ? null : (
+              <button class={[styles.btn, styles.cancel]} onClick={onCancel}>
+                {props.cancelLabel || t('ui.cancel')}
+              </button>
+            )}
             <button
               class={[styles.btn, styles.confirm]}
               disabled={loading.value}
