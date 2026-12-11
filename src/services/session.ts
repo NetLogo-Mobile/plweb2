@@ -27,11 +27,16 @@ export function isCredentialFailure(message: unknown): boolean {
   return message === 'Login.Expired' || message === 'Login.Required'
 }
 
-/** Returns whether an API result rejects the request because no account session backs it. */
+/**
+ * Returns whether an API result rejects the request because no account session backs it.
+ * Credential failures arrive as business 403 or, via a gateway, as HTTP 401/403.
+ */
 export function isLoginRequired(
   result: { Status?: number; Message?: string } | null | undefined,
 ): boolean {
-  return result?.Status === 403 && isCredentialFailure(result.Message)
+  return (
+    (result?.Status === 403 || result?.Status === 401) && isCredentialFailure(result.Message)
+  )
 }
 
 /**

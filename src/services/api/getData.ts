@@ -120,14 +120,21 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
   })
 
   if (!response.ok) {
+    const envelope = await readErrorEnvelope(response)
+    // A gateway may forward a credential rejection with a non-2xx status; classify it
+    // first so an expected login transition is not logged as an API error.
+    const loginRequired = isLoginRequired(envelope)
     if (npath !== USER_CACHE_PATH) {
       window.$ErrorLogger.addBreadcrumb('api', `${npath} failed with status ${response.status}`, {
         statusCode: response.status,
         path: npath,
       })
     }
-    window.$ErrorLogger.captureApiError('POST', npath, response.status, undefined, body)
-    const envelope = await readErrorEnvelope(response)
+    if (loginRequired) {
+      window.$ErrorLogger.addBreadcrumb('auth', `${npath} needs login (${envelope.Message})`)
+    } else {
+      window.$ErrorLogger.captureApiError('POST', npath, response.status, undefined, body)
+    }
     if (envelope) return envelope
     return {
       Status: response.status,

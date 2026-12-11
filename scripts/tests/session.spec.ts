@@ -315,6 +315,30 @@ test.describe('登录状态与会话 (Session)', () => {
       expect(await storedSession(page)).toEqual({ auth: null, user: null })
       await expect(page.locator('#api-error-dialog-title')).toHaveCount(0)
     })
+
+    test('Token 登录在 HTTP 401 携带 Login.Expired 时应清除失效会话', async ({ page }) => {
+      await injectLoginStateWithoutNavigation(page)
+      await mockRemainingApi(page)
+      await page.route('**/api/Users/Authenticate', async (route) => {
+        const hasToken = Boolean(route.request().headers()['x-api-token'])
+        await route.fulfill(
+          hasToken
+            ? {
+                status: 401,
+                contentType: 'application/json',
+                body: JSON.stringify({ Status: 401, Message: 'Login.Expired', Data: null }),
+              }
+            : envelope(anonymousHome),
+        )
+      })
+
+      await page.goto('/')
+      await waitForPageReady(page)
+
+      await expect(page.locator('.username')).toHaveText(GUEST_LABEL, { timeout: 10000 })
+      expect(await storedSession(page)).toEqual({ auth: null, user: null })
+      await expect(page.locator('#api-error-dialog-title')).toHaveCount(0)
+    })
   })
 
   test('仅残留 userInfo 而没有可用的凭据时应视为未登录', async ({ page }) => {
