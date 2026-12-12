@@ -64,7 +64,7 @@ test.describe('用户资料页 (Profile)', () => {
     await page.goto(`/#/u/${TEST_USER_ID}`)
     await waitForPageReady(page)
     await page.waitForTimeout(1500)
-    const tabs = page.locator('.n-tabs')
+    const tabs = page.locator('.n-tabs').first()
     await expect(tabs).toBeVisible({ timeout: 10000 })
   })
 

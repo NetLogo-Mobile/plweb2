@@ -15,7 +15,7 @@ test.describe('好友/社交页 (Friends)', () => {
     await waitForPageReady(page)
     await assertNoWhiteScreen(page)
 
-    const tabs = page.locator('.n-tabs')
+    const tabs = page.locator('.n-tabs').first()
     await expect(tabs).toBeVisible({ timeout: 10000 })
   })
 

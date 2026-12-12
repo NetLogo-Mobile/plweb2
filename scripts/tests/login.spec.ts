@@ -16,8 +16,8 @@ test.describe('登录流程', () => {
         status: 200,
         contentType: 'application/json',
         body: JSON.stringify({
-          Status: 401,
-          Message: 'Invalid credentials',
+          Status: 403,
+          Message: 'Login.Password.Invalid',
           Data: null,
         }),
       })
@@ -31,7 +31,8 @@ test.describe('登录流程', () => {
     const passwordInput = loginDialog.locator('input[name="password"]')
     await passwordInput.fill('wrongpassword')
     await loginDialog.getByTestId('login-submit').click()
-    await expect(page.getByText('Invalid credentials')).toBeVisible({ timeout: 5000 })
+    // The client shows a localized, human message for the message key, never the raw key.
+    await expect(page.getByText(/incorrect|密码/)).toBeVisible({ timeout: 5000 })
   })
 
   test('登录弹窗应可通过点击遮罩关闭', async ({ page }) => {
