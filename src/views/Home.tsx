@@ -11,7 +11,7 @@ import Header from '../components/utils/Header.tsx'
 import Footer from '../components/utils/Footer'
 import Block from '../components/blocks/Block.tsx'
 import TopicBlock from '../components/blocks/TopicBlock.tsx'
-import { showLoginModel } from '@popup/index'
+import { showApiError, showLoginModel } from '@popup/index'
 import { getSession, isLoggedIn } from '@services/session.ts'
 import type {
   ListBlock,
@@ -78,7 +78,9 @@ async function initializeHome(
 
   async function processHomepageProjects() {
     const response = await login(null, null)
-    loadPageData(response)
+    if (response.Status === 200) loadPageData(response)
+    else showApiError(response, processHomepageProjects)
+    return response
   }
 
   await Promise.allSettled([processAuthInfo(), processHomepageProjects()])

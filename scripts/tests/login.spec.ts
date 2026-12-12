@@ -12,14 +12,24 @@ test.describe('登录流程', () => {
 
   test('登录失败应显示错误消息', async ({ page }) => {
     await page.route('**/api/Users/Authenticate', async (route) => {
+      const request = route.request().postDataJSON() as { Login?: string | null }
+      const response = request.Login
+        ? { Status: 403, Message: 'Login.Password.Invalid', Data: null }
+        : {
+            Status: 200,
+            Message: '',
+            Token: null,
+            AuthCode: 'mock-guest-auth-code',
+            Data: {
+              User: { ID: 'guest-user', Nickname: null, Avatar: 0, IsBinded: false },
+              Library: { Blocks: [] },
+              ContentTags: [],
+            },
+          }
       await route.fulfill({
         status: 200,
         contentType: 'application/json',
-        body: JSON.stringify({
-          Status: 403,
-          Message: 'Login.Password.Invalid',
-          Data: null,
-        }),
+        body: JSON.stringify(response),
       })
     })
     await page.goto('/')

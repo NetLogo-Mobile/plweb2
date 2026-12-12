@@ -152,6 +152,31 @@ test.describe('登录状态与会话 (Session)', () => {
     expect(await storedSession(page)).toEqual({ auth: null, user: null })
   })
 
+  test('测试登录注入器不应在同源子框架中重建已清除的会话', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    await mockRemainingApi(page)
+    await mockAuthenticate(page, accountSession())
+    await page.goto('/#/about')
+    await waitForPageReady(page)
+
+    await page.evaluate(async () => {
+      const sessionPath = '/src/services/session.ts'
+      const { clearSession } = await import(/* @vite-ignore */ sessionPath)
+      clearSession()
+      await new Promise<void>((resolve) => {
+        const iframe = document.createElement('iframe')
+        iframe.src = 'about:blank'
+        iframe.onload = () => {
+          iframe.remove()
+          resolve()
+        }
+        document.body.appendChild(iframe)
+      })
+    })
+
+    expect(await storedSession(page)).toEqual({ auth: null, user: null })
+  })
+
   test('有效的会话应保留并随 Token 登录刷新', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await mockRemainingApi(page)

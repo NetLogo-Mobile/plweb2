@@ -139,6 +139,11 @@ export default {
         title: 'Délai de la requête dépassé',
         message: "Le réseau était lent et le serveur n'a pas répondu à temps. Veuillez réessayer.",
       },
+      'Request.Timeout.Uncertain': {
+        title: 'Vérifiez si l’envoi est terminé',
+        message:
+          'Le serveur a peut-être reçu cet envoi avant le délai dépassé. Vérifiez son état avant de réessayer.',
+      },
       'Standard.500': {
         title: 'Le serveur a rencontré un problème',
         message: 'Erreur interne du serveur. Veuillez réessayer plus tard.',
