@@ -11,6 +11,9 @@ export default defineConfig({
   // These specs call the live community API; a couple of retries absorb transient
   // network timeouts without masking a deterministic failure (it fails all attempts).
   retries: process.env.CI ? 2 : 0,
+  // The backend bans an IP that exceeds ~5 requests/second. Parallel workers share the
+  // runner's egress IP, so run one at a time in CI to stay under the threshold.
+  workers: process.env.CI ? 1 : undefined,
   reporter: [
     ['list'],
     ['html', { outputFolder: 'scripts/tests/reports/playwright-report', open: 'never' }],

@@ -42,7 +42,12 @@ test.describe('错误状态与边界 (Error Handling)', () => {
 
   test('API 请求无响应时应超时并显示重试提示', async ({ page }) => {
     await page.addInitScript(() => {
-      ;(window as Window & { __API_REQUEST_TIMEOUT_MS__?: number }).__API_REQUEST_TIMEOUT_MS__ = 50
+      const testWindow = window as Window & {
+        __API_REQUEST_TIMEOUT_MS__?: number
+        __DISABLE_REQUEST_THROTTLE__?: boolean
+      }
+      testWindow.__API_REQUEST_TIMEOUT_MS__ = 50
+      testWindow.__DISABLE_REQUEST_THROTTLE__ = true
     })
     await injectLoginStateWithoutNavigation(page)
     await page.route('**/api/Contents/GetLibrary', async (route) => {

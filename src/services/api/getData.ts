@@ -8,6 +8,7 @@ import { getPath } from '../utils.ts'
 import { normalizePath } from './types.ts'
 import { readOfflineCache, writeOfflineCache, readUserCache, writeUserCache } from './cache.ts'
 import { updateNotificationUnread } from '@services/notificationUnread.ts'
+import { acquireRequestSlot } from './requestScheduler.ts'
 import {
   GUEST_AUTH_CODE,
   clearSession,
@@ -147,6 +148,8 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
   }
   if (session) headers['x-API-Token'] = session.token
 
+  // Pace every outbound call through the shared limiter so we never trip the IP ban.
+  await acquireRequestSlot()
   let response: Response
   try {
     response = await fetchWithTimeout(getPath(`/@api${npath}`), {
@@ -404,6 +407,7 @@ export async function login(
   }
 
   try {
+    await acquireRequestSlot()
     const response = await fetchWithTimeout(getPath('/@api/Users/Authenticate'), {
       method: 'POST',
       body: JSON.stringify(requestBody),

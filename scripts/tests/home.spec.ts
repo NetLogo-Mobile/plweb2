@@ -39,7 +39,12 @@ test.describe('首页 (Home)', () => {
 
   test('游客登录接口卡住时首页仍应结束加载', async ({ page }) => {
     await page.addInitScript(() => {
-      ;(window as Window & { __API_REQUEST_TIMEOUT_MS__?: number }).__API_REQUEST_TIMEOUT_MS__ = 50
+      const testWindow = window as Window & {
+        __API_REQUEST_TIMEOUT_MS__?: number
+        __DISABLE_REQUEST_THROTTLE__?: boolean
+      }
+      testWindow.__API_REQUEST_TIMEOUT_MS__ = 50
+      testWindow.__DISABLE_REQUEST_THROTTLE__ = true
     })
     let authenticateCalls = 0
     await page.route('**/Users/Authenticate', async (route) => {

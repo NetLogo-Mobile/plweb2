@@ -33,11 +33,13 @@ export default {
   networkStatus: {
     offline: {
       title: 'Vous êtes hors ligne',
-      message: 'Aucune connexion réseau n’est disponible. Les données en cache seront affichées lorsque cela est possible.',
+      message:
+        'Aucune connexion réseau n’est disponible. Les données en cache seront affichées lorsque cela est possible.',
     },
     poor: {
       title: 'Connexion réseau faible',
-      message: 'La connexion est lente ou l’économiseur de données est activé. Des données en cache peuvent être affichées.',
+      message:
+        'La connexion est lente ou l’économiseur de données est activé. Des données en cache peuvent être affichées.',
     },
   },
   user: {
@@ -115,6 +117,399 @@ export default {
     apiErrorMessage: '{path} a retourné {status} : {message}',
     tagNotFound: 'Balise {tag} non trouvée',
     requestTimeout: 'La requête a expiré',
+    retry: 'Réessayer',
+    dismiss: "J'ai compris",
+    goLogin: 'Se connecter',
+    api: {
+      'Server.Exception': {
+        title: 'Le serveur a rencontré un problème',
+        message:
+          'Une erreur est survenue lors du traitement de cette requête. Réessayez dans un instant, cela se rétablit généralement.',
+      },
+      'Server.Offline': {
+        title: 'Serveur temporairement indisponible',
+        message:
+          'Les fonctions en ligne peuvent être indisponibles. Le contenu déjà chargé reste consultable. Réessayez plus tard.',
+      },
+      'Network.Offline': {
+        title: 'Vous semblez hors ligne',
+        message: 'Vérifiez votre Wi-Fi ou vos données mobiles, puis réessayez une fois reconnecté.',
+      },
+      'Request.Timeout': {
+        title: 'Délai de la requête dépassé',
+        message: "Le réseau était lent et le serveur n'a pas répondu à temps. Veuillez réessayer.",
+      },
+      'Standard.500': {
+        title: 'Le serveur a rencontré un problème',
+        message: 'Erreur interne du serveur. Veuillez réessayer plus tard.',
+      },
+      'Standard.503': {
+        title: 'Service temporairement indisponible',
+        message: 'Le serveur est occupé ou en maintenance. Veuillez réessayer plus tard.',
+      },
+      'Input.Too.Large': {
+        title: 'Contenu trop volumineux',
+        message:
+          'Ce que vous envoyez dépasse la taille autorisée par le serveur. Réduisez-le et réessayez.',
+      },
+      'Input.Parsing.Failed': {
+        title: 'Contenu illisible',
+        message:
+          "Le serveur n'a pas pu analyser cet envoi. Réessayez ; si cela se répète, signalez-le nous.",
+      },
+      'Input.Field.Missing': {
+        title: 'Un champ obligatoire est vide',
+        message: '{field} ne peut pas être vide. Remplissez-le puis réessayez.',
+      },
+      'Input.Field.Invalid': {
+        title: 'Un champ est invalide',
+        message: 'Le format de {field} est invalide. Vérifiez-le puis réessayez.',
+      },
+      'Input.Field.Illegal': {
+        title: 'Un champ n’est pas autorisé',
+        message: '{field} ne respecte pas les exigences. Modifiez-le puis réessayez.',
+      },
+      'Input.Missing': {
+        title: 'Informations requises manquantes',
+        message: 'Cette requête manque d’informations requises. Revenez en arrière et réessayez.',
+      },
+      'Input.Invalid.Url': {
+        title: 'Lien invalide',
+        message: "L'URL fournie est invalide. Vérifiez-la puis réessayez.",
+      },
+      'Input.Invalid.Xml': {
+        title: 'Contenu de fichier invalide',
+        message: 'Le contenu XML fourni est invalide. Vérifiez-le puis réessayez.',
+      },
+      'Input.Outof.Bound': {
+        title: 'Une valeur est hors limites',
+        message: '{field} doit être compris entre {min} et {max}. Ajustez-la puis réessayez.',
+      },
+      'Login.Required': {
+        title: 'Connexion requise',
+        message: 'Vous devez être connecté pour effectuer cette action. Connectez-vous d’abord.',
+      },
+      'Login.Expired': {
+        title: 'Session expirée',
+        message:
+          'Votre session a expiré et vous êtes passé en invité. Reconnectez-vous pour continuer.',
+      },
+      'Login.Invalid': {
+        title: 'Compte ou mot de passe incorrect',
+        message: 'Vérifiez le compte et le mot de passe, puis réessayez.',
+      },
+      'Login.Password.Invalid': {
+        title: 'Mot de passe incorrect',
+        message: 'Le mot de passe est incorrect. Veuillez le saisir à nouveau.',
+      },
+      'Login.Not.Bound': {
+        title: 'Aucune méthode de connexion liée',
+        message:
+          'Ce compte n’a encore aucune adresse e-mail, téléphone ou autre méthode de connexion liée. Liez-en une dans les paramètres.',
+      },
+      'Register.Failed': {
+        title: 'Inscription inachevée',
+        message: "L'inscription a été interrompue. Veuillez réessayer.",
+      },
+      'Social.Verification.Failed': {
+        title: 'Échec de vérification du compte social',
+        message:
+          'Impossible de vérifier ce compte social. Réessayez ou utilisez une autre méthode de connexion.',
+      },
+      'Social.Already.Binded': {
+        title: 'Compte social déjà lié',
+        message:
+          'Ce compte social est déjà lié à un autre compte. Utilisez-en un autre ou connectez-vous directement.',
+      },
+      'Social.Email.Banned': {
+        title: 'Fournisseur e-mail non autorisé',
+        message: 'Ce fournisseur e-mail n’est pas autorisé. Utilisez une autre adresse e-mail.',
+      },
+      'Nickname.Duplicated': {
+        title: 'Pseudo déjà pris',
+        message: 'Ce pseudo est déjà utilisé. Choisissez-en un autre.',
+      },
+      'user.save.duplicate_login': {
+        title: 'Déjà inscrit',
+        message: 'Cet e-mail ou numéro est déjà inscrit. Connectez-vous plutôt.',
+      },
+      'validation.token_error': {
+        title: 'Code de vérification incorrect',
+        message: 'Le code de vérification est incorrect. Veuillez le saisir à nouveau.',
+      },
+      'validation.too_often': {
+        title: 'Trop de tentatives',
+        message: 'Un code vient d’être envoyé. Patientez un instant avant d’en demander un autre.',
+      },
+      'Stopword.Blocked': {
+        title: 'Contenu avec des mots inappropriés',
+        message: 'Votre contenu contient des mots non autorisés. Modifiez-le et renvoyez.',
+      },
+      'Stopword.Blocked.Details': {
+        title: 'Contenu avec des mots inappropriés',
+        message: '{field} contient des mots non autorisés. Modifiez-le et renvoyez.',
+      },
+      'Stopword.Blocked.Moderated': {
+        title: 'Contenu non validé',
+        message: 'Ce contenu touche à des informations sensibles. Modifiez-le et réessayez.',
+      },
+      'Content.Not.Found': {
+        title: 'Contenu introuvable',
+        message:
+          'Ce contenu a peut-être été supprimé, ou vous n’avez pas l’autorisation de le voir.',
+      },
+      'Content.Invalid': {
+        title: 'Contenu indisponible',
+        message: 'Ce contenu est inaccessible pour le moment. Revenez en arrière et réessayez.',
+      },
+      'Comment.Not.Allowed': {
+        title: 'Commentaire impossible',
+        message:
+          'Les commentaires ne sont pas autorisés ici — ils sont peut-être fermés ou vous n’avez pas la permission.',
+      },
+      'Comment.Cannot.Remove': {
+        title: 'Suppression impossible',
+        message: 'Vous n’avez pas la permission de supprimer ce commentaire.',
+      },
+      'Comment.Maximum': {
+        title: 'Limite de commentaires atteinte',
+        message:
+          'Ce contenu a atteint sa limite de réponses, plus aucun commentaire n’est possible.',
+      },
+      'Upload.Illegal': {
+        title: 'Envoi non autorisé',
+        message: 'Le contenu à envoyer ne respecte pas les exigences. Vérifiez-le et réessayez.',
+      },
+      'Upload.Cancelled': {
+        title: 'Envoi inachevé',
+        message: "L'envoi a été interrompu. Veuillez réessayer.",
+      },
+      'User.Not.Allowed': {
+        title: 'Accès non autorisé',
+        message:
+          "Vous n'avez pas la permission d'accéder à ce contenu ou d'effectuer cette action.",
+      },
+      'User.Not.Found': {
+        title: 'Utilisateur introuvable',
+        message: 'Cet utilisateur est introuvable. Vérifiez puis réessayez.',
+      },
+      'Block.Not.Allowed': {
+        title: 'Blocage impossible',
+        message: 'Vous ne pouvez pas bloquer les administrateurs.',
+      },
+      'Collaborator.Maximum': {
+        title: 'Trop de collaborateurs',
+        message: 'Une œuvre peut avoir au plus {max} collaborateurs.',
+      },
+      'Collaborator.Existed': {
+        title: 'Déjà collaborateur',
+        message: 'L’utilisateur sélectionné est déjà collaborateur de cette œuvre.',
+      },
+      'Activity.Not.Started': {
+        title: 'Activité pas encore commencée',
+        message: 'Cette activité n’a pas encore commencé. Revenez plus tard.',
+      },
+      'Activity.Already.Finished': {
+        title: 'Activité terminée',
+        message: 'Cette activité est déjà terminée. Soyez plus tôt la prochaine fois !',
+      },
+      'Activity.Bonus.Not.Available': {
+        title: 'Conditions non remplies',
+        message: 'Vous ne remplissez pas encore les conditions pour cette récompense.',
+      },
+      'Activity.Bonus.Received': {
+        title: 'Récompense déjà reçue',
+        message: 'Vous avez déjà reçu cette récompense.',
+      },
+      'Cash.Not.Sufficient': {
+        title: 'Solde insuffisant',
+        message:
+          'Vous n’avez pas assez de pièces pour cette action. Gagnez d’abord plus de pièces.',
+      },
+      'Experience.Not.Enough': {
+        title: 'Expérience insuffisante',
+        message: 'Votre expérience est insuffisante pour recevoir cette récompense.',
+      },
+      'Redeem.Succeeded': {
+        title: 'Échange réussi',
+        message: 'Votre récompense a été échangée avec succès. Allez voir !',
+      },
+      'Redeem.Failed': {
+        title: 'Échec de l’échange',
+        message: 'Le code n’existe pas ou a déjà été utilisé. Vérifiez puis réessayez.',
+      },
+      'Invitation.Handled': {
+        title: 'Invitation traitée',
+        message: 'L’invitation a été traitée avec succès.',
+      },
+      'Invitation.Already.Handled': {
+        title: 'Invitation déjà traitée',
+        message: 'Cette invitation a déjà été traitée auparavant.',
+      },
+      'Report.Already': {
+        title: 'Déjà signalé',
+        message: 'Vous avez déjà signalé ce contenu.',
+      },
+      'Report.Too.Frequent': {
+        title: 'Signalements trop fréquents',
+        message:
+          'Pour éviter les abus, vous pouvez signaler une fois toutes les {minutes} minutes.',
+      },
+      'Publish.Failed.1': {
+        title: 'Titre manquant',
+        message: 'Saisissez un titre pour {field} avant de publier.',
+      },
+      'Publish.Failed.2': {
+        title: 'Description manquante',
+        message: 'Saisissez une description pour {field} avant de publier.',
+      },
+      'Publish.Failed.3': {
+        title: 'Balise manquante',
+        message: 'Sélectionnez au moins une balise avant de publier.',
+      },
+      'Publish.Failed.4': {
+        title: 'Catégorie incorrecte',
+        message: 'Choisissez une catégorie valide avant de publier.',
+      },
+      'Publish.Failed.5': {
+        title: 'Contenu trop petit',
+        message: '{field} doit contenir au moins deux éléments.',
+      },
+      'Publish.Failed.6': {
+        title: 'Balise incorrecte',
+        message: 'Choisissez l’une de ces balises : {options}.',
+      },
+      'Publish.Failed.7': {
+        title: 'Publications trop fréquentes',
+        message: 'Ne publiez pas trop fréquemment. Réessayez plus tard.',
+      },
+      'Publish.Failed.8': {
+        title: 'Limite de publication atteinte',
+        message:
+          'Vous avez publié trop d’œuvres en peu de temps. Enregistrez en local et publiez plus tard.',
+      },
+      'Switch.Region.China': {
+        title: 'Passer à la région Chine',
+        message:
+          'Cette action doit se faire dans la région Chine, exploitée par Turtle Sim LLC selon le droit américain et de l’Illinois.',
+      },
+      'Switch.Region.China.Migrate': {
+        title: 'Passer à la région Chine',
+        message:
+          'Cette action doit se faire dans la région Chine et crée un compte lié. Pour vous y connecter, reliez à nouveau votre e-mail, téléphone ou autre méthode. Exploitée par Turtle Sim LLC.',
+      },
+      'Switch.Region.US': {
+        title: 'Passer à la région mondiale',
+        message:
+          'Cette action doit se faire dans la région mondiale, exploitée par Turtle Sim LLC selon le droit américain et de l’Illinois.',
+      },
+      'Switch.Region.US.Migrate': {
+        title: 'Passer à la région mondiale',
+        message:
+          'Cette action doit se faire dans la région mondiale et crée un compte lié. Pour vous y connecter, reliez à nouveau votre e-mail, téléphone ou autre méthode. Exploitée par Turtle Sim LLC.',
+      },
+      'Client.Incompatible': {
+        title: 'Version de l’application trop ancienne',
+        message:
+          'Votre application n’est pas compatible avec le serveur. Mettez-la à jour vers la dernière version et réessayez.',
+      },
+      'Demo.Version.Limited': {
+        title: 'Limites de la démo',
+        message:
+          'Vous utilisez la version de démonstration, certaines fonctions sont donc indisponibles.',
+      },
+      'IAP.Failed.1': {
+        title: 'Achat impossible',
+        message: 'Les achats intégrés ne sont pas activés sur votre appareil.',
+      },
+      'IAP.Failed.2': {
+        title: 'Achat annulé',
+        message: 'Vous avez annulé cet achat.',
+      },
+      'IAP.Failed.3': {
+        title: 'Informations d’achat invalides',
+        message: 'L’identifiant d’achat est invalide. Veuillez réessayer.',
+      },
+      'IAP.Failed.4': {
+        title: 'Achat non autorisé',
+        message: 'Cet appareil n’est pas autorisé à effectuer des achats.',
+      },
+      'IAP.Failed.5': {
+        title: 'Indisponible dans votre région',
+        message: 'Cet article n’est pas disponible dans votre région.',
+      },
+      'IAP.Failed.6': {
+        title: 'Rien à restaurer',
+        message: 'Aucune commande d’achat intégré à restaurer n’a été trouvée.',
+      },
+      'IAP.Failed.7': {
+        title: 'Boutique en préparation',
+        message: 'En attente de la boutique. Veuillez réessayer dans un instant.',
+      },
+      'Receipt.Validation.Failed': {
+        title: 'Échec de vérification de la commande',
+        message:
+          'Nous n’avons pas pu vérifier votre commande d’achat intégré. Contactez notre support.',
+      },
+      'Receipt.Server.Failed': {
+        title: 'Échec de vérification de la commande',
+        message: 'Le service de vérification est temporairement indisponible. Réessayez plus tard.',
+      },
+      'Sync.Not.Authorized': {
+        title: 'Synchronisation non autorisée',
+        message: 'Cette requête de synchronisation n’est pas autorisée.',
+      },
+      'Sync.Already.Running': {
+        title: 'Synchronisation déjà en cours',
+        message: 'Une tâche de synchronisation est déjà en cours. Réessayez plus tard.',
+      },
+      'Configuration.Sync.Failed': {
+        title: 'Échec de synchronisation de la configuration',
+        message: 'La synchronisation de la configuration n’a pas abouti. Réessayez plus tard.',
+      },
+      'Configuration.Translate.Failed': {
+        title: 'Échec d’écriture de la traduction',
+        message: 'Le résultat de traduction n’a pas pu être écrit. Réessayez plus tard.',
+      },
+      'Configuration.Download.Failed': {
+        title: 'Échec de téléchargement de la configuration',
+        message: 'Le téléchargement de la configuration n’a pas abouti. Réessayez plus tard.',
+      },
+      'Translate.Unknown.Type': {
+        title: 'Type de traduction inconnu',
+        message: 'Un type de traduction non pris en charge a été demandé. Vérifiez puis réessayez.',
+      },
+      'Wrong.Service.Token': {
+        title: 'Jeton de service rejeté',
+        message: 'La vérification du jeton de service a échoué. Vérifiez la configuration.',
+      },
+      'Timestamp.Expired': {
+        title: 'Requête expirée',
+        message: 'L’horodatage de la requête a expiré. Veuillez réessayer.',
+      },
+      'Survey.Unavailable': {
+        title: 'Sondage indisponible',
+        message: 'Ce sondage ne peut pas être rempli pour le moment ; il est peut-être fermé.',
+      },
+      'Survey.Completed': {
+        title: 'Sondage déjà envoyé',
+        message: 'Vous avez déjà envoyé ce sondage.',
+      },
+      'OAuth.Invalid.Client': {
+        title: 'Échec d’autorisation de l’application',
+        message:
+          'Les identifiants de l’application d’autorisation sont invalides, la connexion ne peut pas aboutir.',
+      },
+      'OAuth.Invalid.Code': {
+        title: 'Code d’autorisation invalide',
+        message: 'Le code d’autorisation est invalide ou expiré. Veuillez réautoriser.',
+      },
+      fallback: {
+        title: 'Échec de la requête',
+        message:
+          'L’action n’a pas abouti ({status}). Réessayez plus tard ; si cela persiste, signalez-le nous.',
+      },
+    },
   },
   expeSummary: {
     enterExp: "Entrer dans l'expérience ",

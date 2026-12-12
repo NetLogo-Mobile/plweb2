@@ -76,7 +76,7 @@ pixi run electron-preview
 > **Note:** In Electron mode, the PWA service worker is automatically skipped. All Web APIs (API calls, OSS resources) work the same as in the browser.
 ### start a pull request
 
-Run `pixi run lint`, `pixi run test-toolchain`, and `pixi run build` to check ESLint and i18n, verify build toolchain compatibility, and type-check and build the application. Then open a pull request for review. Changes merged into `main` are automatically deployed to production.
+Run `pixi run lint`, `pixi run test-toolchain`, and `pixi run build` to check ESLint and i18n, verify build toolchain compatibility, and type-check with `tsc` and build the application. Then open a pull request for review. Changes merged into `main` are automatically deployed to production.
 
 Use `pixi run eslint-fix` for automatic ESLint fixes and `pixi run format` for Prettier formatting. Other npm scripts can be run with `pixi run npm run <script>`.
 
@@ -97,6 +97,6 @@ Playwright CI installs the Pixi environment with `--locked` and runs `pixi run -
 
 - pl-server-main: https://github.com/maizi20/pl-serve-type
 - pltxt2htm: https://github.com/SekaiArendelle/pltxt2htm
-- fingerprintjs, highlight.js, katex, mermaid, prettier, vue3, vue-i18n, vue-router
-- @types/katex, @types/node, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, @vitejs/plugin-vue, @vue/tsconfig, autoprefixer, eslint, eslint-plugin-vue, naive-ui, playwright, typescript, vite, vite-plugin-pwa, vue-tsc
+- fingerprintjs, date-fns, highlight.js, katex, md-editor-v3, mermaid, naive-ui, vue3, vue-i18n, vue-router, workbox
+- @cloudflare/workers-types, @faker-js/faker, @playwright/test, @types/node, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, @vitejs/plugin-vue-jsx, @vue/tsconfig, electron, electron-builder, eslint, prettier, typescript, vite, vite-plugin-electron, vite-plugin-pwa
 

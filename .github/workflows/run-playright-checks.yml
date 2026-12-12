@@ -39,6 +39,11 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Start dev server
+        env:
+          # Live E2E reads use the Global API to avoid China-region IP rate bans.
+          API_TARGET: https://physics-api-us.turtlesim.com
+          # Global API is paired with the shared static CDN assets.
+          STATIC_TARGET: https://physics-static-cn.turtlesim.com
         run: |
           server_url=$(node -p "'http://127.0.0.1:' + require('./package.json').config.devPort")
           server_log="$RUNNER_TEMP/vite.log"

@@ -1,7 +1,7 @@
 import { defineComponent, ref, onActivated } from 'vue'
 import Notification from './NotificationItem'
 import { getData } from '@services/api/getData.ts'
-import { showAPiError } from '@popup/index.ts'
+import { showApiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
 import InfiniteScroll from '../utils/infiniteScroll'
@@ -106,104 +106,82 @@ export default defineComponent({
       return re
     }
 
-    const handleLoad = async (noTemplates = true) => {
-      if (!isLoggedIn()) return
-      if (loading.value) return // Prevent overlapping page requests.
-      if (noMore.value) return
+    const handleLoad = async (noTemplates = true): Promise<boolean> => {
+      if (!isLoggedIn() || loading.value || noMore.value) return false
       loading.value = true
       try {
-        const getMessagesResponse = await getData('/Messages/GetMessages', {
+        const request = {
           CategoryID: props.CategoryID,
           Take: 20,
           Skip: skip.value,
           NoTemplates: noTemplates,
-        })
+        }
+        const response = await getData('/Messages/GetMessages', request)
+        if (isLoginRequired(response)) return false
 
-        if (isLoginRequired(getMessagesResponse)) return
-
-        if (getMessagesResponse.Status !== 200 || !getMessagesResponse?.Data) {
-          showAPiError(
-            t('errors.apiErrorTitle'),
-            t('errors.apiErrorMessage', {
-              path: '/Messages/GetMessages',
-              status: getMessagesResponse.Status,
-              message: getMessagesResponse?.Message || '',
-            }),
-            async () => {
-              return getData('/Messages/GetMessages', {
-                CategoryID: props.CategoryID,
-                Take: 20,
-                Skip: skip.value,
-                NoTemplates: noTemplates,
-              })
-            },
-          )
-          const _req = removeToken({
-            CategoryID: props.CategoryID,
-            Take: 20,
-            Skip: skip.value,
-            NoTemplates: noTemplates,
-          })
-          const _res = removeToken(getMessagesResponse)
+        if (response.Status !== 200 || !response.Data) {
+          const errorResponse =
+            response.Status === 200 ? { Status: 500, Message: 'Server.Exception' } : response
+          showApiError(errorResponse, async () => ({
+            Status: (await handleLoad(noTemplates)) ? 200 : 500,
+          }))
+          const safeRequest = removeToken(request)
+          const safeResult = removeToken(response)
           window.$ErrorLogger.captureApiError(
             'POST',
             '/Messages/GetMessages',
-            getMessagesResponse.Status,
-            _res,
-            _req,
+            response.Status,
+            safeResult,
+            safeRequest,
           )
-          console.error(`/Messages/GetMessages returned ${getMessagesResponse.Status}`, _res)
-          return
+          console.error(`/Messages/GetMessages returned ${response.Status}`, safeResult)
+          return false
         }
 
-        if (!noTemplates) {
-          templates = getMessagesResponse.Data.Templates
-        }
-
-        const messages = getMessagesResponse.Data.Messages
+        if (!noTemplates) templates = response.Data.Templates
+        const messages = response.Data.Messages
         if (messages.length === 0) {
           noMore.value = true
           showMessage('warning', t('ui.messages.noMore'), { duration: 2000 })
         }
-
-        const defaultItems = messages.map((message) => {
-          const template = templates.find((t) => t.ID === message.TemplateID)
-          if (!template) {
-            return {
-              ...message,
-              msg_title: '',
-              msg: message.Fields.Content,
-              msg_type: message.CategoryID,
-            }
-          }
-          const lang = (
-            [
-              'Chinese',
-              'English',
-              'ChineseTraditional',
-              'German',
-              'French',
-              'Japanese',
-              'Italian',
-              'Polish',
-              'Spanish',
-              'Ukrainian',
-            ].includes(locale.value)
-              ? locale.value
-              : 'Chinese'
-          ) as keyof MessageTemplate['Subject']
-          return {
-            ...message,
-            msg_title: fillInTemplate(template.Subject[lang], message),
-            msg: fillInTemplate(template.Content[lang], message),
-            msg_type: message.CategoryID,
-          }
+        const lang = (
+          [
+            'Chinese',
+            'English',
+            'ChineseTraditional',
+            'German',
+            'French',
+            'Japanese',
+            'Italian',
+            'Polish',
+            'Spanish',
+            'Ukrainian',
+          ].includes(locale.value)
+            ? locale.value
+            : 'Chinese'
+        ) as keyof MessageTemplate['Subject']
+        const newItems = messages.map((message) => {
+          const template = templates.find((item) => item.ID === message.TemplateID)
+          return template
+            ? {
+                ...message,
+                msg_title: fillInTemplate(template.Subject[lang], message),
+                msg: fillInTemplate(template.Content[lang], message),
+                msg_type: message.CategoryID,
+              }
+            : {
+                ...message,
+                msg_title: '',
+                msg: message.Fields.Content,
+                msg_type: message.CategoryID,
+              }
         })
-
-        items.value = [...items.value, ...defaultItems]
+        items.value = [...items.value, ...newItems]
         skip.value += 20
+        return true
       } catch (error) {
         showMessage('error', String(error), { duration: 5000 })
+        return false
       } finally {
         loading.value = false
       }
