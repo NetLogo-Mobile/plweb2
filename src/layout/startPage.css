@@ -1,7 +1,7 @@
 /* Scrollable home and Black Hole content with space for the header and bottom navigation. */
 .block-container {
   /* Reserve the combined header and navigation height. */
-  height: calc(100dvh - 110px);
+  height: calc(100dvh - 110px - env(safe-area-inset-bottom, 0px));
   padding: 10px 20px 0px 10px;
   overflow-y: scroll;
   box-sizing: border-box;
