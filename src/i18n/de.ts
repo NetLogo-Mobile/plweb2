@@ -141,6 +141,11 @@ export default {
         message:
           'Das Netzwerk war langsam und der Server hat nicht rechtzeitig geantwortet. Bitte erneut versuchen.',
       },
+      'Request.Timeout.Uncertain': {
+        title: 'Prüfen Sie, ob der Upload abgeschlossen wurde',
+        message:
+          'Der Server könnte den Upload vor der Zeitüberschreitung erhalten haben. Prüfen Sie den Status, bevor Sie es erneut versuchen.',
+      },
       'Standard.500': {
         title: 'Der Server hatte ein Problem',
         message: 'Interner Serverfehler. Bitte später erneut versuchen.',

@@ -131,6 +131,10 @@ export default {
         title: '请求超时了',
         message: '网络有点慢，服务器没能及时响应。请稍后重试。',
       },
+      'Request.Timeout.Uncertain': {
+        title: '请先确认上传结果',
+        message: '请求超时前，服务器可能已收到这次上传。请先查看内容状态，再决定是否重试。',
+      },
       'Standard.500': {
         title: '服务器开小差了',
         message: '服务器内部出错，请稍后重试。',

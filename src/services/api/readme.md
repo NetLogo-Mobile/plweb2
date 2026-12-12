@@ -161,7 +161,8 @@ reach the API.
 
 Requests have a 15-second deadline that covers both response headers and the response body. The
 larger `SubmitExperiment` and `ConfirmExperiment` payloads use a 60-second deadline. Timed-out
-`getData` calls use eligible offline cache entries before returning the localized `Request.Timeout`
+`getData` calls use eligible offline cache entries first. These upload timeouts then ask users to check
+whether the upload completed before retrying; other timeouts return the localized `Request.Timeout`
 error; login timeouts return the same error directly. Callers can set `getData`’s `timeoutMs` option
 for a different deadline; pacing queue time is excluded. Tests may override the default deadline with
 `window.__API_REQUEST_TIMEOUT_MS__`.

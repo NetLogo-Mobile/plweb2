@@ -141,6 +141,34 @@ test.describe('API 错误呈现 (API error presentation)', () => {
     }
   })
 
+  test('上传超时提示用户先检查状态，不提供可能重复提交的重试', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    await mockOtherApi(page)
+    await page.route('**/api/Contents/SubmitExperiment', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      await route.abort('timedout').catch(() => {})
+    })
+    await page.goto('/#/about')
+    await waitForPageReady(page)
+    const response = await page.evaluate(async () => {
+      const apiPath = '/src/services/api/getData.ts'
+      const { getData } = await import(/* @vite-ignore */ apiPath)
+      const popupPath = '/src/services/popup/apiError.ts'
+      const { showApiError } = await import(/* @vite-ignore */ popupPath)
+      const result = await getData('/Contents/SubmitExperiment', {}, { timeoutMs: 50 })
+      showApiError(result, () => {
+        throw new Error('Uncertain uploads must not retry')
+      })
+      return result
+    })
+
+    expect(response).toMatchObject({ Status: 0, Message: 'Request.Timeout.Uncertain' })
+    const dialog = page.getByRole('dialog', { name: '请先确认上传结果' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole('button', { name: '重试', exact: true })).toHaveCount(0)
+    await expect(dialog.getByRole('button')).toHaveCount(1)
+  })
+
   test('未知 401 错误不应被误当作登录失效', async ({ page }) => {
     await page.goto('/')
     const error = await page.evaluate(async () => {

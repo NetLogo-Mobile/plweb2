@@ -137,6 +137,11 @@ export default {
         title: 'The request timed out',
         message: 'The network was slow and the server did not respond in time. Please try again.',
       },
+      'Request.Timeout.Uncertain': {
+        title: 'Check whether the upload completed',
+        message:
+          'The server may have received this upload before the request timed out. Check the content status before trying again.',
+      },
       'Standard.500': {
         title: 'The server hiccupped',
         message: 'The server hit an internal error. Please try again later.',

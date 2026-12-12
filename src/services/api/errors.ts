@@ -63,6 +63,7 @@ const KNOWN: Record<string, Partial<ApiErrorInfo>> = {
   'Server.Offline': { strategy: 'manual', retryable: true },
   'Network.Offline': { strategy: 'manual', retryable: true },
   'Request.Timeout': { strategy: 'manual', retryable: true },
+  'Request.Timeout.Uncertain': { strategy: 'prompt', retryable: false },
   'Message.Send.Failed': { strategy: 'manual', retryable: true },
   'Standard.500': { strategy: 'manual', retryable: true },
   'Standard.503': { strategy: 'manual', retryable: true },

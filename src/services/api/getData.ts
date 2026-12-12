@@ -22,7 +22,7 @@ import type { Session } from '@services/session.ts'
 import type { ApiPath, APIParam, APIResult } from './types.ts'
 import type { Device, Result, ResultOf, Users } from '../../pl-serve-type-main/type/main'
 
-interface ApiRequestOptions {
+export interface ApiRequestOptions {
   skipUserCache?: boolean
   timeoutMs?: number
 }
@@ -60,6 +60,7 @@ async function fetchWithTimeout(
   else lifecycleSignal?.addEventListener('abort', abortForLifecycle, { once: true })
 
   const timeout = window.setTimeout(() => {
+    if (controller.signal.aborted) return
     timedOut = true
     controller.abort()
   }, timeoutMs)
@@ -71,7 +72,7 @@ async function fetchWithTimeout(
       body = await response.json()
     } catch (error) {
       if (timedOut) throw timeoutError
-      if (response.ok) throw error
+      if (response.ok || controller.signal.aborted) throw error
       body = null
     }
     return { response, body }
@@ -337,7 +338,10 @@ async function getDataImpl(
       return applyAfterRequest(cached)
     }
     if (error instanceof ApiRequestTimeoutError) {
-      return { Status: 0, Message: 'Request.Timeout', Data: null } as unknown as Result
+      const message = LONG_REQUEST_PATHS.has(npath)
+        ? 'Request.Timeout.Uncertain'
+        : 'Request.Timeout'
+      return { Status: 0, Message: message, Data: null } as unknown as Result
     }
     // Preserve rejections rather than turn interruptions into API failure results
     // that trigger dialogs. The global logger suppresses matching unhandled
@@ -421,29 +425,29 @@ export async function login(
   const messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
     duration: 0,
   })
-  const username = is_token ? null : arg1
-  const password = is_token ? null : arg2
-  const header: Record<string, string> = {
-    'Content-Type': 'application/json',
-  }
-  let Device: Device = {
-    Identifier: await getVisitorId(),
-    Language: toApiLanguage(i18n.global.locale.value),
-  }
-  if (is_token && arg1 && arg2) {
-    header['x-API-Token'] = arg1
-    header['x-API-AuthCode'] = arg2
-    Device = { ...Device, ...getDeviceInfo() }
-  }
-
-  const requestBody = {
-    Login: username,
-    Password: password,
-    Version: 2411,
-    Device,
-  }
-
   try {
+    const username = is_token ? null : arg1
+    const password = is_token ? null : arg2
+    const header: Record<string, string> = {
+      'Content-Type': 'application/json',
+    }
+    let Device: Device = {
+      Identifier: await getVisitorId(),
+      Language: toApiLanguage(i18n.global.locale.value),
+    }
+    if (is_token && arg1 && arg2) {
+      header['x-API-Token'] = arg1
+      header['x-API-AuthCode'] = arg2
+      Device = { ...Device, ...getDeviceInfo() }
+    }
+
+    const requestBody = {
+      Login: username,
+      Password: password,
+      Version: 2411,
+      Device,
+    }
+
     await acquireRequestSlot()
     const { response, body } = await fetchWithTimeout(
       getPath('/@api/Users/Authenticate'),
@@ -468,7 +472,6 @@ export async function login(
           Data: null,
         } as unknown as Result)
       storeLoginResult(failure as ResultOf<Users['Authenticate']>, is_token)
-      messageRef.destroy()
       return failure as ResultOf<Users['Authenticate']>
     }
 
@@ -486,10 +489,8 @@ export async function login(
         languageManuallySelected: false,
       })
     }
-    messageRef.destroy()
     return data
   } catch (error) {
-    messageRef.destroy()
     const timedOut = error instanceof ApiRequestTimeoutError
     window.$ErrorLogger.addBreadcrumb(
       'api',
@@ -505,5 +506,7 @@ export async function login(
       Message: timedOut ? 'Request.Timeout' : 'Network Error',
       Data: null,
     } as unknown as ResultOf<Users['Authenticate']>
+  } finally {
+    messageRef.destroy()
   }
 }
