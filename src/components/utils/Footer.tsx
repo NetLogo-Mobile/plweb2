@@ -43,6 +43,28 @@ export default defineComponent({
             </svg>
             <span>{t('footer.home')}</span>
           </RouterLink>
+          <button
+            type="button"
+            aria-label={t('activities.open')}
+            data-testid="open-activities"
+            onClick={() => Emitter.emit('openActivities')}
+          >
+            <svg
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M12 3v3m0 12v3m9-9h-3M6 12H3m15.36-6.36-2.12 2.12M7.76 16.24l-2.12 2.12m12.72 0-2.12-2.12M7.76 7.76 5.64 5.64M15 9l-6 6"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              />
+              <circle cx="12" cy="12" r="7" stroke-width="2" />
+            </svg>
+            <span>{t('activities.open')}</span>
+          </button>
           <RouterLink to="/b">
             <svg
               fill="none"
@@ -60,11 +82,7 @@ export default defineComponent({
             <span>{t('footer.blackHole')}</span>
           </RouterLink>
           <RouterLink to="/f">
-            <svg
-              fill="currentColor"
-              viewBox="0 0 24 24"
-              xmlns="http://www.w3.org/2000/svg"
-            >
+            <svg fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
             </svg>
             <span>{t('footer.friends')}</span>

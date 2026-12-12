@@ -17,6 +17,7 @@ export interface PathMap {
   '/Users/Ban': Users['Ban']
   '/Users/Block': Users['Block']
   '/Users/Logout': Users['Logout']
+  '/Users/SyncActivities': Users['SyncActivities']
   '/Users/ReceiveBonus': Users['ReceiveBonus']
   '/Users/SetCover': Users['SetCover']
   '/Users/RequestAvatar': Users['RequestAvatar']

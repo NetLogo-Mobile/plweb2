@@ -5,6 +5,7 @@ import showUserCard from '@popup/userProfileDialog.ts'
 import { showLoginModel } from '@popup/index'
 import Emitter from '@services/eventEmitter'
 import CookieNotice from './components/utils/CookieNotice.tsx'
+import ActivityDialog from './components/activities/ActivityDialog.tsx'
 import styles from './App.module.css'
 
 export default defineComponent({
@@ -29,6 +30,7 @@ export default defineComponent({
     return () => (
       <div id="app" class={styles.app} onClick={handleClick}>
         <CookieNotice />
+        <ActivityDialog />
         <RouterView>
           {({ Component, route }: { Component?: VNode; route: RouteLocationNormalizedLoaded }) => {
             if (!Component) return null

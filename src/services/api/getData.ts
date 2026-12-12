@@ -34,6 +34,7 @@ const LOGIN_REQUIRED_PATHS = new Set([
   '/Users/Block',
   '/Users/Unban',
   '/Users/Logout',
+  '/Users/SyncActivities',
   '/Users/ReceiveBonus',
   '/Users/SetCover',
   '/Users/RequestAvatar',
