@@ -11,9 +11,51 @@ function extract(options = {}) {
   const input = new PassThrough()
   // Inner-stream errors are forwarded through the outer writable's pipeline.
   input.on('error', () => {})
+  let stopReading
   const extractionPromise = tar.extract({
     ...options,
-    input: input.iterator({ destroyOnReturn: false }),
+    input: {
+      next() {
+        if (input.readableEnded) return Promise.resolve({ done: true })
+        return new Promise((resolve, reject) => {
+          const cleanup = () => {
+            input.off('readable', onReadable)
+            input.off('end', onEnd)
+            input.off('error', onError)
+            stopReading = undefined
+          }
+          const onEnd = () => {
+            cleanup()
+            resolve({ done: true })
+          }
+          const onError = (error) => {
+            cleanup()
+            reject(error)
+          }
+          const onReadable = () => {
+            const value = input.read()
+            if (value !== null) {
+              cleanup()
+              resolve({ done: false, value })
+            }
+          }
+          stopReading = onEnd
+          input.on('readable', onReadable)
+          input.once('end', onEnd)
+          input.once('error', onError)
+          onReadable()
+        })
+      },
+      return() {
+        // Cancel a prefetched read without waiting for more download bytes.
+        stopReading?.()
+        input.resume()
+        return Promise.resolve({ done: true, value: undefined })
+      },
+      [Symbol.asyncIterator]() {
+        return this
+      },
+    },
   })
   extractionPromise.catch(() => {})
 
@@ -40,17 +82,20 @@ function extract(options = {}) {
     },
     final(callback) {
       input.end()
-      extractionPromise.then(() => {
-        if (input.readableEnded) {
-          callback()
-          return
-        }
-        input.once('end', callback)
-        input.resume()
-      }, (error) => {
-        input.destroy(error)
-        callback(error)
-      })
+      extractionPromise.then(
+        () => {
+          if (input.readableEnded) {
+            callback()
+            return
+          }
+          input.once('end', callback)
+          input.resume()
+        },
+        (error) => {
+          input.destroy(error)
+          callback(error)
+        },
+      )
     },
     destroy(error, callback) {
       if (error && !input.destroyed) input.destroy(error)
@@ -61,10 +106,12 @@ function extract(options = {}) {
     },
   })
 
-  extractionPromise.then(
-    () => input.resume(),
-    (error) => writable.destroy(error),
-  ).catch(() => {})
+  extractionPromise
+    .then(
+      () => input.resume(),
+      (error) => writable.destroy(error),
+    )
+    .catch(() => {})
 
   Object.defineProperty(writable, 'extractionPromise', { value: extractionPromise })
   return writable

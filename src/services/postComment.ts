@@ -4,6 +4,8 @@ import { isRateLimitResponse } from './api/Interceptor'
 import type { Ref } from 'vue'
 import i18n from '@i18n/index'
 import { showMessage } from '@popup/naiveui'
+import Emitter from '@services/eventEmitter.ts'
+import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import type { Category } from '../pl-serve-type-main/type/main'
 
 export default async function postComment(
@@ -16,6 +18,11 @@ export default async function postComment(
 ) {
   const t = i18n.global.t
   if (isLoading.value || !comment.value.trim()) return
+  if (!isLoggedIn()) {
+    // Keep the draft and let the caller sign in instead of sending as a guest.
+    Emitter.emit('loginRequired')
+    return
+  }
 
   isLoading.value = true
   try {
@@ -40,6 +47,9 @@ export default async function postComment(
     if (response.Status === 200) {
       comment.value = ''
       updateTrigger.value = Math.random()
+    } else if (isLoginRequired(response)) {
+      // The session ended while the page was open; the draft stays in the composer.
+      Emitter.emit('loginRequired')
     } else if (response.Status === 403 && response.Message?.startsWith('Stopword.Blocked')) {
       const index = Number(response.Message.split('|')[1])
       const blockedMessage = comment.value.slice(index, 10)

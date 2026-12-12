@@ -2,7 +2,7 @@ import { defineComponent, ref, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NButton, NCard, NForm, NFormItemRow, NInput, NTabPane, NTabs } from 'naive-ui'
 import { login } from '@api/getData.ts'
-import sm from '@storage/index'
+import { isLoggedIn } from '@services/session.ts'
 import { getPath } from '@services/utils'
 import Emitter from '@services/eventEmitter'
 import { showMessage } from '@popup/naiveui'
@@ -70,10 +70,14 @@ export default defineComponent({
 
     async function handlePasswordLogin() {
       const res = await login(emailOrPhone.value, loginPassword.value, false)
-      if (res.Status === 200) {
-        sm.setObj('userInfo', res.Data!.User!)
+      // login() already persists credentials and profile. Require this response to succeed
+      // and the stored session to agree, so neither a downgraded 200 nor a still-present
+      // old session can fake a successful sign-in.
+      if (res.Status === 200 && isLoggedIn()) {
         Emitter.emit('userLogin', res)
         props.close()
+      } else if (res.Status === 200) {
+        showMessage('error', t('login.autoLoginFailed'))
       } else {
         showMessage('error', res.Message)
       }

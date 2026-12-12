@@ -8,22 +8,59 @@ import { getPath } from '../utils.ts'
 import { normalizePath } from './types.ts'
 import { readOfflineCache, writeOfflineCache, readUserCache, writeUserCache } from './cache.ts'
 import { updateNotificationUnread } from '@services/notificationUnread.ts'
-import Emitter from '@services/eventEmitter.ts'
+import {
+  GUEST_AUTH_CODE,
+  clearSession,
+  getSession,
+  isCredentialFailure,
+  isLoginRequired,
+  saveSession,
+} from '@services/session.ts'
 
+import type { Session } from '@services/session.ts'
 import type { ApiPath, APIParam, APIResult } from './types.ts'
 import type { Device, Result, ResultOf, Users } from '../../pl-serve-type-main/type/main'
 
+const USER_CACHE_PATH = '/Users/GetUser'
 
+/** Endpoints that act as the signed-in user; the server rejects them without an account. */
+const LOGIN_REQUIRED_PATHS = new Set([
+  '/Users/ModifyInformation',
+  '/Users/Rename',
+  '/Users/Follow',
+  '/Users/Appoint',
+  '/Users/Ban',
+  '/Users/Block',
+  '/Users/Unban',
+  '/Users/Logout',
+  '/Users/ReceiveBonus',
+  '/Users/SetCover',
+  '/Users/RequestAvatar',
+  '/Users/ConfirmAvatar',
+  '/Contents/SubmitExperiment',
+  '/Contents/ConfirmExperiment',
+  '/Contents/MoveCategory',
+  '/Contents/StarContent',
+  '/Messages/RemoveComment',
+  '/Messages/PostComment',
+  '/Messages/GetMessage',
+  '/Messages/GetMessages',
+])
 
-function handle403(npath: string, source: 'http' | 'body' = 'http') {
-  sm.remove('userAuthInfo')
-  window.$ErrorLogger.addBreadcrumb(
-    'auth',
-    `token cleared due to 403${source === 'body' ? ' body' : ''} on ${npath}`,
-  )
-  if (sm.getObj('userInfo').value?.Nickname == null) {
-    Emitter.emit('loginRequired')
+/**
+ * Returns whether an endpoint needs an account. The user message board is private,
+ * while discussion and experiment comments are public reads.
+ */
+function requiresLogin(path: string, body: unknown): boolean {
+  if (path === '/Messages/GetComments') {
+    return (body as { TargetType?: unknown } | null)?.TargetType === 'User'
   }
+  return LOGIN_REQUIRED_PATHS.has(path)
+}
+
+/** Result shaped like the server's answer to an endpoint called without an account. */
+function loginRequiredResult(): Result {
+  return { Status: 403, Message: 'Login.Required', Data: null } as unknown as Result
 }
 
 const OFFLINE_CACHE_PATHS = new Set([
@@ -33,8 +70,6 @@ const OFFLINE_CACHE_PATHS = new Set([
   '/Messages/GetMessages',
   '/Contents/GetLibrary',
 ])
-
-const USER_CACHE_PATH = '/Users/GetUser'
 
 function canOfflineCache(path: string): boolean {
   return OFFLINE_CACHE_PATHS.has(path)
@@ -63,12 +98,133 @@ function applyAfterRequest<T extends Result>(data: T): T {
   return data
 }
 
+/**
+ * Sends one request. Guests send the guest AuthCode and no token; a stored session
+ * adds its token. Business errors are logged and returned as is; HTTP errors keep
+ * their status unless the body carries a business envelope.
+ */
+async function sendRequest(npath: string, body: unknown, session: Session | null): Promise<Result> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'x-API-Version': '2502',
+    // Public reads also require a valid AuthCode, so guests send the guest code.
+    'x-API-AuthCode': session?.authCode || GUEST_AUTH_CODE,
+  }
+  if (session) headers['x-API-Token'] = session.token
+
+  const response = await fetch(getPath(`/@api${npath}`), {
+    method: 'POST',
+    body: JSON.stringify(body),
+    headers,
+    signal: getPageLifecycleSignal(),
+  })
+
+  if (!response.ok) {
+    const envelope = await readErrorEnvelope(response)
+    // A gateway may forward a credential rejection with a non-2xx status; classify it
+    // first so an expected login transition is not logged as an API error.
+    const loginRequired = isLoginRequired(envelope)
+    if (npath !== USER_CACHE_PATH) {
+      window.$ErrorLogger.addBreadcrumb('api', `${npath} failed with status ${response.status}`, {
+        statusCode: response.status,
+        path: npath,
+      })
+    }
+    if (loginRequired) {
+      window.$ErrorLogger.addBreadcrumb('auth', `${npath} needs login (${envelope.Message})`)
+    } else {
+      window.$ErrorLogger.captureApiError('POST', npath, response.status, undefined, body)
+    }
+    if (envelope) return envelope
+    return {
+      Status: response.status,
+      Message: 'Network Error',
+      Data: null,
+    } as unknown as Result
+  }
+
+  const data = (await response.json()) as Result
+  if (npath !== USER_CACHE_PATH) {
+    window.$ErrorLogger.addBreadcrumb('api', `${npath} success`, {
+      statusCode: 200,
+      path: npath,
+      dataStatus: data.Status,
+    })
+  }
+
+  if (data.Status !== 200) {
+    // A rejected credential is an expected transition handled by recovery, not an API error.
+    if (isLoginRequired(data)) {
+      window.$ErrorLogger.addBreadcrumb('auth', `${npath} needs login (${data.Message})`)
+    } else {
+      window.$ErrorLogger.captureApiError('POST', npath, data.Status, data, body)
+    }
+    return data
+  }
+  if (npath === USER_CACHE_PATH) {
+    await writeUserCache(npath, body, data)
+  }
+  if (canOfflineCache(npath)) {
+    await writeOfflineCache(npath, body, data)
+  }
+  return data
+}
+
+/**
+ * Returns the business envelope of a failed HTTP response, or null when the body
+ * is not one. A gateway may forward `Login.Expired` with its own HTTP status.
+ */
+async function readErrorEnvelope(response: Response): Promise<Result | null> {
+  try {
+    const body = (await response.json()) as Partial<Result> | null
+    if (typeof body?.Status === 'number' && typeof body.Message === 'string') {
+      return {
+        Status: body.Status,
+        Message: body.Message,
+        Data: body.Data ?? null,
+      } as unknown as Result
+    }
+  } catch {
+    // Ignore non-JSON error bodies.
+  }
+  return null
+}
+
+/**
+ * Sends a request with the stored session, if any. Credentials the server rejects
+ * are cleared together with the cached profile and the request is repeated once
+ * with the session stored by then: a newer login, or none for a public endpoint.
+ * Endpoints that need an account return the rejection when no session is left, so
+ * the caller can ask for a login rather than report a server failure.
+ */
+async function requestWithRecovery(npath: string, body: unknown, gated: boolean): Promise<Result> {
+  let session = getSession()
+  let data = await sendRequest(npath, body, session)
+  // A session rejected once is dropped, then retried with whatever session is stored
+  // by then: a newer login, or none for a public endpoint. The retry may in turn carry
+  // another concurrently stored session that is also rejected, so clear at most twice.
+  for (let attempt = 0; session && isLoginRequired(data) && attempt < 2; attempt++) {
+    window.$ErrorLogger.addBreadcrumb('auth', `session rejected with ${data.Message} on ${npath}`)
+    clearSession(session)
+    session = getSession()
+    if (gated && !session) return data
+    data = await sendRequest(npath, body, session)
+  }
+  return data
+}
+
 async function getDataImpl(
   path: string,
   body?: unknown,
   options?: { skipUserCache?: boolean },
 ): Promise<any> {
   const npath = normalizePath(String(path))
+  const gated = requiresLogin(npath, body)
+  // Account-only endpoints are declined locally so that guests never send them.
+  if (gated && !getSession()) {
+    return loginRequiredResult()
+  }
+
   const beforeRes = beforeRequest(npath)
   if (beforeRes.continue === false) {
     return (beforeRes.data ?? {}) as Result
@@ -80,73 +236,8 @@ async function getDataImpl(
     if (cached) return applyAfterRequest(cached)
   }
 
-  const userInfo = sm.getObj('userAuthInfo')
-  const token = userInfo.value?.token?.trim()
-  const authCode = userInfo.value?.authCode
-  const isAuthcatePath = npath === '/Users/Authenticate'
-  const apiToken = token
-  const apiAuthCode = !isAuthcatePath && !authCode ? 'IKuoMliVTbXte15U7H8ROjaA2CQk96fh' : authCode
-
   try {
-    const response = await fetch(getPath(`/@api${npath}`), {
-      method: 'POST',
-      body: JSON.stringify(body),
-      headers: {
-        'Content-Type': 'application/json',
-        'x-API-Token': apiToken,
-        'x-API-AuthCode': apiAuthCode,
-        'x-API-Version': '2502',
-      },
-      signal: getPageLifecycleSignal(),
-    })
-
-    if (!response.ok) {
-      if (npath !== USER_CACHE_PATH) {
-        window.$ErrorLogger.addBreadcrumb('api', `${npath} failed with status ${response.status}`, {
-          statusCode: response.status,
-          path: npath,
-        })
-      }
-      window.$ErrorLogger.captureApiError('POST', npath, response.status, undefined, body)
-      try {
-        await response.json()
-      } catch {
-        // Ignore malformed error payloads.
-      }
-      if (response.status === 403) {
-        handle403(npath, 'http')
-      }
-      return {
-        Status: response.status,
-        Message: 'Network Error',
-        Data: null,
-      } as unknown as Result
-    }
-
-    const data = (await response.json()) as Result
-    if (npath !== USER_CACHE_PATH) {
-      window.$ErrorLogger.addBreadcrumb('api', `${npath} success`, {
-        statusCode: 200,
-        path: npath,
-        dataStatus: data.Status,
-      })
-    }
-
-    if (data.Status === 200) {
-      if (npath === USER_CACHE_PATH) {
-        await writeUserCache(npath, body, data)
-      }
-      if (canOfflineCache(npath)) {
-        await writeOfflineCache(npath, body, data)
-      }
-    } else {
-      window.$ErrorLogger.captureApiError('POST', path, data.Status, data, body)
-      if (data.Status === 403) {
-        handle403(npath, 'body')
-      }
-    }
-
-    return applyAfterRequest(data)
+    return applyAfterRequest(await requestWithRecovery(npath, body, gated))
   } catch (error) {
     const cached =
       npath === USER_CACHE_PATH
@@ -175,10 +266,12 @@ async function getDataImpl(
 
 /**
  * Posts to an API path with user-scoped caches, running the before interceptor first.
- * Cached responses and parsed HTTP-success results run the after interceptor.
- * HTTP errors return their status directly, without cache fallback or the after
- * interceptor. Fetch/JSON rejections try eligible cached responses and propagate
- * if no cached response is found.
+ * Requests that need an account return Login.Required without being sent when no
+ * session is stored. Credentials the server rejects are cleared, and public reads
+ * are retried once as a guest. Cached responses and parsed HTTP-success results run
+ * the after interceptor. HTTP errors return their status directly, without cache
+ * fallback or the after interceptor. Fetch/JSON rejections try eligible cached
+ * responses and propagate if no cached response is found.
  *
  * @param options - skipUserCache bypasses the initial five-minute GetUser lookup,
  * but still permits cache writes and fallback reads after a rejection.
@@ -197,9 +290,39 @@ export function getData(
 }
 
 /**
- * Authenticates with credentials or an existing token pair. If both arguments
- * and the response token are nonempty, stores the returned credentials for 30 days.
- * HTTP failures retain their status; fetch/JSON failures return Status 0.
+ * Stores an account session returned by a real login. A token login that yields
+ * no account means the server rejected or downgraded the saved session, which is
+ * then dropped with its cached profile. Other failures, such as an unreachable
+ * server, keep the saved session for the next start.
+ */
+function storeLoginResult(data: ResultOf<Users['Authenticate']>, isTokenLogin: boolean): void {
+  const user = data.Data?.User
+  // A nickname marks an account session; token login can answer with an anonymous user.
+  if (data.Status === 200 && user && user.Nickname != null) {
+    // Token login may confirm the stored pair without issuing a new one.
+    const stored = isTokenLogin ? getSession() : null
+    const token = data.Token || stored?.token
+    if (token) {
+      updateNotificationUnread(data.Data?.Statistic)
+      saveSession(token, data.AuthCode || stored?.authCode || '', user)
+      return
+    }
+  }
+  if (!isTokenLogin || (data.Status !== 200 && !isCredentialFailure(data.Message))) return
+  if (!clearSession()) return
+  window.$ErrorLogger.addBreadcrumb(
+    'auth',
+    `saved session dropped after ${data.Message || data.Status}`,
+  )
+  showMessage('warning', i18n.global.t('login.autoLoginFailed'), { duration: 3000 })
+}
+
+/**
+ * Authenticates with credentials or an existing token pair. An account session
+ * stores its credentials and profile for 30 days. A token login that the server
+ * rejects or answers with an anonymous user clears the stored session and its
+ * cached profile. HTTP failures retain their status; fetch/JSON failures return
+ * Status 0.
  *
  * @param arg1 - Login name, or API token when is_token is true; null for a guest.
  * @param arg2 - Password, or API auth code when is_token is true; null for a guest.
@@ -244,36 +367,22 @@ export async function login(
     window.$ErrorLogger.writeLog(Device)
 
     if (!response.ok) {
-      try {
-        await response.json()
-      } catch {
-        // Ignore malformed error payloads.
-      }
-      return {
-        Status: response.status,
-        Message: '',
-        Data: null,
-      } as unknown as ResultOf<Users['Authenticate']>
+      // A gateway may answer with a non-2xx status but forward a `Login.*` envelope;
+      // treat it like a body-level failure so a rejected token login clears the session.
+      const envelope = await readErrorEnvelope(response)
+      const failure =
+        envelope ??
+        ({
+          Status: response.status,
+          Message: '',
+          Data: null,
+        } as unknown as Result)
+      storeLoginResult(failure as ResultOf<Users['Authenticate']>, is_token)
+      return failure as ResultOf<Users['Authenticate']>
     }
 
     const data = (await response.json()) as ResultOf<Users['Authenticate']>
-    const isRealLogin = Boolean((is_token && arg1 && arg2) || (!is_token && arg1 && arg2))
-    if (data.Status === 200) {
-      if (isRealLogin) {
-        updateNotificationUnread(data.Data?.Statistic)
-      }
-    }
-
-    if (isRealLogin && data.Token) {
-      sm.setObj(
-        'userAuthInfo',
-        {
-          token: data.Token,
-          authCode: data.AuthCode,
-        },
-        30 * 24 * 60 * 60 * 1000,
-      )
-    }
+    storeLoginResult(data, is_token)
 
     const userConfig = sm.getObj('userConfig').value || {}
     const languageManuallySelected = Boolean(userConfig.languageManuallySelected)

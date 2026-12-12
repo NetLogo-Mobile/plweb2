@@ -28,7 +28,7 @@ Run `pixi run dev` to start the dev server. This will automatically apply your n
 
 The dev server now uses `http://localhost:48080` for both `pixi run dev` and `pixi run electron-dev`. Vite, Playwright, and CI share the port from `config.devPort` in `package.json`; change it there to keep them aligned. If the port is occupied, startup fails instead of selecting another port.
 
-**If you are using agents**, run `pixi run npx skills update` and read [docs/AGENTS.md](./docs/AGENTS.md).
+**If you are using agents**, read [AGENTS.md](./AGENTS.md) and follow its links as needed for your task.
 
 
 ## Build as Electron App

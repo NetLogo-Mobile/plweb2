@@ -8,6 +8,7 @@ type Events =
   | 'updateUserConfig'
   | 'notificationUnreadChanged'
   | 'userLogin'
+  | 'userLogout'
 
 type EventHandlerMap = {
   loginRequired: () => void
@@ -15,6 +16,7 @@ type EventHandlerMap = {
   updateUserConfig: (data: Record<string, unknown>) => void
   notificationUnreadChanged: (hasUnread: boolean) => void
   userLogin: (res: ResultOf<Users['Authenticate']>) => void
+  userLogout: () => void
 }
 
 class EventEmitter {

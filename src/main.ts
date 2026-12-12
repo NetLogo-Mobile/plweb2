@@ -6,6 +6,7 @@ import ErrorLogger from './services/errorLogger.ts'
 import { LogManager } from '@api/logWriter.ts'
 import { getPath, registerNetworkListener } from '@services/utils'
 import storageManager from '@storage/index'
+import { isLoggedIn } from '@services/session.ts'
 import { showMessage } from '@popup/naiveui'
 import type { DirectiveBinding } from 'vue'
 import 'highlight.js/styles/github.css'
@@ -143,7 +144,7 @@ function parseCopiedRouteTarget(input: string): { path: string; needLogin: boole
 let lastCheckedClipboard = ''
 
 async function navigateToTarget(target: { path: string; needLogin: boolean }) {
-  if (target.needLogin && !storageManager.getObj('userInfo').value?.ID) {
+  if (target.needLogin && !isLoggedIn()) {
     showMessage('warning', i18n.global.t('ui.messages.loginRequiredFirst'), { duration: 2000 })
     return false
   }
