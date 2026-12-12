@@ -3,10 +3,49 @@ import {
   injectLoginStateWithoutNavigation,
   waitForPageReady,
   assertNoWhiteScreen,
+  TEST_USER_ID,
 } from './test-helpers'
 
 test.describe('好友/社交页 (Friends)', () => {
   test.beforeEach(async ({ page }) => {
+    // Keep these UI-only tests independent of real region-specific account gates.
+    await page.route(
+      (url) => url.pathname.startsWith('/api/'),
+      async (route) => {
+        const response = route.request().url().includes('/Users/Authenticate')
+          ? {
+              Status: 200,
+              Message: '',
+              Token: 'mock-session-token',
+              AuthCode: 'mock-auth-code',
+              Data: {
+                User: {
+                  ID: TEST_USER_ID,
+                  Nickname: 'TestUser',
+                  Avatar: 1,
+                  Gold: 0,
+                  Diamond: 0,
+                  Level: 1,
+                },
+                Library: { Blocks: [] },
+                ContentTags: [],
+              },
+            }
+          : { Status: 200, Message: '', Data: null }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify(response),
+        })
+      },
+    )
+    await page.route('**/api/Users/GetRelations', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ Status: 200, Message: '', Data: { $values: [] } }),
+      })
+    })
     await injectLoginStateWithoutNavigation(page)
   })
 
@@ -60,5 +99,4 @@ test.describe('好友/社交页 (Friends)', () => {
 
     await assertNoWhiteScreen(page)
   })
-
 })

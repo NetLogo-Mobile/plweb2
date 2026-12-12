@@ -1,4 +1,3 @@
-
 import { test, expect } from './fixtures'
 import type { Page } from '@playwright/test'
 import {
@@ -9,7 +8,90 @@ import {
   TEST_USER_ID,
 } from './test-helpers'
 
+async function mockProfileUi(page: Page) {
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ Status: 200, Message: '', Data: null }),
+      })
+    },
+  )
+  await page.route('**/api/Contents/GetProfile', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ Status: 200, Message: '', Data: { Experiments: {} } }),
+    })
+  })
+  await page.route('**/api/Messages/GetComments', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ Status: 200, Message: '', Data: { Comments: [] } }),
+    })
+  })
+  await page.route('**/api/Users/GetUser', async (route) => {
+    const body = (route.request().postDataJSON() || {}) as { ID?: string }
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        Status: 200,
+        Message: '',
+        Data: {
+          User: {
+            ID: body.ID || TEST_USER_ID,
+            Nickname: 'TestUser',
+            Avatar: 1,
+            AvatarRegion: 0,
+            Verification: 'user',
+            Signature: '',
+            Decoration: 0,
+            Gold: 0,
+            Diamond: 0,
+            Fragment: 0,
+            Level: 1,
+            Experience: 0,
+            Prestige: 0,
+            Subscription: 0,
+            SubscriptionUntil: '',
+            IsBinded: true,
+            Regions: [],
+            Socials: {},
+          },
+          Statistic: {
+            Cover: { ID: '', Category: '', Subject: '', Image: 1 },
+            CommentCount: 0,
+            ExperimentCount: 0,
+            FollowerCount: 0,
+            FollowingCount: 0,
+          },
+        },
+      }),
+    })
+  })
+  await page.route('**/api/Users/Authenticate', async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        Status: 200,
+        Message: '',
+        Token: 'mock-profile-token',
+        AuthCode: 'mock-profile-auth-code',
+        Data: { User: { ID: TEST_USER_ID, Nickname: 'TestUser', Avatar: 1, Verification: 'user' } },
+      }),
+    })
+  })
+}
+
 test.describe('用户资料页 (Profile)', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockProfileUi(page)
+  })
 
   test('应正常加载用户资料页', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
@@ -73,21 +155,103 @@ test.describe('用户资料页 (Profile)', () => {
     page.on('request', (request) => {
       const url = request.url()
       if (url.includes('/api/')) {
-        const apiPath = new URL(url).pathname.replace(/^\/api/, '')
-        calledApis.push(apiPath)
+        calledApis.push(new URL(url).pathname.replace(/^\/api/, ''))
       }
     })
 
     await injectLoginStateWithoutNavigation(page)
+    await page.goto(`/#/u/${TEST_USER_ID}`)
+    await waitForPageReady(page)
+    await expect(page.locator('.user-name-row div').first()).toHaveText('TestUser')
+
+    expect(calledApis).toContain('/Contents/GetProfile')
+    expect(calledApis).toContain('/Users/GetUser')
+  })
+
+  test('登录门控后登录成功应自动重试资料读取', async ({ page }) => {
+    let getProfileCalls = 0
+    await page.route('**/api/Contents/GetProfile', async (route) => {
+      getProfileCalls++
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          getProfileCalls === 1
+            ? { Status: 403, Message: 'Login.Required', Data: null }
+            : { Status: 200, Message: '', Data: { Experiments: {} } },
+        ),
+      })
+    })
+    await page.route('**/api/Users/GetUser', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          Status: 200,
+          Message: '',
+          Data: {
+            User: {
+              ID: TEST_USER_ID,
+              Nickname: 'RetryUser',
+              Avatar: 1,
+              AvatarRegion: 0,
+              Verification: 'user',
+              Signature: '',
+              Decoration: 0,
+              Gold: 0,
+              Diamond: 0,
+              Fragment: 0,
+              Level: 0,
+              Experience: 0,
+              Prestige: 0,
+              Subscription: 0,
+              SubscriptionUntil: '',
+              IsBinded: true,
+              Regions: [],
+              Socials: {},
+            },
+            Statistic: {
+              Cover: { ID: '', Category: '', Subject: '', Image: 1 },
+              CommentCount: 0,
+              ExperimentCount: 0,
+              FollowerCount: 0,
+              FollowingCount: 0,
+            },
+          },
+        }),
+      })
+    })
+    await page.route('**/api/Users/Authenticate', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          Status: 200,
+          Message: '',
+          Token: 'mock-session-token',
+          AuthCode: 'mock-auth-code',
+          Data: {
+            User: {
+              ID: TEST_USER_ID,
+              Nickname: 'RetryUser',
+              Avatar: 1,
+              Verification: 'user',
+            },
+          },
+        }),
+      })
+    })
 
     await page.goto(`/#/u/${TEST_USER_ID}`)
     await waitForPageReady(page)
-    await page.waitForTimeout(1500)
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await dialog.locator('input[name="username"]').fill('retry@example.test')
+    await dialog.locator('input[name="password"]').fill('mock-password')
+    await dialog.getByTestId('login-submit').click()
 
-    expect(
-      calledApis.length > 0,
-      `应触发 API 调用，实际调用: ${calledApis.join(', ')}`,
-    ).toBeTruthy()
+    await expect(page.locator('.user-name-row div').first()).toHaveText('RetryUser')
+    expect(getProfileCalls).toBe(2)
   })
 })
 
@@ -110,6 +274,7 @@ test.describe('更换头像 (Change Avatar)', () => {
   }
 
   test.beforeEach(async ({ page }) => {
+    await mockProfileUi(page)
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
     await waitForPageReady(page)
@@ -143,7 +308,9 @@ test.describe('更换头像 (Change Avatar)', () => {
       mimeType: 'image/png',
       buffer: Buffer.alloc(1024 * 1024 + 1, 1),
     })
-    await expect(page.locator('.n-message').filter({ hasText: '图片大小不能超过 1MB' })).toBeVisible()
+    await expect(
+      page.locator('.n-message').filter({ hasText: '图片大小不能超过 1MB' }),
+    ).toBeVisible()
 
     expect(requestAvatarCalls).toBe(0)
   })
@@ -199,9 +366,9 @@ test.describe('更换头像 (Change Avatar)', () => {
     const fileChooser = await chooseChangeAvatar(page)
     await fileChooser.setFiles({ name: 'avatar.png', mimeType: 'image/png', buffer: TINY_PNG })
 
-    await expect(
-      page.locator('.n-message').filter({ hasText: '头像更换成功' }),
-    ).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.n-message').filter({ hasText: '头像更换成功' })).toBeVisible({
+      timeout: 15000,
+    })
 
     // Avatar refresh must bypass the five-minute user cache populated during page load
     // by passing skipUserCache.

@@ -86,67 +86,53 @@ export default defineComponent({
     }
 
     // eslint-disable-next-line complexity
-    const handleLoad = async () => {
-      if (
-        // Avoid repeating the login prompt during automatic page loads.
-        checkLogin(false) === false &&
-        props.Category === 'User'
-      ) {
-        return
-      }
-      if (loading.value || noMore.value === true) return
+    const handleLoad = async (): Promise<boolean> => {
+      if (props.Category === 'User' && checkLogin(false) === false) return false
+      if (loading.value || noMore.value) return false
       loading.value = true
-      const getMessagesResponse = await fetchComments({
-        from,
-        skip: skip.value || 0,
-      })
-
-      if (isLoginRequired(getMessagesResponse)) {
-        // getData already cleared the rejected session; background loads stay quiet.
-        loading.value = false
-        return
-      }
-
-      if (getMessagesResponse.Status !== 200 || !getMessagesResponse.Data) {
-        showApiError(getMessagesResponse, async () => {
-          return fetchComments({
-            from,
-            skip: skip.value || 0,
+      try {
+        const response = await fetchComments({ from, skip: skip.value })
+        // Background loads stay quiet when getData clears a rejected session.
+        if (isLoginRequired(response)) return false
+        if (response.Status !== 200 || !response.Data) {
+          const errorResponse =
+            response.Status === 200 ? { Status: 500, Message: 'Server.Exception' } : response
+          showApiError(errorResponse, async () => ({
+            Status: (await handleLoad()) ? 200 : 500,
+          }))
+          const request = removeToken({
+            TargetID: props.ID,
+            TargetType: props.Category,
+            CommentID: from || '',
+            Take: 20,
+            Skip: skip.value,
           })
-        })
-        const _req = removeToken({
-          TargetID: props.ID,
-          TargetType: props.Category,
-          CommentID: from || '',
-          Take: 20,
-          Skip: skip.value || 0,
-        })
-        const _res = removeToken(getMessagesResponse)
-        window.$ErrorLogger.captureApiError(
-          'POST',
-          '/Messages/GetComments',
-          getMessagesResponse.Status,
-          _res,
-          _req,
-        )
-        console.error(`/Messages/GetComments returned ${getMessagesResponse.Status}`, _res)
+          const result = removeToken(response)
+          window.$ErrorLogger.captureApiError(
+            'POST',
+            '/Messages/GetComments',
+            response.Status,
+            result,
+            request,
+          )
+          console.error(`/Messages/GetComments returned ${response.Status}`, result)
+          return false
+        }
+        const messages = [...response.Data.Comments]
+        const length = messages.length
+        if (from && messages[0]?.ID === from) messages.shift()
+        from = messages[messages.length - 1]?.ID ?? from
+        items.value = [...items.value, ...messages]
+        skip.value += 20
+        if (length < 20) {
+          noMore.value = true
+          showMessage('warning', t('ui.messages.noMore'), { duration: 1000 })
+        }
+        await nextTick()
+        return true
+      } finally {
         loading.value = false
-        return
       }
-
-      const messages = getMessagesResponse.Data.Comments
-      const _length = messages.length
-      if (from) messages.shift()
-      from = messages[messages.length - 1]?.ID ?? null
-
-      items.value = [...items.value, ...messages]
-      loading.value = false
-      skip.value += 20
-      if (_length < 20) {
-        noMore.value = true
-        showMessage('warning', t('ui.messages.noMore'), { duration: 1000 })
-      }
-      await nextTick()
     }
 
     // Prompt once for user comments; automatic page loads check silently.

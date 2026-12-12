@@ -1,4 +1,4 @@
-import { defineComponent, onActivated, onMounted, ref } from 'vue'
+import { defineComponent, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NGi, NGrid } from 'naive-ui'
 import Header from '../components/utils/Header.tsx'
@@ -8,7 +8,8 @@ import Footer from '../components/utils/Footer'
 import { useResponsive } from '../layout/useResponsive'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
-import { isLoginRequired } from '@services/session.ts'
+import { isLoggedIn, isLoginRequired } from '@services/session.ts'
+import Emitter from '@services/eventEmitter.ts'
 import { getPath, removeToken } from '@services/utils.ts'
 import type {
   ListBlock,
@@ -69,42 +70,74 @@ export default defineComponent({
     const blocks = ref<Array<ListBlock | TopicBlockType>>([])
     const { blockItemsPerRow, maxProjectsPerBlock } = useResponsive()
     const { t } = useI18n()
+    const isActive = ref(true)
+    let awaitingLogin = false
 
     async function fetchLibrary() {
-      const getLibraryResponse = await getData('/Contents/GetLibrary', {
-        Identifier: 'Discussions',
-        Language: 'Chinese',
-      })
-
-      if (getLibraryResponse.Status !== 200 || !getLibraryResponse.Data) {
-        showApiError(getLibraryResponse, fetchLibrary)
-        // A login-required result is an expected gate (this region needs an account for the
-        // library), handled by the login prompt; it is not an API failure to log.
-        if (isLoginRequired(getLibraryResponse)) return
-        const _req = removeToken({
+      if (!isActive.value) return
+      loading.value = true
+      try {
+        const getLibraryResponse = await getData('/Contents/GetLibrary', {
           Identifier: 'Discussions',
           Language: 'Chinese',
         })
-        const _res = removeToken(getLibraryResponse)
-        window.$ErrorLogger.captureApiError(
-          'POST',
-          '/Contents/GetLibrary',
-          getLibraryResponse.Status,
-          _res,
-          _req,
-        )
-        console.error(`/Contents/GetLibrary returned ${getLibraryResponse.Status}`, _res)
-        return
+        if (!isActive.value) {
+          awaitingLogin = true
+          return
+        }
+
+        if (getLibraryResponse.Status !== 200 || !getLibraryResponse.Data) {
+          const errorResponse =
+            getLibraryResponse.Status === 200
+              ? { Status: 500, Message: 'Server.Exception' }
+              : getLibraryResponse
+          showApiError(errorResponse, fetchLibrary)
+          // A login-required result is an expected gate handled by the login prompt.
+          if (isLoginRequired(getLibraryResponse)) {
+            awaitingLogin = true
+            return
+          }
+          const _req = removeToken({
+            Identifier: 'Discussions',
+            Language: 'Chinese',
+          })
+          const _res = removeToken(getLibraryResponse)
+          window.$ErrorLogger.captureApiError(
+            'POST',
+            '/Contents/GetLibrary',
+            getLibraryResponse.Status,
+            _res,
+            _req,
+          )
+          console.error(`/Contents/GetLibrary returned ${getLibraryResponse.Status}`, _res)
+          return
+        }
+        awaitingLogin = false
+        blocks.value = getLibraryResponse.Data.Blocks
+      } finally {
+        loading.value = false
       }
-      loading.value = false
-      blocks.value = getLibraryResponse.Data.Blocks
     }
 
+    function handleUserLogin() {
+      if (!awaitingLogin || !isActive.value || !isLoggedIn()) return
+      void fetchLibrary()
+    }
+
+    Emitter.on('userLogin', handleUserLogin)
+    onUnmounted(() => Emitter.off('userLogin', handleUserLogin))
+
+    onDeactivated(() => {
+      isActive.value = false
+    })
+
     onMounted(() => {
-      fetchLibrary()
+      void fetchLibrary()
     })
 
     onActivated(() => {
+      isActive.value = true
+      if (awaitingLogin) handleUserLogin()
       window.$Logger.logPageView({
         pageLink: '/Discussions/',
         timeStamp: Date.now(),

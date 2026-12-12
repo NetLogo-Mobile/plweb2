@@ -2,7 +2,9 @@ import {
   computed,
   defineComponent,
   onActivated,
+  onDeactivated,
   onMounted,
+  onUnmounted,
   ref,
   resolveDirective,
   withDirectives,
@@ -29,7 +31,7 @@ import showActionSheet from '@popup/actionSheet.ts'
 import { showMessage } from '@popup/naiveui'
 import storageManager from '@storage/index.ts'
 import Emitter from '@services/eventEmitter.ts'
-import { isLoginRequired } from '@services/session.ts'
+import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import type { Category, CommentResult, Summary } from '@services/../pl-serve-type-main/type/main'
 import styles from './ExperimentSummary.module.css'
 
@@ -46,9 +48,20 @@ export default defineComponent({
     const nickname = ref<HTMLElement | null>(null)
     const route = useRoute()
     const router = useRouter()
+    const initialRoutePath = route.fullPath
+    const routeId = route.params.id
+    const summaryId = Array.isArray(routeId) ? routeId[0] || '' : routeId || ''
+    const summaryCategory = getRouteCategory(route, 'Experiment')
+    const isActive = ref(true)
     const { t } = useI18n()
     const returnImagePath = ref(getPath('/@base/assets/library/Navigation-Return.png'))
-    const routeCategory = computed(() => getRouteCategory(route, 'Experiment'))
+    const routeCategory = computed(() => summaryCategory)
+
+    function isCurrentSummary() {
+      return isActive.value && route.fullPath === initialRoutePath
+    }
+    let awaitingLogin = false
+    let fetchingSummary = false
 
     const data = ref<Summary>({
       $type: 'Quantum.Models.Contents.Summary, Quantum Models',
@@ -119,40 +132,87 @@ export default defineComponent({
     }
 
     function goToEditor() {
-      router.push(`/e/${routeCategory.value}/${route.params.id}?sidebar=0`)
+      router.push(`/e/${routeCategory.value}/${summaryId}?sidebar=0`)
     }
 
     async function fetchSummary() {
-      const res = await getData('/Contents/GetSummary', {
-        ContentID: route.params.id as string,
-        Category: routeCategory.value,
-      })
-      if (res.Status !== 200) {
-        showApiError(res, fetchSummary)
-        // Login-required is a handled gate (this region needs an account), not an API error.
-        if (isLoginRequired(res)) return
-        const _req = removeToken({
-          ContentID: route.params.id as string,
-          Category: routeCategory.value,
+      if (fetchingSummary || !summaryId || !isCurrentSummary()) return
+      fetchingSummary = true
+      try {
+        const res = await getData('/Contents/GetSummary', {
+          ContentID: summaryId,
+          Category: summaryCategory,
         })
-        const _res = removeToken(res)
-        window.$ErrorLogger.captureApiError('POST', '/Contents/GetSummary', res.Status, _res, _req)
-        console.error(`/Contents/GetSummary returned ${res.Status}`, _res)
-        return
+        if (!isCurrentSummary()) {
+          awaitingLogin = true
+          return
+        }
+        if (res.Status !== 200) {
+          showApiError(res, fetchSummary)
+          // Login-required is a handled gate, not an API error.
+          if (isLoginRequired(res)) {
+            awaitingLogin = true
+            data.value = {
+              ...data.value,
+              Subject: '',
+              Description: [],
+              Tags: [],
+              User: { ...data.value.User, Nickname: '', Signature: '' },
+            }
+            return
+          }
+          const _req = removeToken({
+            ContentID: summaryId,
+            Category: summaryCategory,
+          })
+          const _res = removeToken(res)
+          window.$ErrorLogger.captureApiError(
+            'POST',
+            '/Contents/GetSummary',
+            res.Status,
+            _res,
+            _req,
+          )
+          console.error(`/Contents/GetSummary returned ${res.Status}`, _res)
+          return
+        }
+        if (!res.Data) return
+        awaitingLogin = false
+        data.value = res.Data
+        avatarUrl.value = getUserUrl(data.value.User)
+        avatarLoaded.value = false
+        await fetch(getCoverUrl(res.Data), {
+          referrerPolicy: 'no-referrer',
+          mode: 'no-cors',
+        })
+        if (!isCurrentSummary()) {
+          awaitingLogin = true
+          return
+        }
+        coverUrl.value = getCoverUrl(res.Data)
+      } finally {
+        fetchingSummary = false
       }
-      if (!res.Data) return
-      data.value = res.Data
-      avatarUrl.value = getUserUrl(data.value.User)
-      avatarLoaded.value = false
-      await fetch(getCoverUrl(res.Data), {
-        referrerPolicy: 'no-referrer',
-        mode: 'no-cors',
-      })
-      coverUrl.value = getCoverUrl(res.Data)
     }
 
+    function handleUserLogin() {
+      if (!awaitingLogin || !isCurrentSummary() || !isLoggedIn()) return
+      void fetchSummary()
+    }
+
+    Emitter.on('userLogin', handleUserLogin)
+    onUnmounted(() => Emitter.off('userLogin', handleUserLogin))
+
+    onDeactivated(() => {
+      isActive.value = false
+    })
+    onActivated(() => {
+      isActive.value = true
+      if (awaitingLogin) handleUserLogin()
+    })
+
     onMounted(() => {
-      fetchSummary()
+      void fetchSummary()
     })
 
     function handleMsgClick(item: CommentResult) {
@@ -165,7 +225,7 @@ export default defineComponent({
         comment,
         isLoading,
         routeCategory.value as Category,
-        route.params.id as string,
+        summaryId,
         replyID,
         upDate,
       )
@@ -178,7 +238,7 @@ export default defineComponent({
     function goToExperiment() {
       const category = routeCategory.value.toLowerCase()
       const contentType = category === 'experiment' ? 'experiment' : 'discussion'
-      const target = `physics://chinese/${contentType}/${route.params.id as string}`
+      const target = `physics://chinese/${contentType}/${summaryId}`
       window.location.href = target
     }
 
@@ -198,19 +258,19 @@ export default defineComponent({
         const file = target?.files?.[0]
         if (!file) return
         const summaryRes = await getData('/Contents/GetSummary', {
-          ContentID: route.params.id as string,
+          ContentID: summaryId,
           Category: routeCategory.value,
         })
         if (summaryRes.Status !== 200) {
           showApiError(summaryRes, async () => {
             return getData('/Contents/GetSummary', {
-              ContentID: route.params.id as string,
+              ContentID: summaryId,
               Category: routeCategory.value,
             })
           })
           if (isLoginRequired(summaryRes)) return
           const _req = removeToken({
-            ContentID: route.params.id,
+            ContentID: summaryId,
             Category: routeCategory.value,
           })
           const _res = removeToken(summaryRes)
@@ -229,7 +289,7 @@ export default defineComponent({
         const imageIndex = (summary.Image || 0) + 1
         const confirmRes = await getData('/Contents/ConfirmExperiment', {
           Category: routeCategory.value,
-          SummaryID: route.params.id as string,
+          SummaryID: summaryId,
           Image: imageIndex,
           Extension: '.png',
         })
@@ -241,14 +301,14 @@ export default defineComponent({
           showApiError(confirmRes, async () => {
             return getData('/Contents/ConfirmExperiment', {
               Category: routeCategory.value,
-              SummaryID: route.params.id as string,
+              SummaryID: summaryId,
               Image: imageIndex,
               Extension: '.png',
             })
           })
           const _req = removeToken({
             Category: routeCategory.value,
-            SummaryID: route.params.id,
+            SummaryID: summaryId,
             Image: imageIndex,
             Extension: '.png',
           })
@@ -313,7 +373,7 @@ export default defineComponent({
           })
           const confirmRes2 = await getData('/Contents/ConfirmExperiment', {
             Category: routeCategory.value,
-            SummaryID: route.params.id as string,
+            SummaryID: summaryId,
             Image: imageIndex,
             Extension: '.png',
           })
@@ -325,14 +385,14 @@ export default defineComponent({
             showApiError(confirmRes2, async () => {
               return getData('/Contents/ConfirmExperiment', {
                 Category: routeCategory.value,
-                SummaryID: route.params.id as string,
+                SummaryID: summaryId,
                 Image: imageIndex,
                 Extension: '.png',
               })
             })
             const _req = removeToken({
               Category: routeCategory.value,
-              SummaryID: route.params.id,
+              SummaryID: summaryId,
               Image: imageIndex,
               Extension: '.png',
             })
@@ -358,19 +418,19 @@ export default defineComponent({
         })
         setTimeout(async () => {
           const refreshed = await getData('/Contents/GetSummary', {
-            ContentID: route.params.id as string,
+            ContentID: summaryId,
             Category: routeCategory.value,
           })
           if (refreshed.Status !== 200) {
             showApiError(refreshed, async () => {
               return getData('/Contents/GetSummary', {
-                ContentID: route.params.id as string,
+                ContentID: summaryId,
                 Category: routeCategory.value,
               })
             })
             if (isLoginRequired(refreshed)) return
             const _req = removeToken({
-              ContentID: route.params.id,
+              ContentID: summaryId,
               Category: routeCategory.value,
             })
             const _res = removeToken(refreshed)
@@ -425,7 +485,7 @@ export default defineComponent({
           void copy(data.value.ID)
         } else if (action === t('expeSummary.copyInternalLink')) {
           void copy(
-            `<${routeCategory.value.toLowerCase()}=${route.params.id}>${data.value.Subject}</${routeCategory.value.toLowerCase()}>`,
+            `<${routeCategory.value.toLowerCase()}=${summaryId}>${data.value.Subject}</${routeCategory.value.toLowerCase()}>`,
           )
         } else if (action === t('expeSummary.copyExternalLink')) {
           void copy(`<external=${window.location.href}>${data.value.Subject}[web]</external>`)
@@ -439,7 +499,7 @@ export default defineComponent({
 
     onActivated(() => {
       window.$Logger.logPageView({
-        pageLink: `/${routeCategory.value}/${route.params.id}/`,
+        pageLink: `/${routeCategory.value}/${summaryId}/`,
         timeStamp: Date.now(),
       })
     })
@@ -597,9 +657,9 @@ export default defineComponent({
             <NTabPane name="Comment" tab={`${t('expeSummary.comments')}(${data.value.Comments})`}>
               <div class="right-bottom-container">
                 <div class="message-wrapper">
-                  {route.params.id && (
+                  {summaryId && (
                     <MessageList
-                      ID={route.params.id as string}
+                      ID={summaryId}
                       Category={routeCategory.value}
                       upDate={upDate.value}
                       onMsgClick={handleMsgClick}

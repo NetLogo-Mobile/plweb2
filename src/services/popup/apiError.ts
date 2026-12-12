@@ -19,6 +19,8 @@ let current: {
   close: () => void
   title: Ref<string>
   message: Ref<string>
+  confirmLabel: Ref<string>
+  singleAction: Ref<boolean>
   retry?: () => Promise<unknown> | void
   revision: number
 } | null = null
@@ -46,12 +48,16 @@ export function showAPiError(
     current.title.value = title
     current.message.value = message
     current.retry = retry
+    current.confirmLabel.value = options.confirmLabel || (i18n.global.t('ui.ok') as string) || 'OK'
+    current.singleAction.value = Boolean(options.singleAction)
     current.revision += 1
     return
   }
 
   const titleRef = ref(title)
   const messageRef = ref(message)
+  const confirmLabelRef = ref(options.confirmLabel || (i18n.global.t('ui.ok') as string) || 'OK')
+  const singleActionRef = ref(Boolean(options.singleAction))
 
   const div = document.createElement('div')
   document.body.appendChild(div)
@@ -60,10 +66,10 @@ export function showAPiError(
     // Pass refs so the dialog reflects content updates while it remains mounted.
     titleRef,
     messageRef,
-    confirmLabel: options.confirmLabel || (i18n.global.t('ui.ok') as string) || 'OK',
+    confirmLabelRef,
     cancelLabel: (i18n.global.t('ui.cancel') as string) || 'Cancel',
     confirmingLabel: (i18n.global.t('ui.retrying') as string) || 'Retrying...',
-    singleAction: Boolean(options.singleAction),
+    singleActionRef,
     onConfirm: async () => {
       if (!current?.retry) {
         close()
@@ -105,7 +111,15 @@ export function showAPiError(
     if (current && current.close === close) current = null
   }
 
-  current = { close, title: titleRef, message: messageRef, retry, revision: 0 }
+  current = {
+    close,
+    title: titleRef,
+    message: messageRef,
+    confirmLabel: confirmLabelRef,
+    singleAction: singleActionRef,
+    retry,
+    revision: 0,
+  }
 }
 
 /**

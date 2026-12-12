@@ -49,6 +49,8 @@ const KNOWN: Record<string, Partial<ApiErrorInfo>> = {
   'Login.Not.Bound': { strategy: 'prompt', retryable: false },
   'Register.Failed': { strategy: 'manual', retryable: true },
   'Social.Verification.Failed': { strategy: 'manual', retryable: true },
+  'Social.Validation.Failed': { strategy: 'manual', retryable: true },
+  'Social.Blocked': { strategy: 'prompt', retryable: false },
   'Social.Already.Binded': { strategy: 'prompt', retryable: false },
   'Social.Email.Banned': { strategy: 'prompt', retryable: false },
   'Nickname.Duplicated': { strategy: 'prompt', retryable: false },
@@ -162,7 +164,7 @@ const KNOWN: Record<string, Partial<ApiErrorInfo>> = {
 const DEFAULT_STRATEGY: Record<number, ErrorStrategy> = {
   200: 'inform',
   400: 'prompt',
-  401: 'auth',
+  401: 'prompt',
   403: 'prompt',
   404: 'prompt',
   409: 'manual',
@@ -187,6 +189,7 @@ export function codeDetail(message: string): string | null {
 }
 
 function inferStatusStrategy(status: number): ErrorStrategy {
+  if (status === 0) return 'manual'
   return DEFAULT_STRATEGY[status] ?? (status >= 500 ? 'manual' : 'prompt')
 }
 
@@ -197,7 +200,8 @@ function inferStatusStrategy(status: number): ErrorStrategy {
 export function classifyApiError(result: ApiErrorLike | null | undefined): ApiErrorInfo {
   const status = typeof result?.Status === 'number' ? result.Status : 0
   const rawMessage = typeof result?.Message === 'string' ? result.Message : ''
-  const code = baseCode(rawMessage || `Standard.${status}`)
+  const networkFailure = status === 0 && (!rawMessage || rawMessage === 'Network Error')
+  const code = baseCode(networkFailure ? 'Network.Offline' : rawMessage || `Standard.${status}`)
   const base = inferStatusStrategy(status)
   const known = KNOWN[code] ?? {}
   // `Input.<Type>.Outof.Bound` shares one behavior across field/text variants.

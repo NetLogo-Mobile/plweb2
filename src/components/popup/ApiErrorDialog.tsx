@@ -8,9 +8,11 @@ interface Props {
   titleRef?: Ref<string>
   messageRef?: Ref<string>
   confirmLabel?: string
+  confirmLabelRef?: Ref<string>
+  singleAction?: boolean
+  singleActionRef?: Ref<boolean>
   cancelLabel?: string
   confirmingLabel?: string
-  singleAction?: boolean
   onConfirm?: () => Promise<unknown> | void
   close?: () => void
 }
@@ -23,9 +25,11 @@ export default defineComponent({
     titleRef: Object as PropType<Props['titleRef']>,
     messageRef: Object as PropType<Props['messageRef']>,
     confirmLabel: String,
+    confirmLabelRef: Object as PropType<Props['confirmLabelRef']>,
+    singleAction: Boolean,
+    singleActionRef: Object as PropType<Props['singleActionRef']>,
     cancelLabel: String,
     confirmingLabel: String,
-    singleAction: Boolean,
     onConfirm: Function as PropType<Props['onConfirm']>,
     close: Function as PropType<Props['close']>,
   },
@@ -35,6 +39,9 @@ export default defineComponent({
 
     const displayTitle = computed(() => props.titleRef?.value ?? props.title ?? '')
     const displayMessage = computed(() => props.messageRef?.value ?? props.message ?? '')
+    const displayConfirmLabel = computed(
+      () => props.confirmLabelRef?.value ?? props.confirmLabel ?? t('ui.ok'),
+    )
 
     async function onConfirmClick() {
       if (!props.onConfirm) {
@@ -70,7 +77,7 @@ export default defineComponent({
           </h3>
           <p class={styles.message}>{displayMessage.value}</p>
           <div class={styles.buttons}>
-            {props.singleAction ? null : (
+            {(props.singleActionRef?.value ?? props.singleAction) ? null : (
               <button class={[styles.btn, styles.cancel]} onClick={onCancel}>
                 {props.cancelLabel || t('ui.cancel')}
               </button>
@@ -82,7 +89,7 @@ export default defineComponent({
             >
               {loading.value
                 ? props.confirmingLabel || t('ui.retrying')
-                : props.confirmLabel || t('ui.ok')}
+                : displayConfirmLabel.value}
             </button>
           </div>
         </div>

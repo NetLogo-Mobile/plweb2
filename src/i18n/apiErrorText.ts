@@ -53,18 +53,27 @@ function paramsFor(
   }
 }
 
-/** Maps the backend's `Input.<Field|Text>.Outof.Bound` variants to one catalog key. */
-function catalogKey(info: ApiErrorInfo): string {
-  return /^Input\.[A-Za-z]+\.Outof\.Bound$/.test(info.code) ? 'Input.Outof.Bound' : info.code
+const CATALOG_ALIASES: Record<string, string> = {
+  'Social.Validation.Failed': 'Social.Verification.Failed',
+  'Social.Blocked': 'User.Not.Allowed',
+  'Message.Send.Failed': 'Server.Exception',
 }
 
-function lookup(code: string): { title: string; message: string } | null {
-  const key = `errors.api.${code}`
-  if (!i18n.global.te(key)) return null
-  return {
-    title: i18n.global.t(`${key}.title`) as string,
-    message: i18n.global.t(`${key}.message`) as string,
-  }
+/** Maps backend variants and legacy codes to the shared catalog entries. */
+function catalogKey(info: ApiErrorInfo): string {
+  if (/^Input\.[A-Za-z]+\.Outof\.Bound$/.test(info.code)) return 'Input.Outof.Bound'
+  return CATALOG_ALIASES[info.code] ?? info.code
+}
+
+// Backend codes contain literal dots, so use a quoted path segment rather than
+// letting vue-i18n split a code into nested object keys.
+function catalogPath(code: string): string {
+  return `errors.api[${JSON.stringify(code)}]`
+}
+
+function hasCatalogEntry(code: string): boolean {
+  const key = catalogPath(code)
+  return i18n.global.te(`${key}.title`) && i18n.global.te(`${key}.message`)
 }
 
 /**
@@ -79,16 +88,15 @@ export function describeApiError(
   const info = classifyApiError(result)
   const rawMessage = typeof result?.Message === 'string' ? result.Message : ''
   const params = paramsFor(info, rawMessage, sourceText)
-  const code = lookup(catalogKey(info)) ? catalogKey(info) : 'fallback'
-  const title = i18n.global.t(`errors.api.${code}.title`, params) as string
-  const message = i18n.global.t(`errors.api.${code}.message`, params) as string
+  const candidate = catalogKey(info)
+  const key = catalogPath(hasCatalogEntry(candidate) ? candidate : 'fallback')
+  const title = i18n.global.t(`${key}.title`, params) as string
+  const message = i18n.global.t(`${key}.message`, params) as string
   const action =
     info.strategy === 'auth'
       ? (i18n.global.t('errors.goLogin') as string)
       : info.retryable
         ? (i18n.global.t('errors.retry') as string)
-        : info.informational
-          ? (i18n.global.t('errors.dismiss') as string)
-          : (i18n.global.t('errors.dismiss') as string)
+        : (i18n.global.t('errors.dismiss') as string)
   return { info, title, message, action, strategy: info.strategy }
 }

@@ -40,6 +40,14 @@ test.describe('API 错误呈现 (API error presentation)', () => {
   // All requests here are mocked, so skip outbound pacing (it only guards the live API).
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
+      localStorage.setItem(
+        'userConfig',
+        JSON.stringify({
+          value: { language: 'zh', languageManuallySelected: true },
+          time: Date.now(),
+          maxAgeMs: 30 * 24 * 60 * 60 * 1000,
+        }),
+      )
       ;(
         window as unknown as { __DISABLE_REQUEST_THROTTLE__: boolean }
       ).__DISABLE_REQUEST_THROTTLE__ = true
@@ -56,8 +64,13 @@ test.describe('API 错误呈现 (API error presentation)', () => {
 
     const title = page.locator(dialogTitle)
     await expect(title).toBeVisible({ timeout: 10000 })
-    // The raw backend key must not be shown to the user.
-    await expect(title).not.toHaveText('Server.Exception')
+    // Assert the curated catalog copy, not merely that the raw backend key is absent.
+    await expect(title).toHaveText('服务器开小差了')
+    await expect(
+      page.getByText('服务器处理这次请求时出了点问题。稍等片刻再试一次，通常就能恢复。', {
+        exact: true,
+      }),
+    ).toBeVisible()
     await expect(page.getByText('Server.Exception', { exact: true })).toHaveCount(0)
     // A retryable failure offers a retry action.
     await expect(page.getByRole('button', { name: '重试' })).toBeVisible()
@@ -76,6 +89,86 @@ test.describe('API 错误呈现 (API error presentation)', () => {
     await expect(title).not.toHaveText('Content.Not.Found')
     // No retry action for a permanent failure; only a dismiss-style confirm button remains.
     await expect(page.getByRole('button', { name: '重试' })).toHaveCount(0)
+  })
+
+  test('复用错误弹窗时应同步更新按钮标签和单按钮布局', async ({ page }) => {
+    await page.goto('/')
+    await page.evaluate(async () => {
+      const servicePath = '/src/services/popup/apiError.ts'
+      const { showAPiError } = await import(/* @vite-ignore */ servicePath)
+      showAPiError('First error', 'First message', async () => undefined, {
+        confirmLabel: 'Retry now',
+      })
+      showAPiError('Second error', 'Second message', undefined, {
+        confirmLabel: 'Got it',
+        singleAction: true,
+      })
+    })
+
+    await expect(page.locator(dialogTitle)).toHaveText('Second error')
+    await expect(page.getByText('Second message', { exact: true })).toBeVisible()
+    const dialog = page.getByRole('dialog', { name: 'Second error' })
+    await expect(dialog.getByRole('button', { name: 'Got it' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Retry now' })).toHaveCount(0)
+    await expect(dialog.getByRole('button', { name: '取消' })).toHaveCount(0)
+  })
+
+  test('没有 HTTP 状态的网络失败应显示可重试的断网文案', async ({ page }) => {
+    await page.goto('/')
+    const errors = await page.evaluate(async () => {
+      const i18nPath = '/src/i18n/index.ts'
+      const { default: i18n } = await import(/* @vite-ignore */ i18nPath)
+      i18n.global.locale.value = 'Chinese'
+      const textModulePath = '/src/i18n/apiErrorText.ts'
+      const { describeApiError } = await import(/* @vite-ignore */ textModulePath)
+      return [
+        describeApiError({ Status: 0 }),
+        describeApiError({ Status: 0, Message: 'Network Error' }),
+      ].map((result) => ({
+        code: result.info.code,
+        retryable: result.info.retryable,
+        title: result.title,
+        message: result.message,
+      }))
+    })
+
+    for (const error of errors) {
+      expect(error.code).toBe('Network.Offline')
+      expect(error.retryable).toBe(true)
+      expect(error.title).toBe('网络似乎断开了')
+      expect(error.message).toContain('检查 Wi-Fi 或移动数据')
+      expect(error.message).not.toContain('(0)')
+    }
+  })
+
+  test('未知 401 错误不应被误当作登录失效', async ({ page }) => {
+    await page.goto('/')
+    const error = await page.evaluate(async () => {
+      const textModulePath = '/src/i18n/apiErrorText.ts'
+      const { describeApiError } = await import(/* @vite-ignore */ textModulePath)
+      const result = describeApiError({ Status: 401, Message: 'Gateway.Unauthorized' })
+      return { strategy: result.strategy, code: result.info.code }
+    })
+
+    expect(error).toEqual({ strategy: 'prompt', code: 'Gateway.Unauthorized' })
+  })
+
+  test('后端旧错误码与消息发送错误应命中可读文案', async ({ page }) => {
+    await page.goto('/')
+    const descriptions = await page.evaluate(async () => {
+      const i18nPath = '/src/i18n/index.ts'
+      const { default: i18n } = await import(/* @vite-ignore */ i18nPath)
+      i18n.global.locale.value = 'Chinese'
+      const textModulePath = '/src/i18n/apiErrorText.ts'
+      const { describeApiError } = await import(/* @vite-ignore */ textModulePath)
+      return [
+        describeApiError({ Status: 403, Message: 'Social.Validation.Failed' }).title,
+        describeApiError({ Status: 403, Message: 'Social.Blocked' }).title,
+        describeApiError({ Status: 500, Message: 'Message.Send.Failed' }).title,
+      ]
+    })
+
+    expect(descriptions).toEqual(['社交账号验证失败', '没有操作权限', '服务器开小差了'])
   })
 
   test('未知错误键也应显示可读的兜底文案', async ({ page }) => {

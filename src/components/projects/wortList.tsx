@@ -1,14 +1,15 @@
-import { defineComponent, ref, type PropType } from 'vue'
+import { defineComponent, onActivated, onDeactivated, onUnmounted, ref, type PropType } from 'vue'
 import { NGrid, NGi } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import type { ExperimentQuery, Summary } from '@services/../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
-import { isLoginRequired } from '@services/session.ts'
+import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
 import Works from './item'
 import InfiniteScroll from '../utils/infiniteScroll'
+import Emitter from '@services/eventEmitter.ts'
 
 export default defineComponent({
   name: 'WorksList',
@@ -24,8 +25,11 @@ export default defineComponent({
     const skip = ref(0)
     const noMore = ref(false)
     const hasInformed = ref(false)
+    const isActive = ref(true)
+    let awaitingLogin = false
 
     async function handleLoad() {
+      if (!isActive.value) return
       if (noMore.value) {
         hasInformed.value = true
         return
@@ -57,9 +61,16 @@ export default defineComponent({
           } as ExperimentQuery,
         }
         const getProjectsRes = await getData('/Contents/QueryExperiments', request)
+        if (!isActive.value) {
+          awaitingLogin = true
+          return
+        }
         if (getProjectsRes.Status !== 200) {
           showApiError(getProjectsRes, handleLoad)
-          if (isLoginRequired(getProjectsRes)) return
+          if (isLoginRequired(getProjectsRes)) {
+            awaitingLogin = true
+            return
+          }
           const _req = removeToken(request)
           const _res = removeToken(getProjectsRes)
           window.$ErrorLogger.captureApiError(
@@ -72,8 +83,9 @@ export default defineComponent({
           console.error(`/Contents/QueryExperiments returned ${getProjectsRes.Status}`, _res)
           return
         }
+        awaitingLogin = false
         if (!getProjectsRes.Data) {
-          showApiError(undefined, handleLoad)
+          showApiError({ Status: 500, Message: 'Server.Exception' }, handleLoad)
           return
         }
         if (getProjectsRes.Data.$values.length < 24) {
@@ -88,6 +100,21 @@ export default defineComponent({
         isGettingData.value = false
       }
     }
+
+    function handleUserLogin() {
+      if (!awaitingLogin || !isActive.value || !isLoggedIn()) return
+      void handleLoad()
+    }
+
+    Emitter.on('userLogin', handleUserLogin)
+    onUnmounted(() => Emitter.off('userLogin', handleUserLogin))
+    onDeactivated(() => {
+      isActive.value = false
+    })
+    onActivated(() => {
+      isActive.value = true
+      if (awaitingLogin) handleUserLogin()
+    })
 
     void handleLoad()
 
