@@ -205,7 +205,12 @@ export default defineComponent({
       user.value = mapUser(userInfo)
     }
 
+    function handleActivityReward(userInfo: UserInfo) {
+      user.value = mapUser(userInfo)
+    }
+
     Emitter.on('userLogin', handleUserLogin)
+    Emitter.on('activityRewardReceived', handleActivityReward)
 
     // A session the server rejects is cleared while the page is open.
     function handleUserLogout() {
@@ -215,6 +220,7 @@ export default defineComponent({
 
     onUnmounted(() => {
       Emitter.off('userLogin', handleUserLogin)
+      Emitter.off('activityRewardReceived', handleActivityReward)
       Emitter.off('userLogout', handleUserLogout)
     })
 
