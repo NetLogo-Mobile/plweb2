@@ -5,6 +5,8 @@
   padding: 10px 20px 0px 10px;
   overflow-y: scroll;
   box-sizing: border-box;
+  max-inline-size: 1920px;
+  margin-inline: auto;
   scrollbar-width: none;
   margin-bottom: 50px;
 }
