@@ -169,6 +169,54 @@ test.describe('API 错误呈现 (API error presentation)', () => {
     await expect(dialog.getByRole('button')).toHaveCount(1)
   })
 
+  for (const [operation, endpoint] of [
+    ['detail', 'GetSummary'],
+    ['list', 'QueryExperiments'],
+    ['workspace', 'GetWorkspace'],
+    ['publish', 'SubmitExperiment'],
+  ] as const) {
+    test(`编辑器 ${operation} 超时应保留本地化提示`, async ({ page }) => {
+      await injectLoginStateWithoutNavigation(page)
+      await mockOtherApi(page)
+      await page.route(`**/api/Contents/${endpoint}`, async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        await route.abort('timedout').catch(() => {})
+      })
+      await page.goto('/#/about')
+      await waitForPageReady(page)
+      const message = await page.evaluate(async (operation) => {
+        const testWindow = window as Window & { __API_REQUEST_TIMEOUT_MS__?: number }
+        testWindow.__API_REQUEST_TIMEOUT_MS__ = 50
+        const cloudPath = '/src/services/editor/cloudWorks.ts'
+        const cloud = await import(/* @vite-ignore */ cloudPath)
+        const work = {
+          id: 'timeout-work',
+          contentId: 'timeout-work',
+          category: 'Discussion',
+          subject: 'Timeout work',
+          markdown: '',
+          language: 'Chinese',
+          tags: [],
+          rawSummary: { ID: 'timeout-work', User: { ID: '6666ff550b5f97d6e49d12d7' } },
+        }
+        try {
+          if (operation === 'detail') await cloud.loadWorkDetail(work)
+          else if (operation === 'list') await cloud.fetchEditableWorks([])
+          else if (operation === 'workspace') await cloud.fetchWorkspace(work)
+          else await cloud.publishEditorWork(work, 'Updated content', 'Updated title')
+          return ''
+        } catch (error) {
+          return (error as Error).message
+        }
+      }, operation)
+      expect(message).toBe(
+        operation === 'publish'
+          ? '请求超时前，服务器可能已收到这次上传。请先查看内容状态，再决定是否重试。'
+          : '网络有点慢，服务器没能及时响应。请稍后重试。',
+      )
+    })
+  }
+
   test('未知 401 错误不应被误当作登录失效', async ({ page }) => {
     await page.goto('/')
     const error = await page.evaluate(async () => {

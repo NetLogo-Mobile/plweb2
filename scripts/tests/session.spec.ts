@@ -152,7 +152,7 @@ test.describe('登录状态与会话 (Session)', () => {
     expect(await storedSession(page)).toEqual({ auth: null, user: null })
   })
 
-  test('同源子框架不应重新注入已清除的会话', async ({ page }) => {
+  test('测试登录注入器不应在同源子框架中重建已清除的会话', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await mockRemainingApi(page)
     await mockAuthenticate(page, accountSession())

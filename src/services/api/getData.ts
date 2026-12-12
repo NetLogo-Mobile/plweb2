@@ -363,7 +363,8 @@ async function getDataImpl(
  * are retried once as a guest. Cached responses and parsed HTTP-success results run
  * the after interceptor. HTTP errors return their status directly, without cache
  * fallback or the after interceptor. Fetch/JSON rejections try eligible cached
- * responses. Timeouts return Request.Timeout on a cache miss; other rejections propagate.
+ * responses. Timeouts return Request.Timeout (Request.Timeout.Uncertain for uploads)
+ * on a cache miss; other rejections propagate.
  *
  * @param options - skipUserCache bypasses the initial five-minute GetUser lookup,
  * but still permits cache writes and fallback reads after a rejection. timeoutMs overrides
@@ -423,7 +424,7 @@ export async function login(
   is_token = false,
 ): Promise<ResultOf<Users['Authenticate']>> {
   const messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
-    duration: 0,
+    duration: getApiRequestTimeoutMs('/Users/Authenticate') + 6000,
   })
   try {
     const username = is_token ? null : arg1
