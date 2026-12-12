@@ -1,4 +1,5 @@
-import { test, expect } from '@playwright/test'
+import { test, expect } from './fixtures'
+import { waitForPageReady } from './test-helpers'
 
 const views = [
   { name: '首页', path: '/', main: '#home main' },
@@ -16,14 +17,18 @@ for (const view of views) {
         route.fulfill({ json: { Status: 200, Data: { Blocks: [] } } }),
       )
       await page.goto(view.path)
+      await waitForPageReady(page)
       const main = page.locator(view.main)
       const blocks = main.locator('.block-container')
       await expect(blocks).toBeVisible()
       const bounds = await main.boundingBox()
-      const grid = await blocks.boundingBox()
-      if (!bounds || !grid) throw new Error('项目容器没有参与布局')
-      expect(grid.width).toBeCloseTo(Math.min(bounds.width, 1920), 0)
-      expect(grid.x - bounds.x).toBeCloseTo(bounds.x + bounds.width - grid.x - grid.width, 0)
+      const container = await blocks.boundingBox()
+      const grid = await blocks.locator(':scope > .n-grid').boundingBox()
+      if (!bounds || !container || !grid) throw new Error('项目网格没有参与布局')
+      expect(container.width).toBeCloseTo(Math.min(bounds.width, 1920), 0)
+      expect(container.x + container.width / 2).toBeCloseTo(bounds.x + bounds.width / 2, 0)
+      expect(grid.width).toBeCloseTo(container.width - 30, 0)
+      expect(grid.x).toBeCloseTo(container.x + 10, 0)
     })
   }
 }
