@@ -37,6 +37,15 @@ test.describe('API 错误呈现 (API error presentation)', () => {
   // These tests intentionally trigger error dialogs, which log to the console.
   test.use({ suppressErrorCollection: true })
 
+  // All requests here are mocked, so skip outbound pacing (it only guards the live API).
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      ;(
+        window as unknown as { __DISABLE_REQUEST_THROTTLE__: boolean }
+      ).__DISABLE_REQUEST_THROTTLE__ = true
+    })
+  })
+
   test('可重试的服务器错误应显示本地化说明和重试按钮，而不是原始错误键', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await mockOtherApi(page)

@@ -110,6 +110,15 @@ function storedSession(page: Page) {
 }
 
 test.describe('登录状态与会话 (Session)', () => {
+  // All requests here are mocked, so skip outbound pacing (it only guards the live API).
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      ;(
+        window as unknown as { __DISABLE_REQUEST_THROTTLE__: boolean }
+      ).__DISABLE_REQUEST_THROTTLE__ = true
+    })
+  })
+
   test('保存的会话被服务器拒绝时应回到游客状态且不弹请求错误', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await mockRemainingApi(page)

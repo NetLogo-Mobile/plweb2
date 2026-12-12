@@ -5,11 +5,11 @@ This module handles **all communication with the backend server**. Never make ra
 ## Quick Start
 
 ```ts
-import { getData } from '@api/getData';
+import { getData } from '@api/getData'
 
-const result = await getData('/Users/GetUser', { ID: '123' });
+const result = await getData('/Users/GetUser', { ID: '123' })
 if (result.Status === 200) {
-  console.log(result.Data);
+  console.log(result.Data)
 }
 ```
 
@@ -18,15 +18,17 @@ if (result.Status === 200) {
 ### `getData.ts` — The one function you'll use most
 
 **Exports:**
+
 - `getData<Path>(path, body)` — sends a typed POST request to any API endpoint
 - `login(arg1, arg2, is_token?)` — authenticates the user (password or token)
 
 **What happens when you call `getData`:**
+
 1. Endpoints that need an account return `Login.Required` without a request when no session is stored
 2. Interceptor checks rate limits (you can't spam comments too fast)
 3. For `/Users/GetUser`, tries the short-lived user cache first (unless `skipUserCache` is set)
 4. Auto-injects `x-API-Token` (only for a stored session), the `x-API-AuthCode` of that session or the guest code, and `x-API-Version`
-5. Sends POST to the server (auto-resolves `@api` → real URL)
+5. Awaits the shared outbound limiter (`requestScheduler.ts`) so the client never exceeds the backend's per-IP rate limit, then sends POST to the server (auto-resolves `@api` → real URL)
 6. On success (Status 200) writes the response to the offline/user cache
 7. If the server answers `Login.Expired` or `Login.Required` to a request that used a stored session, clears that session and retries a public request once as a guest; other 403 messages keep the session
 8. If the request fails (network error), serves from the offline cache when available; otherwise re-throws the error so callers can decide how to surface it
@@ -35,17 +37,18 @@ if (result.Status === 200) {
 **Typed paths:** Every API path has TypeScript types. Use `ApiPath` to get full parameter/result types:
 
 ```ts
-import type { ApiPath, APIParam, APIResult } from '@api/types';
+import type { ApiPath, APIParam, APIResult } from '@api/types'
 
 // TypeScript will check your parameters and return type
 const result: APIResult<'/Users/GetUser'> = await getData('/Users/GetUser', {
   ID: '123',
-});
+})
 ```
 
 ### `types.ts` — API type map
 
 **Exports:**
+
 - `PathMap` — a TypeScript interface mapping endpoint paths to their backend function types
 - `ApiPath` — all valid endpoint paths as a union type
 - `APIParam<Path>` — extracts the parameter type for a given path
@@ -63,6 +66,7 @@ The server requires a valid `x-API-AuthCode` on every request, public reads incl
 ### `Interceptor.ts` — Before & after each request
 
 **Exports:**
+
 - `beforeRequest(path)` — checks rate limits, shows a loading message
 - `afterRequest(response)` — hides the loading message
 - `isRateLimitResponse(response)` — check if a response means "too many requests"
@@ -70,6 +74,7 @@ The server requires a valid `x-API-AuthCode` on every request, public reads incl
 ### `cache.ts` — API response cache (IndexedDB)
 
 **Exports:**
+
 - `buildApiCacheKey(path, body?)` — builds a unique cache key per user + path + body
 - `readOfflineCache<T>(path, body?)` — reads a long-lived offline cache entry
 - `writeOfflineCache(path, body, value)` — writes to the long-lived offline cache
@@ -77,6 +82,7 @@ The server requires a valid `x-API-AuthCode` on every request, public reads incl
 - `writeUserCache(path, body, value)` — writes to the short-lived user cache
 
 Stored in **IndexedDB** (database `plweb-api-cache`) with two object stores:
+
 - `offlineCache` — fallback on network errors. Capped at 200 entries / 4 MB, entries expire after 15 days.
 - `userCache` — short-lived cache for `/Users/GetUser`, expires after 5 minutes.
 
@@ -85,12 +91,14 @@ The legacy `localStorage` `apiResponseCache` key is removed on startup (one-time
 ### `getDevice.ts` — Browser & device info
 
 **Exports:**
+
 - `getVisitorId()` — uses FingerprintJS to generate a stable device ID
 - `getDeviceInfo()` — returns `Device` object (platform, screen size, CPU, GPU, timezone, etc.)
 
 ### `logWriter.ts` — Telemetry logger
 
 **Exports:**
+
 - `LogSession` — type for session start log
 - `LogPage` — type for page view log
 - `LogEvent` — type for user action log
@@ -98,6 +106,7 @@ The legacy `localStorage` `apiResponseCache` key is removed on startup (one-time
 - `LogManager` — singleton Logger instance (also available as `window.$Logger`)
 
 **Usage:**
+
 ```ts
 window.$Logger.logSession({ region: 'CN', userID: '123', ... });
 window.$Logger.logPageView({ pageLink: '/home' });
@@ -113,7 +122,7 @@ window.$Logger.logEvent({ category: 'Community', action: 'Comment', label: 'expe
 
 ## Surfacing errors to the user
 
-The backend returns a message *key* (e.g. `User.Not.Allowed`, `Stopword.Blocked.Details|12`), not a
+The backend returns a message _key_ (e.g. `User.Not.Allowed`, `Stopword.Blocked.Details|12`), not a
 sentence, and the envelope `Status` is separate from the HTTP status. Never show `Message` directly.
 Two layers translate that into a human experience:
 
@@ -127,6 +136,7 @@ Two layers translate that into a human experience:
   still-actionable message.
 
 Use `showApiError(result, retry?)` from `@popup/index` to present a failure. It:
+
 - opens the login flow for `auth` errors instead of an error dialog,
 - shows a **retry** button bound to `retry` for `manual` (retryable) errors,
 - shows a single-button notice otherwise,
@@ -136,6 +146,16 @@ Each catalog code must have `title` + `message` in every locale (`errors.api.<Co
 `errors.retry` / `errors.dismiss` / `errors.goLogin` labels. When the backend adds a new error code,
 add it to `KNOWN` (if it needs a non-default strategy) and add its `errors.api.<Code>` text to all
 locales; `scripts/check-i18n.mjs` enforces key parity.
+
+## Outbound pacing (IP ban avoidance)
+
+The backend bans a source IP for a while when it sees more than ~5 requests per second, and
+every call from that IP then times out. A page can fire several requests at once on startup,
+so `requestScheduler.ts` gates every `getData`/`login` fetch through one shared sliding-window
+limiter (4 requests / ~1.1 s), queuing the excess instead of dropping it. Keep new outbound
+calls going through `getData` so they share this pacing. Network-mocked tests set
+`window.__DISABLE_REQUEST_THROTTLE__` (via `addInitScript`) to skip pacing since they never
+reach the API.
 
 ## Important Notes
 
