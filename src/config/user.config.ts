@@ -1,5 +1,6 @@
 import i18n from '@i18n/index'
 import storageManager from '../services/storage'
+import { clearSession } from '../services/session.ts'
 import { showDialog, showNotification } from '@popup/naiveui'
 
 type SupportedLocale = 'English' | 'Chinese' | 'German' | 'Japanese' | 'French'
@@ -112,8 +113,7 @@ export const settingsConfig = [
             content: i18n.global.t('login.reLoginContent'),
             positiveText: i18n.global.t('login.confirm'),
             onPositiveClick: async () => {
-              storageManager.remove('userInfo')
-              storageManager.remove('userAuthInfo')
+              clearSession()
               window.$Logger.logEvent({
                 category: 'Account',
                 action: 'Toggle-Error-Logger',

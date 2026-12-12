@@ -6,6 +6,7 @@ import Header from '../components/utils/Header.tsx'
 import Footer from '../components/utils/Footer'
 import { useResponsive } from '../layout/useResponsive'
 import storageManager from '@services/storage'
+import { isLoggedIn } from '@services/session.ts'
 import { checkLogin } from '@services/utils.ts'
 import styles from './Friends.module.css'
 
@@ -18,8 +19,7 @@ export default defineComponent({
 
     onActivated(async () => {
       await nextTick()
-      const nickname = storageManager.getObj('userInfo').value?.Nickname
-      if (nickname) return
+      if (isLoggedIn()) return
       checkLogin()
     })
 

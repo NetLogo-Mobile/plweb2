@@ -8,6 +8,7 @@ import InfiniteScroll from '../utils/infiniteScroll'
 import { NDivider } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import storageManager from '@storage/index.ts'
+import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import type { Message, MessageTemplate } from '@services/../pl-serve-type-main/type/main'
 
 type NotificationMessage = Message & {
@@ -106,7 +107,7 @@ export default defineComponent({
     }
 
     const handleLoad = async (noTemplates = true) => {
-      if (storageManager.getObj('userInfo').value?.Nickname == null) return
+      if (!isLoggedIn()) return
       if (loading.value) return // Prevent overlapping page requests.
       if (noMore.value) return
       loading.value = true
@@ -117,6 +118,8 @@ export default defineComponent({
           Skip: skip.value,
           NoTemplates: noTemplates,
         })
+
+        if (isLoginRequired(getMessagesResponse)) return
 
         if (getMessagesResponse.Status !== 200 || !getMessagesResponse?.Data) {
           showAPiError(

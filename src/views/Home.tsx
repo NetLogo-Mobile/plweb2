@@ -12,6 +12,7 @@ import Footer from '../components/utils/Footer'
 import Block from '../components/blocks/Block.tsx'
 import TopicBlock from '../components/blocks/TopicBlock.tsx'
 import { showLoginModel } from '@popup/index'
+import { getSession, isLoggedIn } from '@services/session.ts'
 import type {
   ListBlock,
   ResultOf,
@@ -65,17 +66,14 @@ async function initializeHome(
   user: Ref<HomeUser>,
   loadPageData: (response: ResultOf<Users['Authenticate']>) => void,
 ) {
-  // Refresh the cached user independently of the public home content.
+  // Validate the stored session before trusting the cached profile.
   async function processAuthInfo() {
-    const authInfo = sm.getObj('userAuthInfo')
-    if (authInfo.status === 'success' && authInfo.value?.token != null) {
-      const response = await login(authInfo.value.token, authInfo.value.authCode ?? null, true)
-      if (response.Status !== 200 || !response.Data?.User) {
-        sm.remove('userAuthInfo')
-        return
-      }
-      user.value = mapUser(response.Data.User)
-    }
+    const session = getSession()
+    if (!session) return
+    // login() keeps a valid session and drops a rejected one together with its profile.
+    await login(session.token, session.authCode, true)
+    const userInfo = sm.getObj('userInfo').value
+    if (isLoggedIn() && userInfo) user.value = mapUser(userInfo)
   }
 
   async function processHomepageProjects() {
@@ -84,6 +82,17 @@ async function initializeHome(
   }
 
   await Promise.allSettled([processAuthInfo(), processHomepageProjects()])
+}
+
+function guestUser(t: ReturnType<typeof useI18n>['t']): HomeUser {
+  return {
+    coins: 0,
+    gems: 0,
+    level: 0,
+    username: t('user.clickToLogin'),
+    avatarUrl: getPath('/@base/assets/user/default-avatar.png'),
+    ID: '',
+  }
 }
 
 function renderHome({
@@ -170,18 +179,10 @@ export default defineComponent({
     const blocks = ref<Array<ListBlock | TopicBlockType>>([])
     const { t } = useI18n()
 
+    // The cached profile is shown only while a stored session can still back it.
     const cachedUser = sm.getObj('userInfo').value
     const user = ref<HomeUser>(
-      cachedUser && cachedUser.Avatar >= 1
-        ? mapUser(cachedUser)
-        : {
-            coins: 0,
-            gems: 0,
-            level: 0,
-            username: t('user.clickToLogin'),
-            avatarUrl: getPath('/@base/assets/user/default-avatar.png'),
-            ID: '',
-          },
+      isLoggedIn() && cachedUser && cachedUser.Avatar >= 1 ? mapUser(cachedUser) : guestUser(t),
     )
 
     const { blockItemsPerRow, maxProjectsPerBlock } = useResponsive()
@@ -206,8 +207,15 @@ export default defineComponent({
 
     Emitter.on('userLogin', handleUserLogin)
 
+    // A session the server rejects is cleared while the page is open.
+    function handleUserLogout() {
+      user.value = guestUser(t)
+    }
+    Emitter.on('userLogout', handleUserLogout)
+
     onUnmounted(() => {
       Emitter.off('userLogin', handleUserLogin)
+      Emitter.off('userLogout', handleUserLogout)
     })
 
     // Anonymous authentication returns home blocks in the same response envelope as user login.
