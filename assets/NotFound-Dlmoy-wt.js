@@ -1,0 +1,1 @@
+import{P as e,u as t,vr as n,yr as r}from"./index-D2Amt1wy.js";var i=r({name:`NotFound`,setup(){let{t:r}=e();return()=>n(`div`,{style:{textAlign:`center`,marginTop:`50px`}},[n(`h1`,null,[r(`notfound.title`)]),n(`img`,{src:t(`/@base/assets/messages/Message-Default.png`)},null)])}});export{i as default};
