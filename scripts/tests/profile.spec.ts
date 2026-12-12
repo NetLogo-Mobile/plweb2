@@ -253,6 +253,75 @@ test.describe('用户资料页 (Profile)', () => {
     await expect(page.locator('.user-name-row div').first()).toHaveText('RetryUser')
     expect(getProfileCalls).toBe(2)
   })
+
+  test('KeepAlive 切换资料页后登录只重试当前路由', async ({ page }) => {
+    const secondUserId = '7777ff550b5f97d6e49d12d7'
+    const requestedProfileIds: string[] = []
+    const profileRequests = new Map<string, number>()
+    await page.route('**/api/Contents/GetProfile', async (route) => {
+      const body = (route.request().postDataJSON() || {}) as { ID?: string }
+      const userId = body.ID || ''
+      requestedProfileIds.push(userId)
+      const requestCount = (profileRequests.get(userId) || 0) + 1
+      profileRequests.set(userId, requestCount)
+      const blocked = requestCount === 1
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          blocked
+            ? { Status: 403, Message: 'Login.Required', Data: null }
+            : { Status: 200, Message: '', Data: { Experiments: {} } },
+        ),
+      })
+    })
+    await page.route('**/api/Users/GetUser', async (route) => {
+      const body = (route.request().postDataJSON() || {}) as { ID?: string }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          Status: 200,
+          Message: '',
+          Data: {
+            User: {
+              ID: body.ID,
+              Nickname: body.ID === secondUserId ? 'SecondUser' : 'FirstUser',
+              Avatar: 1,
+              Verification: 'user',
+              IsBinded: true,
+              Regions: [],
+              Socials: {},
+            },
+            Statistic: {
+              Cover: { ID: '', Category: '', Subject: '', Image: 1 },
+              CommentCount: 0,
+              ExperimentCount: 0,
+              FollowerCount: 0,
+              FollowingCount: 0,
+            },
+          },
+        }),
+      })
+    })
+
+    await page.goto(`/#/u/${TEST_USER_ID}`)
+    await waitForPageReady(page)
+    await expect(page.getByTestId('login-dialog')).toBeVisible()
+
+    await page.goto(`/#/u/${secondUserId}`)
+    await waitForPageReady(page)
+    await expect.poll(() => requestedProfileIds.filter((id) => id === secondUserId)).toHaveLength(1)
+
+    const dialog = page.getByTestId('login-dialog')
+    await dialog.locator('input[name="username"]').fill('retry@example.test')
+    await dialog.locator('input[name="password"]').fill('mock-password')
+    await dialog.getByTestId('login-submit').click()
+
+    await expect.poll(() => requestedProfileIds.filter((id) => id === TEST_USER_ID)).toHaveLength(1)
+    await expect.poll(() => requestedProfileIds.filter((id) => id === secondUserId)).toHaveLength(2)
+    await expect(page.locator('.user-name-row div').first()).toHaveText('SecondUser')
+  })
 })
 
 test.describe('更换头像 (Change Avatar)', () => {
