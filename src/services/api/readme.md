@@ -157,6 +157,15 @@ calls going through `getData` so they share this pacing. Network-mocked tests se
 `window.__DISABLE_REQUEST_THROTTLE__` (via `addInitScript`) to skip pacing since they never
 reach the API.
 
+## API request timeouts
+
+Requests have a 15-second deadline that covers both response headers and the response body. The
+larger `SubmitExperiment` and `ConfirmExperiment` payloads use a 60-second deadline. Timed-out
+`getData` calls use eligible offline cache entries before returning the localized `Request.Timeout`
+error; login timeouts return the same error directly. Callers can set `getData`’s `timeoutMs` option
+for a different deadline; pacing queue time is excluded. Tests may override the default deadline with
+`window.__API_REQUEST_TIMEOUT_MS__`.
+
 ## Important Notes
 
 - All requests are **POST** only

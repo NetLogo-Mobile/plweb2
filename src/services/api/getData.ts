@@ -22,7 +22,67 @@ import type { Session } from '@services/session.ts'
 import type { ApiPath, APIParam, APIResult } from './types.ts'
 import type { Device, Result, ResultOf, Users } from '../../pl-serve-type-main/type/main'
 
+interface ApiRequestOptions {
+  skipUserCache?: boolean
+  timeoutMs?: number
+}
+
 const USER_CACHE_PATH = '/Users/GetUser'
+const API_REQUEST_TIMEOUT_MS = 15_000
+const LONG_REQUEST_TIMEOUT_MS = 60_000
+const LONG_REQUEST_PATHS = new Set(['/Contents/SubmitExperiment', '/Contents/ConfirmExperiment'])
+
+class ApiRequestTimeoutError extends Error {
+  constructor() {
+    super('API request timed out')
+    this.name = 'TimeoutError'
+  }
+}
+
+function getApiRequestTimeoutMs(path?: string): number {
+  const testTimeout = (window as Window & { __API_REQUEST_TIMEOUT_MS__?: number })
+    .__API_REQUEST_TIMEOUT_MS__
+  if (testTimeout !== undefined) return testTimeout
+  return LONG_REQUEST_PATHS.has(path ?? '') ? LONG_REQUEST_TIMEOUT_MS : API_REQUEST_TIMEOUT_MS
+}
+
+async function fetchWithTimeout(
+  input: RequestInfo | URL,
+  init: RequestInit,
+  timeoutMs = API_REQUEST_TIMEOUT_MS,
+): Promise<{ response: Response; body: unknown }> {
+  const controller = new AbortController()
+  const lifecycleSignal = init.signal
+  const abortForLifecycle = () => controller.abort(lifecycleSignal?.reason)
+  let timedOut = false
+  const timeoutError = new ApiRequestTimeoutError()
+  if (lifecycleSignal?.aborted) abortForLifecycle()
+  else lifecycleSignal?.addEventListener('abort', abortForLifecycle, { once: true })
+
+  const timeout = window.setTimeout(() => {
+    timedOut = true
+    controller.abort()
+  }, timeoutMs)
+
+  try {
+    const response = await fetch(input, { ...init, signal: controller.signal })
+    let body: unknown
+    try {
+      body = await response.json()
+    } catch (error) {
+      if (timedOut) throw timeoutError
+      if (response.ok) throw error
+      body = null
+    }
+    return { response, body }
+  } catch (error) {
+    if (timedOut) throw timeoutError
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
+    lifecycleSignal?.removeEventListener('abort', abortForLifecycle)
+  }
+}
 
 /** Endpoints that act as the signed-in user; the server rejects them without an account. */
 const LOGIN_REQUIRED_PATHS = new Set([
@@ -104,7 +164,12 @@ function applyAfterRequest<T extends Result>(data: T): T {
  * adds its token. Business errors are logged and returned as is; HTTP errors keep
  * their status unless the body carries a business envelope.
  */
-async function sendRequest(npath: string, body: unknown, session: Session | null): Promise<Result> {
+async function sendRequest(
+  npath: string,
+  body: unknown,
+  session: Session | null,
+  timeoutMs = getApiRequestTimeoutMs(npath),
+): Promise<Result> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     'x-API-Version': '2502',
@@ -113,17 +178,31 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
   }
   if (session) headers['x-API-Token'] = session.token
 
-  // Pace every outbound call through the shared limiter so we never trip the IP ban.
   await acquireRequestSlot()
-  const response = await fetch(getPath(`/@api${npath}`), {
-    method: 'POST',
-    body: JSON.stringify(body),
-    headers,
-    signal: getPageLifecycleSignal(),
-  })
+  let result: Awaited<ReturnType<typeof fetchWithTimeout>>
+  try {
+    result = await fetchWithTimeout(
+      getPath(`/@api${npath}`),
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+        headers,
+        signal: getPageLifecycleSignal(),
+      },
+      timeoutMs,
+    )
+  } catch (error) {
+    if (!(error instanceof ApiRequestTimeoutError)) throw error
+    window.$ErrorLogger.addBreadcrumb('api', `${npath} timed out`, {
+      path: npath,
+      timeoutMs,
+    })
+    throw error
+  }
 
+  const { response, body: responseBody } = result
   if (!response.ok) {
-    const envelope = await readErrorEnvelope(response)
+    const envelope = parseErrorEnvelope(responseBody)
     // A gateway may forward a credential rejection with a non-2xx status; classify it
     // first so an expected login transition is not logged as an API error.
     const loginRequired = isLoginRequired(envelope)
@@ -146,7 +225,7 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
     } as unknown as Result
   }
 
-  const data = (await response.json()) as Result
+  const data = responseBody as Result
   if (npath !== USER_CACHE_PATH) {
     window.$ErrorLogger.addBreadcrumb('api', `${npath} success`, {
       statusCode: 200,
@@ -173,22 +252,20 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
   return data
 }
 
-/**
- * Returns the business envelope of a failed HTTP response, or null when the body
- * is not one. A gateway may forward `Login.Expired` with its own HTTP status.
- */
-async function readErrorEnvelope(response: Response): Promise<Result | null> {
-  try {
-    const body = (await response.json()) as Partial<Result> | null
-    if (typeof body?.Status === 'number' && typeof body.Message === 'string') {
-      return {
-        Status: body.Status,
-        Message: body.Message,
-        Data: body.Data ?? null,
-      } as unknown as Result
-    }
-  } catch {
-    // Ignore non-JSON error bodies.
+/** Returns a gateway-forwarded business envelope from a non-2xx response body. */
+function parseErrorEnvelope(body: unknown): Result | null {
+  if (
+    body &&
+    typeof body === 'object' &&
+    typeof (body as Partial<Result>).Status === 'number' &&
+    typeof (body as Partial<Result>).Message === 'string'
+  ) {
+    const envelope = body as Partial<Result>
+    return {
+      Status: envelope.Status,
+      Message: envelope.Message,
+      Data: envelope.Data ?? null,
+    } as unknown as Result
   }
   return null
 }
@@ -200,9 +277,14 @@ async function readErrorEnvelope(response: Response): Promise<Result | null> {
  * Endpoints that need an account return the rejection when no session is left, so
  * the caller can ask for a login rather than report a server failure.
  */
-async function requestWithRecovery(npath: string, body: unknown, gated: boolean): Promise<Result> {
+async function requestWithRecovery(
+  npath: string,
+  body: unknown,
+  gated: boolean,
+  timeoutMs?: number,
+): Promise<Result> {
   let session = getSession()
-  let data = await sendRequest(npath, body, session)
+  let data = await sendRequest(npath, body, session, timeoutMs)
   // A session rejected once is dropped, then retried with whatever session is stored
   // by then: a newer login, or none for a public endpoint. The retry may in turn carry
   // another concurrently stored session that is also rejected, so clear at most twice.
@@ -211,7 +293,7 @@ async function requestWithRecovery(npath: string, body: unknown, gated: boolean)
     clearSession(session)
     session = getSession()
     if (gated && !session) return data
-    data = await sendRequest(npath, body, session)
+    data = await sendRequest(npath, body, session, timeoutMs)
   }
   return data
 }
@@ -219,7 +301,7 @@ async function requestWithRecovery(npath: string, body: unknown, gated: boolean)
 async function getDataImpl(
   path: string,
   body?: unknown,
-  options?: { skipUserCache?: boolean },
+  options?: ApiRequestOptions,
 ): Promise<any> {
   const npath = normalizePath(String(path))
   const gated = requiresLogin(npath, body)
@@ -240,7 +322,7 @@ async function getDataImpl(
   }
 
   try {
-    return applyAfterRequest(await requestWithRecovery(npath, body, gated))
+    return applyAfterRequest(await requestWithRecovery(npath, body, gated, options?.timeoutMs))
   } catch (error) {
     const cached =
       npath === USER_CACHE_PATH
@@ -253,6 +335,9 @@ async function getDataImpl(
         path: npath,
       })
       return applyAfterRequest(cached)
+    }
+    if (error instanceof ApiRequestTimeoutError) {
+      return { Status: 0, Message: 'Request.Timeout', Data: null } as unknown as Result
     }
     // Preserve rejections rather than turn interruptions into API failure results
     // that trigger dialogs. The global logger suppresses matching unhandled
@@ -274,21 +359,18 @@ async function getDataImpl(
  * are retried once as a guest. Cached responses and parsed HTTP-success results run
  * the after interceptor. HTTP errors return their status directly, without cache
  * fallback or the after interceptor. Fetch/JSON rejections try eligible cached
- * responses and propagate if no cached response is found.
+ * responses. Timeouts return Request.Timeout on a cache miss; other rejections propagate.
  *
  * @param options - skipUserCache bypasses the initial five-minute GetUser lookup,
- * but still permits cache writes and fallback reads after a rejection.
+ * but still permits cache writes and fallback reads after a rejection. timeoutMs overrides
+ * the per-request deadline (including body reads, excluding the pacing queue).
  */
 export function getData<Path extends ApiPath>(
   path: Path,
   body: APIParam<Path>,
-  options?: { skipUserCache?: boolean },
+  options?: ApiRequestOptions,
 ): Promise<APIResult<Path>>
-export function getData(
-  path: string,
-  body?: unknown,
-  options?: { skipUserCache?: boolean },
-): Promise<any> {
+export function getData(path: string, body?: unknown, options?: ApiRequestOptions): Promise<any> {
   return getDataImpl(path, body, options)
 }
 
@@ -337,7 +419,7 @@ export async function login(
   is_token = false,
 ): Promise<ResultOf<Users['Authenticate']>> {
   const messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
-    duration: 6000,
+    duration: 0,
   })
   const username = is_token ? null : arg1
   const password = is_token ? null : arg2
@@ -363,17 +445,21 @@ export async function login(
 
   try {
     await acquireRequestSlot()
-    const response = await fetch(getPath('/@api/Users/Authenticate'), {
-      method: 'POST',
-      body: JSON.stringify(requestBody),
-      headers: header,
-    })
+    const { response, body } = await fetchWithTimeout(
+      getPath('/@api/Users/Authenticate'),
+      {
+        method: 'POST',
+        body: JSON.stringify(requestBody),
+        headers: header,
+      },
+      getApiRequestTimeoutMs('/Users/Authenticate'),
+    )
     window.$ErrorLogger.writeLog(Device)
 
     if (!response.ok) {
       // A gateway may answer with a non-2xx status but forward a `Login.*` envelope;
       // treat it like a body-level failure so a rejected token login clears the session.
-      const envelope = await readErrorEnvelope(response)
+      const envelope = parseErrorEnvelope(body)
       const failure =
         envelope ??
         ({
@@ -382,10 +468,11 @@ export async function login(
           Data: null,
         } as unknown as Result)
       storeLoginResult(failure as ResultOf<Users['Authenticate']>, is_token)
+      messageRef.destroy()
       return failure as ResultOf<Users['Authenticate']>
     }
 
-    const data = (await response.json()) as ResultOf<Users['Authenticate']>
+    const data = body as ResultOf<Users['Authenticate']>
     storeLoginResult(data, is_token)
 
     const userConfig = sm.getObj('userConfig').value || {}
@@ -403,12 +490,19 @@ export async function login(
     return data
   } catch (error) {
     messageRef.destroy()
-    window.$ErrorLogger.addBreadcrumb('api', '/Users/Authenticate failed with unexpected error', {
-      error: error instanceof Error ? error.message : String(error),
-    })
+    const timedOut = error instanceof ApiRequestTimeoutError
+    window.$ErrorLogger.addBreadcrumb(
+      'api',
+      timedOut
+        ? '/Users/Authenticate timed out'
+        : '/Users/Authenticate failed with unexpected error',
+      {
+        error: error instanceof Error ? error.message : String(error),
+      },
+    )
     return {
       Status: 0,
-      Message: 'Network Error',
+      Message: timedOut ? 'Request.Timeout' : 'Network Error',
       Data: null,
     } as unknown as ResultOf<Users['Authenticate']>
   }
