@@ -8,6 +8,7 @@ import Footer from '../components/utils/Footer'
 import { useResponsive } from '../layout/useResponsive'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
+import { isLoginRequired } from '@services/session.ts'
 import { getPath, removeToken } from '@services/utils.ts'
 import type {
   ListBlock,
@@ -77,6 +78,9 @@ export default defineComponent({
 
       if (getLibraryResponse.Status !== 200 || !getLibraryResponse.Data) {
         showApiError(getLibraryResponse, fetchLibrary)
+        // A login-required result is an expected gate (this region needs an account for the
+        // library), handled by the login prompt; it is not an API failure to log.
+        if (isLoginRequired(getLibraryResponse)) return
         const _req = removeToken({
           Identifier: 'Discussions',
           Language: 'Chinese',

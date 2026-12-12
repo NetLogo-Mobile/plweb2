@@ -39,6 +39,11 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Start dev server
+        env:
+          # Run E2E against the Global (US) region: it has no per-IP rate-limit ban, so the
+          # live-API specs are stable on shared CI runners. Static assets stay on the CDN.
+          API_TARGET: https://physics-api-us.turtlesim.com
+          STATIC_TARGET: https://physics-static-cn.turtlesim.com
         run: |
           server_url=$(node -p "'http://127.0.0.1:' + require('./package.json').config.devPort")
           server_log="$RUNNER_TEMP/vite.log"

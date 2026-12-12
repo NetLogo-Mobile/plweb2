@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { ExperimentQuery, Summary } from '@services/../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
+import { isLoginRequired } from '@services/session.ts'
 import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
 import Works from './item'
@@ -58,6 +59,7 @@ export default defineComponent({
         const getProjectsRes = await getData('/Contents/QueryExperiments', request)
         if (getProjectsRes.Status !== 200) {
           showApiError(getProjectsRes, handleLoad)
+          if (isLoginRequired(getProjectsRes)) return
           const _req = removeToken(request)
           const _res = removeToken(getProjectsRes)
           window.$ErrorLogger.captureApiError(

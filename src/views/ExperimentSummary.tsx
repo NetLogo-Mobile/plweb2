@@ -129,6 +129,8 @@ export default defineComponent({
       })
       if (res.Status !== 200) {
         showApiError(res, fetchSummary)
+        // Login-required is a handled gate (this region needs an account), not an API error.
+        if (isLoginRequired(res)) return
         const _req = removeToken({
           ContentID: route.params.id as string,
           Category: routeCategory.value,
@@ -206,6 +208,7 @@ export default defineComponent({
               Category: routeCategory.value,
             })
           })
+          if (isLoginRequired(summaryRes)) return
           const _req = removeToken({
             ContentID: route.params.id,
             Category: routeCategory.value,
@@ -365,6 +368,7 @@ export default defineComponent({
                 Category: routeCategory.value,
               })
             })
+            if (isLoginRequired(refreshed)) return
             const _req = removeToken({
               ContentID: route.params.id,
               Category: routeCategory.value,

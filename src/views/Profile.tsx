@@ -4,6 +4,7 @@ import { NTabs, NTabPane, NInput } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
+import { isLoginRequired } from '@services/session.ts'
 import { removeToken } from '@services/utils.ts'
 import storageManager from '@services/storage'
 import postComment from '@services/postComment.ts'
@@ -117,6 +118,7 @@ export default defineComponent({
       const expRes = await getData('/Contents/GetProfile', { ID: userId })
       if (expRes.Status !== 200) {
         showApiError(expRes, fetchProfile)
+        if (isLoginRequired(expRes)) return
         const _req = removeToken({ ID: userId })
         const _res = removeToken(expRes)
         window.$ErrorLogger.captureApiError(

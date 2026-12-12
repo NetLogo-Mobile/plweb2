@@ -3,6 +3,7 @@ import { NGrid, NGi } from 'naive-ui'
 import type { RelationList } from '@services/../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
+import { isLoginRequired } from '@services/session.ts'
 import { removeToken } from '@services/utils.ts'
 import InfiniteScroll from '../utils/infiniteScroll'
 import { useI18n } from 'vue-i18n'
@@ -42,6 +43,7 @@ export default defineComponent({
       })
       if (getRelationsRes.Status !== 200) {
         showApiError(getRelationsRes, handleLoad)
+        if (isLoginRequired(getRelationsRes)) return
         const _req = removeToken({
           UserID: props.userid,
           DisplayType: props.type,
