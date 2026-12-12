@@ -17,10 +17,6 @@ try {
 
 export default defineConfig(({ mode }) => {
   const isElectron = mode === 'electron' || mode === 'electron-build'
-  // Dev proxy targets default to the China region; override with env vars to test the
-  // Global (US) region locally without editing this file.
-  const apiTarget = process.env.API_TARGET || 'https://physics-api-cn.turtlesim.com'
-  const staticTarget = process.env.STATIC_TARGET || 'https://physics-static-cn.turtlesim.com'
 
   return {
     base: './',
@@ -136,7 +132,7 @@ export default defineConfig(({ mode }) => {
       },
       proxy: {
         '/static': {
-          target: staticTarget,
+          target: 'https://physics-static-cn.turtlesim.com',
           changeOrigin: true,
           rewrite: (path) => {
             return path.replace('/static', '')
@@ -147,7 +143,7 @@ export default defineConfig(({ mode }) => {
           secure: false, // Do not verify the proxy target's TLS certificate.
         },
         '/api': {
-          target: apiTarget,
+          target: 'https://physics-api-cn.turtlesim.com',
           changeOrigin: true,
           rewrite: (path) => {
             console.log(path.replace('/api', ''))
