@@ -58,8 +58,9 @@ test.describe('错误状态与边界 (Error Handling)', () => {
     await page.goto('/#/b')
     await waitForPageReady(page)
     await expect(page.locator('#blackhole .loading')).not.toBeVisible()
-    await expect(page.getByRole('dialog')).toBeVisible()
-    await expect(page.getByText(/network error|网络错误/i)).toBeVisible()
+    const errorDialog = page.getByRole('dialog')
+    await expect(errorDialog).toBeVisible()
+    await expect(errorDialog.getByRole('button', { name: /retry|重试/i })).toBeVisible()
   })
 
   test('API 返回错误状态码页面不崩溃', async ({ page }) => {
