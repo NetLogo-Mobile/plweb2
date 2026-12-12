@@ -4,7 +4,6 @@ import router from '../router'
 import { checkLogin, getPath, getUserUrl } from '@services/utils'
 import sm from '@storage/index.ts'
 import { useI18n } from 'vue-i18n'
-import i18n from '@i18n/index'
 import Emitter from '@services/eventEmitter'
 import { useResponsive } from '../layout/useResponsive.ts'
 import { login } from '@api/getData'
@@ -12,7 +11,7 @@ import Header from '../components/utils/Header.tsx'
 import Footer from '../components/utils/Footer'
 import Block from '../components/blocks/Block.tsx'
 import TopicBlock from '../components/blocks/TopicBlock.tsx'
-import { showAPiError, showLoginModel } from '@popup/index'
+import { showApiError, showLoginModel } from '@popup/index'
 import { getSession, isLoggedIn } from '@services/session.ts'
 import type {
   ListBlock,
@@ -79,25 +78,9 @@ async function initializeHome(
 
   async function processHomepageProjects() {
     const response = await login(null, null)
-    if (response.Status === 200) {
-      loadPageData(response)
-      return
-    }
-
-    if (response.Status !== 0) {
-      loadPageData(response)
-      return
-    }
-
-    showAPiError(
-      i18n.global.t('ui.apiErrorTitle') as string,
-      i18n.global.t('ui.networkError') as string,
-      async () => {
-        const retry = await login(null, null)
-        if (retry.Status === 200) loadPageData(retry)
-        return retry
-      },
-    )
+    if (response.Status === 200) loadPageData(response)
+    else showApiError(response, processHomepageProjects)
+    return response
   }
 
   await Promise.allSettled([processAuthInfo(), processHomepageProjects()])

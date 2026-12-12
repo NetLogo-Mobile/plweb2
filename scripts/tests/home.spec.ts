@@ -45,6 +45,13 @@ test.describe('首页 (Home)', () => {
       }
       testWindow.__API_REQUEST_TIMEOUT_MS__ = 50
       testWindow.__DISABLE_REQUEST_THROTTLE__ = true
+      localStorage.setItem(
+        'userConfig',
+        JSON.stringify({
+          value: { language: 'en', languageManuallySelected: true },
+          time: Date.now(),
+        }),
+      )
     })
     let authenticateCalls = 0
     await page.route('**/Users/Authenticate', async (route) => {
@@ -76,7 +83,8 @@ test.describe('首页 (Home)', () => {
     await expect(page.locator('.loading')).not.toBeVisible({ timeout: 3000 })
     const errorDialog = page.getByRole('dialog')
     await expect(errorDialog).toBeVisible()
-    await errorDialog.getByRole('button').last().click()
+    await expect(errorDialog.getByRole('heading')).toHaveText('The request timed out')
+    await errorDialog.getByRole('button', { name: 'Retry', exact: true }).click()
     await expect.poll(() => authenticateCalls).toBe(2)
     await expect(errorDialog).not.toBeVisible()
     await expect(page.locator('.user')).toBeVisible()
