@@ -28,14 +28,14 @@ function getItemDescription(activity: Activity, index: number, t: ReturnType<typ
 export default defineComponent({
   name: 'ActivityContent',
   props: {
-    activity: { type: Object as () => Activity, required: true },
-    status: { type: Object as () => ActivityStatus, default: undefined },
+    activity: { type: Object as PropType<Activity>, required: true },
+    status: { type: Object as PropType<ActivityStatus>, default: undefined },
     claiming: { type: String, required: true },
     onClaim: { type: Function as PropType<Props['onClaim']>, required: true },
     onOpenTarget: { type: Function as PropType<Props['onOpenTarget']>, required: true },
   },
   setup(props) {
-    const { t } = useI18n()
+    const { t, te } = useI18n()
     const richTextDirective = resolveDirective('richText')!
 
     function richText(element: VNode, text: string): VNode {
@@ -90,7 +90,11 @@ export default defineComponent({
                           alt=""
                         />
                       ) : (
-                        <span class={styles.bonusType}>{t(`activities.rewards.${type}`)}</span>
+                        <span class={styles.bonusType}>
+                          {te(`activities.rewards.${type}`)
+                            ? t(`activities.rewards.${type}`)
+                            : type}
+                        </span>
                       )}
                       {type === 'Diamond' && <span>{t('activities.rewards.Diamond')}</span>}
                       <strong>×{amount}</strong>

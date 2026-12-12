@@ -1,17 +1,11 @@
-import { defineComponent, onMounted, onUnmounted, ref } from 'vue'
+import { defineComponent, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getData } from '@api/getData'
 import { showApiError, showLoginModel, showMessage } from '@popup/index'
 import sm from '@storage/index'
 import Emitter from '@services/eventEmitter'
 import { getSession, isLoggedIn, isLoginRequired } from '@services/session'
-import type {
-  Activity,
-  ActivityStatus,
-  Statistic,
-  Sync,
-  UserInfo,
-} from '../../pl-serve-type-main/type/main'
+import type { Activity, ActivityStatus, Statistic, Sync } from '../../pl-serve-type-main/type/main'
 import ActivityContent from './ActivityContent'
 import { getActivityLink, localize } from './activityUtils'
 import styles from './ActivityDialog.module.css'
@@ -26,6 +20,9 @@ export default defineComponent({
     const statistic = ref<Statistic | null>(null)
     const selectedIndex = ref(0)
     const claiming = ref('')
+    const dialog = ref<HTMLElement | null>(null)
+    const inertSiblings = new Map<HTMLElement, boolean>()
+    let returnFocus: HTMLElement | null = null
     let requestVersion = 0
     let claimVersion = 0
     let unmounted = false
@@ -35,7 +32,14 @@ export default defineComponent({
 
     function updatePackage(data: Sync | null | undefined) {
       if (!data) return
-      if (data.Activities) activities.value = data.Activities
+      const selectedId = activities.value[selectedIndex.value]?.ID
+      if (data.Activities) {
+        activities.value = data.Activities
+        selectedIndex.value = Math.max(
+          0,
+          activities.value.findIndex((item) => item.ID === selectedId),
+        )
+      }
       if (data.Statistic) statistic.value = data.Statistic
       if (selectedIndex.value >= activities.value.length) selectedIndex.value = 0
     }
@@ -77,7 +81,17 @@ export default defineComponent({
 
     async function open() {
       if (visible.value || claiming.value) return
+      returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
       visible.value = true
+      await nextTick()
+      const overlay = dialog.value?.parentElement
+      for (const element of overlay?.parentElement?.children ?? []) {
+        if (element instanceof HTMLElement && element !== overlay) {
+          inertSiblings.set(element, element.inert)
+          element.inert = true
+        }
+      }
+      dialog.value?.querySelector('button')?.focus()
       if (isLoggedIn()) await syncActivities()
     }
 
@@ -99,9 +113,36 @@ export default defineComponent({
       loading.value = false
     }
 
+    function restoreFocus() {
+      inertSiblings.forEach((inert, element) => (element.inert = inert))
+      inertSiblings.clear()
+      returnFocus?.focus()
+    }
+
     function close() {
       visible.value = false
       requestVersion++
+      restoreFocus()
+    }
+
+    function handleKeydown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        close()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const buttons = dialog.value?.querySelectorAll<HTMLElement>('button:not(:disabled), a[href]')
+      const first = buttons?.[0]
+      const last = buttons?.[buttons.length - 1]
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault()
+        last?.focus()
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault()
+        first?.focus()
+      }
     }
 
     async function claimReward(activity: Activity, index: number) {
@@ -126,6 +167,10 @@ export default defineComponent({
           Index: index,
           Statistic: statistic.value,
         })
+        if (isLoginRequired(response)) {
+          showLoginModel()
+          return
+        }
         if (
           version !== claimVersion ||
           token !== getSession()?.token ||
@@ -135,7 +180,7 @@ export default defineComponent({
           return
         if (response.Status === 200 && response.Data) {
           updatePackage(response.Data)
-          const user = response.Data.User as UserInfo | undefined
+          const user = response.Data.User
           if (user?.ID === userId) {
             sm.setObj('userInfo', user)
             Emitter.emit('activityRewardReceived', user)
@@ -149,7 +194,7 @@ export default defineComponent({
         }
       } catch (error) {
         if (version === claimVersion && !unmounted) {
-          await syncActivities()
+          await syncActivities(false)
           showApiError({
             Status: 0,
             Message: error instanceof Error ? error.message : 'Network Error',
@@ -163,8 +208,10 @@ export default defineComponent({
     function openTarget(activity: Activity) {
       const target = getActivityLink(localize(activity.TargetLink))
       if (!target) return
-      if (target.startsWith(`${window.location.origin}/`) || target === window.location.origin) {
-        window.location.assign(target)
+      const url = new URL(target, window.location.href)
+      if (url.origin === window.location.origin) {
+        close()
+        window.location.assign(url.href)
       } else {
         window.open(target, '_blank', 'noopener,noreferrer')
       }
@@ -178,6 +225,7 @@ export default defineComponent({
 
     onUnmounted(() => {
       unmounted = true
+      restoreFocus()
       requestVersion++
       claimVersion++
       Emitter.off('openActivities', open)
@@ -189,6 +237,8 @@ export default defineComponent({
       visible.value ? (
         <div class={styles.backdrop} data-testid="activities-overlay" onClick={close}>
           <section
+            ref={dialog}
+            onKeydown={handleKeydown}
             class={styles.dialog}
             role="dialog"
             aria-modal="true"

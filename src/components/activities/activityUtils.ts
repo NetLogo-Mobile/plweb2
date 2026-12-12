@@ -18,7 +18,9 @@ export function localize(value: Lang10 | string | null | undefined): string {
 }
 
 export function getBonusEntries(bonuses: ActivityItem['Bonuses']) {
-  return Object.entries(bonuses).flatMap(([type, amount]) => (amount ? [{ type, amount }] : []))
+  return Object.entries(bonuses ?? {}).flatMap(([type, amount]) =>
+    amount ? [{ type, amount }] : [],
+  )
 }
 
 export function formatActivityDate(value: string): string {

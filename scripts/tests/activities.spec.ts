@@ -133,6 +133,11 @@ test.describe('每日活动', () => {
     await expect(dialog.getByRole('heading', { name: '活动说明' })).toBeVisible()
     await expect(dialog.getByText('Sign in each day to collect a reward.')).toBeVisible()
     await expect(dialog.getByRole('button', { name: '领取奖励' })).toBeEnabled()
+    await expect(dialog.getByRole('button', { name: '关闭活动' })).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(dialog.getByRole('button', { name: '领取奖励' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(dialog.getByRole('button', { name: '关闭活动' })).toBeFocused()
     await dialog.getByRole('button', { name: '领取奖励' }).click()
     await expect(dialog.getByRole('button', { name: '已领取' })).toBeDisabled()
     expect(claimCount).toBe(1)
@@ -143,6 +148,11 @@ test.describe('每日活动', () => {
     expect(bounds?.width).toBeLessThanOrEqual(390)
     await dialog.getByRole('button', { name: '关闭活动' }).click()
     await expect(dialog).toHaveCount(0)
+    await expect(page.getByTestId('open-activities')).toBeFocused()
+    await page.getByTestId('open-activities').click()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(page.getByTestId('open-activities')).toBeFocused()
   })
 
   test('匿名用户登录后自动同步活动', async ({ page }) => {
