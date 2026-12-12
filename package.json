@@ -49,10 +49,8 @@
     "electron": "^43.8.1",
     "electron-builder": "^26.18.0",
     "eslint": "^9.39.5",
-    "glob": "file:vendor/glob14-compat",
     "naive-ui": "^2.43.1",
     "playwright": "^1.60.0",
-    "tar": "file:vendor/node-gyp-tar8-compat",
     "typescript": "~5.9.3",
     "vite": "^8.3.5",
     "vite-plugin-electron": "^1.1.0",
@@ -61,15 +59,9 @@
     "vue-tsc": "2.2.0"
   },
   "overrides": {
-    "minimatch@>=7.0.0 <12.0.0": "^11.0.10",
-    "glob": "$glob",
-    "@electron/asar": "^4.3.4",
-    "node-gyp": {
-      ".": "12.4.0",
-      "tar": "^8.0.2"
-    },
-    "app-builder-lib": {
-      "tar": "^8.0.2"
+    "minimatch@>=7.0.0 <11.0.1": "^11.0.9",
+    "workbox-build": {
+      "glob": "^14.0.6"
     }
   },
   "optionalDependencies": {
