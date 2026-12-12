@@ -15,7 +15,6 @@ test.use({ suppressErrorCollection: true })
 const API_URL_MATCH = (url: URL) => url.pathname.startsWith('/api/')
 
 test.describe('错误状态与边界 (Error Handling)', () => {
-
   test('网络故障时页面不应白屏', async ({ page }) => {
     await page.route(API_URL_MATCH, async (route) => {
       await route.abort('connectionfailed')
@@ -39,6 +38,23 @@ test.describe('错误状态与边界 (Error Handling)', () => {
     await page.waitForTimeout(3000)
 
     await assertNoWhiteScreen(page)
+  })
+
+  test('API 请求无响应时应超时并显示重试提示', async ({ page }) => {
+    await page.addInitScript(() => {
+      ;(window as Window & { __API_REQUEST_TIMEOUT_MS__?: number }).__API_REQUEST_TIMEOUT_MS__ = 50
+    })
+    await injectLoginStateWithoutNavigation(page)
+    await page.route('**/api/Contents/GetLibrary', async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      await route.abort('timedout').catch(() => {})
+    })
+
+    await page.goto('/#/b')
+    await waitForPageReady(page)
+    await expect(page.locator('#blackhole .loading')).not.toBeVisible()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByText(/network error|网络错误/i)).toBeVisible()
   })
 
   test('API 返回错误状态码页面不崩溃', async ({ page }) => {

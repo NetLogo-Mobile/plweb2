@@ -76,6 +76,7 @@ export default defineComponent({
       })
 
       if (getLibraryResponse.Status !== 200 || !getLibraryResponse.Data) {
+        loading.value = false
         showAPiError(
           t('errors.apiErrorTitle'),
           t('errors.apiErrorMessage', {

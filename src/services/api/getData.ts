@@ -22,6 +22,41 @@ import type { ApiPath, APIParam, APIResult } from './types.ts'
 import type { Device, Result, ResultOf, Users } from '../../pl-serve-type-main/type/main'
 
 const USER_CACHE_PATH = '/Users/GetUser'
+const API_REQUEST_TIMEOUT_MS = 15_000
+
+function getApiRequestTimeoutMs(): number {
+  const testTimeout = (window as Window & { __API_REQUEST_TIMEOUT_MS__?: number })
+    .__API_REQUEST_TIMEOUT_MS__
+  return testTimeout ?? API_REQUEST_TIMEOUT_MS
+}
+
+async function fetchWithTimeout(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
+  const controller = new AbortController()
+  const lifecycleSignal = init.signal
+  const abortForLifecycle = () => controller.abort(lifecycleSignal?.reason)
+  if (lifecycleSignal?.aborted) abortForLifecycle()
+  else lifecycleSignal?.addEventListener('abort', abortForLifecycle, { once: true })
+
+  const timeout = window.setTimeout(
+    () => controller.abort(new DOMException('API request timed out', 'TimeoutError')),
+    getApiRequestTimeoutMs(),
+  )
+
+  try {
+    return await fetch(input, { ...init, signal: controller.signal })
+  } catch (error) {
+    if (
+      controller.signal.reason instanceof DOMException &&
+      controller.signal.reason.name === 'TimeoutError'
+    ) {
+      throw controller.signal.reason
+    }
+    throw error
+  } finally {
+    window.clearTimeout(timeout)
+    lifecycleSignal?.removeEventListener('abort', abortForLifecycle)
+  }
+}
 
 /** Endpoints that act as the signed-in user; the server rejects them without an account. */
 const LOGIN_REQUIRED_PATHS = new Set([
@@ -112,12 +147,22 @@ async function sendRequest(npath: string, body: unknown, session: Session | null
   }
   if (session) headers['x-API-Token'] = session.token
 
-  const response = await fetch(getPath(`/@api${npath}`), {
-    method: 'POST',
-    body: JSON.stringify(body),
-    headers,
-    signal: getPageLifecycleSignal(),
-  })
+  let response: Response
+  try {
+    response = await fetchWithTimeout(getPath(`/@api${npath}`), {
+      method: 'POST',
+      body: JSON.stringify(body),
+      headers,
+      signal: getPageLifecycleSignal(),
+    })
+  } catch (error) {
+    if (!(error instanceof DOMException) || error.name !== 'TimeoutError') throw error
+    window.$ErrorLogger.addBreadcrumb('api', `${npath} timed out`, {
+      path: npath,
+      timeoutMs: getApiRequestTimeoutMs(),
+    })
+    return { Status: 0, Message: 'Network Error', Data: null } as unknown as Result
+  }
 
   if (!response.ok) {
     const envelope = await readErrorEnvelope(response)
@@ -359,7 +404,7 @@ export async function login(
   }
 
   try {
-    const response = await fetch(getPath('/@api/Users/Authenticate'), {
+    const response = await fetchWithTimeout(getPath('/@api/Users/Authenticate'), {
       method: 'POST',
       body: JSON.stringify(requestBody),
       headers: header,
