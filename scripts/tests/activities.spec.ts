@@ -194,7 +194,8 @@ test.describe('每日活动', () => {
 
     await page.goto('/')
     await waitForPageReady(page)
-    await page.getByRole('button', { name: 'Got it' }).click()
+    const cookieNotice = page.getByRole('button', { name: 'Got it', exact: true })
+    if (await cookieNotice.isVisible()) await cookieNotice.click()
     await page.getByTestId('open-activities').click()
 
     const activitiesDialog = page.getByTestId('activities-dialog')

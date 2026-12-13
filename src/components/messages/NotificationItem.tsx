@@ -71,7 +71,9 @@ function renderNotification(
           {withDirectives(<div class={[styles.title, 'notification_title']} />, [
             [richTextDirective, () => parse(notification.msg_title)],
           ])}
-          <time class={styles.time}>{formatTime(notification.Timestamp)}</time>
+          <time class={styles.time} datetime={new Date(notification.Timestamp).toISOString()}>
+            {formatTime(notification.Timestamp)}
+          </time>
         </div>
         <div class={[styles.message, 'notification_message']} onClick={showComment}>
           <div class={[styles.icon, 'notification_icon']}>

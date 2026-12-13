@@ -24,7 +24,7 @@ import {
   AVATAR_FILE_SIZE_EXCEEDED,
   AVATAR_FILE_TYPE_INVALID,
 } from '@services/changeAvatar.ts'
-import { showDialog, showMessage } from '@popup/naiveui'
+import { showBlockingLoading, showDialog, showMessage } from '@popup/naiveui'
 import type {
   CommentResult,
   Statistic,
@@ -256,7 +256,13 @@ export default defineComponent({
     function openBasicInfo() {
       showDialog('info', {
         title: t('profile.basicInfo'),
-        content: `${userData.value.User.Nickname}\n${userData.value.User.Signature || t('user.noSignature')}\nID: ${userData.value.User.ID}`,
+        content: () => (
+          <div>
+            <div>{userData.value.User.Nickname}</div>
+            <div>{userData.value.User.Signature || t('user.noSignature')}</div>
+            <div>ID: {userData.value.User.ID}</div>
+          </div>
+        ),
         positiveText: t('ui.ok'),
       })
     }
@@ -329,7 +335,7 @@ export default defineComponent({
         const file = target instanceof HTMLInputElement ? target.files?.[0] : undefined
         if (!file) return
 
-        const loading = showMessage('loading', t('ui.messages.loading'), { duration: 30000 })
+        const loading = showBlockingLoading(t('ui.messages.loading'), { duration: 30000 })
         try {
           const updatedUser = await changeAvatar(file)
           userData.value.User = { ...userData.value.User, ...updatedUser }
@@ -553,10 +559,20 @@ export default defineComponent({
                   tab={t('friends.following')}
                   displayDirective="show:lazy"
                 >
-                  <UserList userid={profileUserId.value} type="1" cols={friendItemsPerRow.value} />
+                  <UserList
+                    userid={profileUserId.value}
+                    type="1"
+                    cols={friendItemsPerRow.value}
+                    analyticsSource={`/User/${profileUserId.value}/Relations/1/`}
+                  />
                 </NTabPane>
                 <NTabPane name="followers" tab={t('friends.follower')} displayDirective="show:lazy">
-                  <UserList userid={profileUserId.value} type="0" cols={friendItemsPerRow.value} />
+                  <UserList
+                    userid={profileUserId.value}
+                    type="0"
+                    cols={friendItemsPerRow.value}
+                    analyticsSource={`/User/${profileUserId.value}/Relations/0/`}
+                  />
                 </NTabPane>
               </NTabs>
             </NTabPane>

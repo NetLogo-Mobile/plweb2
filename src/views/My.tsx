@@ -1,4 +1,4 @@
-import { defineComponent, onUnmounted, ref } from 'vue'
+import { defineComponent, onActivated, onUnmounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import Header from '../components/utils/Header.tsx'
@@ -21,6 +21,7 @@ export default defineComponent({
       user.value = isLoggedIn() ? storageManager.getObj('userInfo').value : null
     }
 
+    onActivated(refreshUser)
     Emitter.on('userLogin', refreshUser)
     Emitter.on('userLogout', refreshUser)
     onUnmounted(() => {
@@ -38,27 +39,27 @@ export default defineComponent({
             {
               title: t('my.experiments'),
               targetLink: `experiment://UserID/${user.value.ID}`,
-              query: { UserID: user.value.ID, Category: 'Experiment' },
+              query: { Tags: null, UserID: user.value.ID, Category: 'Experiment' },
             },
             {
               title: t('my.discussions'),
               targetLink: `discussion://UserID/${user.value.ID}`,
-              query: { UserID: user.value.ID, Category: 'Discussion' },
+              query: { Tags: null, UserID: user.value.ID, Category: 'Discussion' },
             },
             {
               title: t('my.supportedExperiments'),
               targetLink: 'experiment://Special/Support',
-              query: { Special: 'Support', Category: 'Experiment' },
+              query: { Tags: null, Special: 'Support', Category: 'Experiment' },
             },
             {
               title: t('my.supportedDiscussions'),
               targetLink: 'discussion://Special/Support',
-              query: { Special: 'Support', Category: 'Discussion' },
+              query: { Tags: null, Special: 'Support', Category: 'Discussion' },
             },
             {
               title: t('my.favorites'),
               targetLink: 'experiment://Special/Favorite',
-              query: { Special: 'Favorite', Category: 'Experiment' },
+              query: { Tags: null, Special: 'Favorite', Category: 'Experiment' },
             },
           ]
         : []
@@ -79,13 +80,16 @@ export default defineComponent({
             {sections.map((section) => {
               const link = `/l/${EncodeAPITargetLink(section.targetLink)}`
               return (
-                <section key={section.title} class={[styles.card, styles.listCard]}>
+                <section
+                  key={`${user.value?.ID}:${section.targetLink}`}
+                  class={[styles.card, styles.listCard]}
+                >
                   <RouterLink class={styles.cardHeading} to={link}>
                     <h2>{section.title}</h2>
-                    <span>{t('worklist.more')}</span>
+                    <span>{t('my.openList')}</span>
                   </RouterLink>
                   <div class={styles.listBody}>
-                    <WorksList row={1} q={section.query} />
+                    <WorksList row={1} q={section.query} preview />
                   </div>
                 </section>
               )

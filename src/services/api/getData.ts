@@ -3,7 +3,7 @@ import { isRequestInterruptedError } from './requestInterruption.ts'
 import sm from '@storage/index.ts'
 import i18n, { detectBrowserLanguage, toApiLanguage } from '@i18n/index.ts'
 import { getDeviceInfo, getVisitorId } from './getDevice.ts'
-import { showMessage } from '@popup/naiveui.ts'
+import { showMessage, showBlockingLoading } from '@popup/naiveui.ts'
 import { getPath } from '../utils.ts'
 import { normalizePath } from './types.ts'
 import { readOfflineCache, writeOfflineCache, readUserCache, writeUserCache } from './cache.ts'
@@ -357,10 +357,10 @@ async function getDataImpl(
  * Posts to an API path with user-scoped caches, running the before interceptor first.
  * Requests that need an account return Login.Required without being sent when no
  * session is stored. Credentials the server rejects are cleared, and public reads
- * are retried once as a guest. Cached responses and parsed HTTP-success results run
- * the after interceptor. HTTP errors return their status directly, without cache
- * fallback or the after interceptor. Fetch/JSON rejections try eligible cached
- * responses. Timeouts return Request.Timeout (Request.Timeout.Uncertain for uploads)
+ * are retried once as a guest. Every request admitted by the before interceptor
+ * runs the after interceptor in finally, including cache hits and errors. HTTP
+ * errors return their status without cache fallback. Fetch/JSON rejections try
+ * eligible cached responses. Timeouts return Request.Timeout (Request.Timeout.Uncertain for uploads)
  * on a cache miss; other rejections propagate.
  *
  * @param options - skipUserCache bypasses the initial five-minute GetUser lookup,
@@ -420,9 +420,13 @@ export async function login(
   arg2: string | null,
   is_token = false,
 ): Promise<ResultOf<Users['Authenticate']>> {
-  const messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
-    duration: getApiRequestTimeoutMs('/Users/Authenticate') + 6000,
-  })
+  // Guest initialization and saved-session restoration are background actions.
+  const messageRef =
+    is_token || !arg1 || !arg2
+      ? undefined
+      : showBlockingLoading(i18n.global.t('ui.messages.loading'), {
+          duration: getApiRequestTimeoutMs('/Users/Authenticate') + 6000,
+        })
   try {
     const username = is_token ? null : arg1
     const password = is_token ? null : arg2
@@ -505,6 +509,6 @@ export async function login(
       Data: null,
     } as unknown as ResultOf<Users['Authenticate']>
   } finally {
-    messageRef.destroy()
+    messageRef?.destroy()
   }
 }

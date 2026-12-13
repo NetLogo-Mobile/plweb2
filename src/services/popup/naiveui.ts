@@ -2,13 +2,7 @@
 // https://www.naiveui.com/en-US/os-theme/components/discrete#basic.vue
 
 import { createDiscreteApi } from 'naive-ui'
-import type {
-  MessageOptions,
-  NotificationOptions,
-  DialogOptions,
-  ModalOptions,
-  MessageReactive,
-} from 'naive-ui'
+import type { MessageOptions, NotificationOptions, DialogOptions, ModalOptions } from 'naive-ui'
 import { h, render } from 'vue'
 import './loading.css'
 
@@ -25,12 +19,15 @@ export function showMessage(
   content: string,
   config?: MessageOptions,
 ) {
-  if (type !== 'loading') return message[type](content, config)
+  return message[type](content, config)
+}
 
+/** A bounded blocking indicator for explicit foreground actions only. */
+export function showBlockingLoading(content: string, config?: { duration?: number }) {
   const container = document.createElement('div')
   document.body.append(container)
   render(
-    h('div', { class: 'blocking-loading', role: 'alert', 'aria-live': 'assertive' }, [
+    h('div', { class: 'blocking-loading', role: 'status', 'aria-live': 'polite' }, [
       h('div', { class: 'blocking-loading__panel' }, [
         h('span', { class: 'blocking-loading__spinner', 'aria-hidden': 'true' }),
         h('span', content),
@@ -48,10 +45,10 @@ export function showMessage(
     render(null, container)
     container.remove()
   }
-  const duration = config?.duration ?? 6000
-  if (duration > 0) timeout = window.setTimeout(destroy, duration)
+  const duration = config?.duration && config.duration > 0 ? config.duration : 6000
+  timeout = window.setTimeout(destroy, Math.min(duration, 60000))
 
-  return { destroy } as MessageReactive
+  return { destroy }
 }
 
 export function showNotification(config: NotificationOptions) {

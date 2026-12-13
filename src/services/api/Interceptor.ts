@@ -7,6 +7,7 @@ import type { Result } from 'src/pl-serve-type-main/type/main'
 
 let messageRef: MessageReactive | undefined
 let loadingRequests = 0
+let loadingTimer: ReturnType<typeof setTimeout> | undefined
 
 interface IIntercetporResponse {
   continue: boolean
@@ -148,17 +149,25 @@ export function beforeRequest(path: string): IIntercetporResponse {
   if (!noMessagesPath.some((p) => path === p)) {
     loadingRequests += 1
     if (loadingRequests === 1) {
-      messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), { duration: 0 })
+      // Cached and fast requests should not flash a loader; background reads stay interactive.
+      loadingTimer = setTimeout(() => {
+        loadingTimer = undefined
+        messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
+          duration: 6000,
+        })
+      }, 200)
     }
   }
   return { continue: true, data: null }
 }
 
-/** Releases the shared loading overlay after an eligible request finishes. */
+/** Releases the shared non-blocking loading message after eligible requests finish. */
 export function afterRequest(path: string): void {
   if (!noMessagesPath.some((p) => path === p) && loadingRequests > 0) {
     loadingRequests -= 1
     if (loadingRequests === 0) {
+      clearTimeout(loadingTimer)
+      loadingTimer = undefined
       messageRef?.destroy()
       messageRef = undefined
     }

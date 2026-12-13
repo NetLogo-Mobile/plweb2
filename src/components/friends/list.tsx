@@ -17,6 +17,7 @@ export default defineComponent({
     userid: String,
     type: String,
     cols: Number,
+    analyticsSource: String,
   },
   setup(props) {
     let loading = ref(false)
@@ -95,7 +96,7 @@ export default defineComponent({
     })
 
     window.$Logger.logPageView({
-      pageLink: `/Social/Friends/${Number(props.type)}/`,
+      pageLink: props.analyticsSource ?? `/Social/Friends/${Number(props.type)}/`,
       timeStamp: Date.now(),
     })
 

@@ -94,7 +94,8 @@ test.describe('错误状态与边界 (Error Handling)', () => {
       })
     })
 
-    await page.goto('/')
+    // Seed the cache before mounting a page that loads this library.
+    await page.goto('/#/about')
     await waitForPageReady(page)
     await page.evaluate(async () => {
       const cacheModulePath = '/src/services/api/cache.ts'

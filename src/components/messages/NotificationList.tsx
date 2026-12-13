@@ -1,4 +1,4 @@
-import { defineComponent, ref, onActivated } from 'vue'
+import { computed, defineComponent, ref, onActivated } from 'vue'
 import Notification from './NotificationItem'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
@@ -31,20 +31,9 @@ function getMessageDate(message: NotificationMessage) {
   return new Date(message.Timestamp)
 }
 
-function getDateLabel(message: NotificationMessage, locale: string) {
-  return new Intl.DateTimeFormat(DATE_LOCALE[locale] || locale, {
-    month: '2-digit',
-    day: '2-digit',
-    weekday: 'short',
-  }).format(getMessageDate(message))
-}
-
-function getDateKey(message: NotificationMessage, locale: string) {
-  return new Intl.DateTimeFormat(DATE_LOCALE[locale] || locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(getMessageDate(message))
+function getDateKey(message: NotificationMessage) {
+  const date = getMessageDate(message)
+  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
 }
 
 export default defineComponent({
@@ -61,6 +50,14 @@ export default defineComponent({
     })
 
     const { locale, t } = useI18n()
+    const dateFormatter = computed(
+      () =>
+        new Intl.DateTimeFormat(DATE_LOCALE[locale.value] || 'en-US', {
+          month: '2-digit',
+          day: '2-digit',
+          weekday: 'short',
+        }),
+    )
 
     const items = ref<NotificationMessage[]>([])
     const loading = ref(false)
@@ -205,7 +202,8 @@ export default defineComponent({
                 msg_type: message.CategoryID,
               }
         })
-        items.value = [...items.value, ...newItems]
+        // The endpoint can return unordered pages. Sort the full merged list, not each page.
+        items.value = [...items.value, ...newItems].sort((a, b) => b.Timestamp - a.Timestamp)
         skip.value += 20
         return true
       } catch (error) {
@@ -227,13 +225,13 @@ export default defineComponent({
           default: ({ items: visibleItems }: { items: unknown[] }) =>
             (visibleItems as NotificationMessage[]).map((item, index, list) => {
               const previousItem = list[index - 1] as NotificationMessage | undefined
-              const showDate =
-                !previousItem ||
-                getDateKey(previousItem, locale.value) !== getDateKey(item, locale.value)
+              const showDate = !previousItem || getDateKey(previousItem) !== getDateKey(item)
               return (
                 <div key={item.ID || item.id || index}>
                   {showDate && (
-                    <div class={styles.dateHeading}>{getDateLabel(item, locale.value)}</div>
+                    <div class={styles.dateHeading}>
+                      {dateFormatter.value.format(getMessageDate(item))}
+                    </div>
                   )}
                   <Notification notification={item} />
                   <NDivider style={{ margin: 0 }} />
