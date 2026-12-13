@@ -18,7 +18,7 @@ To start a contribution follow these steps
 ### set up an environment
 
 1. Install [Pixi](https://pixi.sh/latest/installation/). The project requires Node.js >=24; Pixi provides a locked Node.js 24.x toolchain, and npm manages JavaScript dependencies.
-2. Clone the repository and enter its root directory.
+2. Install [Git LFS](https://git-lfs.com/) and run `git lfs install`. Clone with `git clone --recurse-submodules`, then enter the repository root. For an existing clone, run `git submodule update --init --recursive` and `git -C vendor/phy-engine-web lfs pull` before building. The editor's prebuilt WASM and model binaries are stored in LFS; a source-only checkout cannot run it.
 3. [Optional] If you need a faster npm registry, configure it with `pixi run npm config set registry <registry-url>`. For example, use `https://registry.npmmirror.com` in China.
 4. Run `pixi run --locked install`. This provisions the toolchain from `pixi.lock` and installs JavaScript dependencies with `npm ci`.
 

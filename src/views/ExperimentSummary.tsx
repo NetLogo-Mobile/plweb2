@@ -62,6 +62,7 @@ export default defineComponent({
     }
     let awaitingLogin = false
     let fetchingSummary = false
+    const summaryLoaded = ref(false)
 
     const data = ref<Summary>({
       $type: 'Quantum.Models.Contents.Summary, Quantum Models',
@@ -179,6 +180,7 @@ export default defineComponent({
         if (!res.Data) return
         awaitingLogin = false
         data.value = res.Data
+        summaryLoaded.value = true
         avatarUrl.value = getUserUrl(data.value.User)
         avatarLoaded.value = false
         await fetch(getCoverUrl(res.Data), {
@@ -236,6 +238,7 @@ export default defineComponent({
     }
 
     function goToExperiment() {
+      if (!summaryLoaded.value) return
       if (routeCategory.value.toLowerCase() === 'experiment' && data.value.Type === 0) {
         void router.push({
           name: 'CircuitLab',
@@ -553,6 +556,7 @@ export default defineComponent({
                 strong
                 round
                 class={[styles.enter, 'enter']}
+                disabled={!summaryLoaded.value}
                 onClick={goToExperiment}
               >
                 {t('expeSummary.enterExp')}

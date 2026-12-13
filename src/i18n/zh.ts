@@ -44,6 +44,9 @@ export default {
     export: '导出存档',
     starting: '正在启动…',
     loading: '正在准备电路实验空间…',
+    invalidDocument: '该社区作品不是可读取的电路存档。',
+    loadFailed: '无法读取社区实验。',
+    startupFailed: '电路编辑器启动失败。',
   },
   user: {
     level: '等级',

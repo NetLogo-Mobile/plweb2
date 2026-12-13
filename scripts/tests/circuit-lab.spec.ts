@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
 
 test('portal hosts the editor and restricts bridged API requests', async ({ page }) => {
   test.setTimeout(90_000)
@@ -37,4 +38,83 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
   const downloadPromise = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Export circuit' }).click()
   expect((await downloadPromise).suggestedFilename()).toBe('circuit.plsave')
+})
+
+test('community export waits for the requested save and preserves standalone autosave', async ({ page }) => {
+  test.setTimeout(90_000)
+  await page.addInitScript(() => localStorage.setItem('phyweb.autosave.v1', 'standalone-recovery'))
+  await page.route('**/api/Contents/GetSummary', route => route.fulfill({ json: {
+    Status: 200, Data: { ID: 'summary-id', ContentID: 'save-id', Type: 0 },
+  } }))
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  let requested!: () => void
+  const requestSeen = new Promise<void>(resolve => { requested = resolve })
+  await page.route('**/api/Contents/GetExperiment', async route => {
+    expect(route.request().postDataJSON().ContentID).toBe('save-id')
+    requested()
+    await gate
+    await route.fulfill({ json: { Status: 200, Data: {
+      Type: 0,
+      StatusSave: JSON.stringify({ Elements: [{
+        ModelID: 'Resistor', Identifier: 'portal-test-r', Position: '0,0,0', Properties: { 电阻: 100 },
+      }], Wires: [] }),
+    } } })
+  })
+  await page.goto('/#/lab?id=summary-id&category=Experiment')
+  await requestSeen
+  const exportButton = page.getByRole('button', { name: 'Export circuit' })
+  await expect(exportButton).toBeDisabled()
+  release()
+  await expect(exportButton).toBeEnabled({ timeout: 60_000 })
+  const downloadPromise = page.waitForEvent('download')
+  await exportButton.click()
+  const path = await (await downloadPromise).path()
+  const saved = JSON.parse(await readFile(path!, 'utf8'))
+  expect(JSON.parse(saved.Experiment.StatusSave).Elements[0].Identifier).toBe('portal-test-r')
+  expect(await page.evaluate(() => localStorage.getItem('phyweb.autosave.v1'))).toBe('standalone-recovery')
+})
+
+
+test('a login-required community save prompts login and retries after login', async ({ page }) => {
+  test.setTimeout(90_000)
+  let signedIn = false
+  await page.route('**/api/Contents/GetSummary', route => route.fulfill({ json: signedIn
+    ? { Status: 200, Data: { ID: 'private-summary', ContentID: 'private-save', Type: 0 } }
+    : { Status: 403, Message: 'Login.Required', Data: null },
+  }))
+  await page.route('**/api/Contents/GetExperiment', route => route.fulfill({ json: {
+    Status: 200, Data: { Type: 0, StatusSave: JSON.stringify({ Elements: [], Wires: [] }) },
+  } }))
+  await page.goto('/#/lab?id=private-summary')
+  await expect(page.locator('input[type="password"]').first()).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByRole('button', { name: 'Export circuit' })).toBeDisabled()
+  signedIn = true
+  await page.evaluate(async () => {
+    const sessionPath = '/src/services/session.ts'
+    const emitterPath = '/src/services/eventEmitter.ts'
+    const { saveSession } = await import(sessionPath)
+    const { default: emitter } = await import(emitterPath)
+    saveSession('test-token', 'test-auth', { ID: 'test-user', Nickname: 'TestUser' })
+    emitter.emit('userLogin', { Status: 200, Data: {} })
+  })
+  await expect(page.getByRole('button', { name: 'Export circuit' })).toBeEnabled({ timeout: 60_000 })
+})
+
+test('summary waits for the real experiment type before enabling entry', async ({ page }) => {
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  await page.route('**/api/Contents/GetSummary', async route => {
+    await gate
+    await route.fulfill({ json: { Status: 200, Data: {
+      ID: 'non-circuit', ContentID: 'non-circuit-save', Type: 1,
+      Category: 'Experiment', Subject: 'Non-circuit experiment', Description: [], Tags: [],
+      User: { ID: 'test-user', Nickname: 'Tester', Avatar: 0, AvatarRegion: 0 },
+    } } })
+  })
+  await page.goto('/#/p/Experiment/non-circuit')
+  await expect(page.locator('button.enter')).toBeDisabled()
+  release()
+  await expect(page.locator('button.enter')).toBeEnabled()
+  expect(page.url()).not.toContain('/lab')
 })

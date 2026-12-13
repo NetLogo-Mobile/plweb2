@@ -25,6 +25,7 @@ type Pending<T = unknown> = { resolve: (value: T) => void; reject: (error: Error
 export class CircuitEditorBridge {
   readonly iframe: HTMLIFrameElement
   private readonly targetOrigin: string
+  private readonly postOrigin: string
   private readonly requests = new Map<string, Pending>()
   private sequence = 0
   private closed = false
@@ -34,11 +35,18 @@ export class CircuitEditorBridge {
     this.readyResolve = resolve
     this.readyReject = reject
   })
+  private readonly initializationTimer: number
   private readonly onMessage = (event: MessageEvent<EditorMessage>) => { void this.receive(event) }
 
   constructor(container: HTMLElement, baseUrl: string) {
     const editorUrl = new URL(EDITOR_PATH, baseUrl)
     this.targetOrigin = editorUrl.origin
+    // Packaged Electron uses file: URLs, whose opaque origin cannot be a targetOrigin.
+    // Incoming messages still require the exact iframe WindowProxy and origin.
+    this.postOrigin = editorUrl.protocol === 'file:' ? '*' : editorUrl.origin
+    this.initializationTimer = window.setTimeout(() => {
+      this.readyReject(new Error('Circuit editor initialization timed out'))
+    }, 60000)
     this.iframe = document.createElement('iframe')
     this.iframe.title = '电路实验编辑器'
     this.iframe.className = 'circuit-editor-frame'
@@ -47,7 +55,7 @@ export class CircuitEditorBridge {
     this.iframe.addEventListener('load', () => {
       if (this.closed) return
       const frame = this.iframe.contentWindow
-      if (frame) frame.postMessage({ channel: CHANNEL, type: 'portal:init' }, this.targetOrigin)
+      if (frame) frame.postMessage({ channel: CHANNEL, type: 'portal:init' }, this.postOrigin)
     })
     window.addEventListener('message', this.onMessage)
     container.replaceChildren(this.iframe)
@@ -63,7 +71,7 @@ export class CircuitEditorBridge {
         reject(new Error(`Circuit editor request timed out: ${type}`))
       }, 30000)
       this.requests.set(id, { resolve: resolve as (value: unknown) => void, reject, timer })
-      this.iframe.contentWindow!.postMessage({ channel: CHANNEL, type, id, ...payload }, this.targetOrigin)
+      this.iframe.contentWindow!.postMessage({ channel: CHANNEL, type, id, ...payload }, this.postOrigin)
     })
   }
 
@@ -80,6 +88,8 @@ export class CircuitEditorBridge {
   close(): void {
     if (this.closed) return
     this.closed = true
+    window.clearTimeout(this.initializationTimer)
+    this.readyReject(new Error('Circuit editor closed'))
     window.removeEventListener('message', this.onMessage)
     for (const request of this.requests.values()) {
       window.clearTimeout(request.timer)
@@ -95,6 +105,7 @@ export class CircuitEditorBridge {
     const message = event.data
     if (!message || message.channel !== CHANNEL) return
     if (message.type === 'editor:ready') {
+      window.clearTimeout(this.initializationTimer)
       this.readyResolve()
       window.dispatchEvent(new CustomEvent('plweb2:circuit-ready'))
       return
@@ -109,6 +120,7 @@ export class CircuitEditorBridge {
     }
     if (message.type === 'editor:error') {
       const error = new Error(message.error || 'Circuit editor failed to initialize')
+      window.clearTimeout(this.initializationTimer)
       this.readyReject(error)
       window.dispatchEvent(new CustomEvent('plweb2:circuit-error', { detail: error.message }))
       return
@@ -138,7 +150,7 @@ export class CircuitEditorBridge {
 
   private reply(id: string | undefined, error?: Error, result?: unknown): void {
     if (!id || !this.iframe.contentWindow) return
-    this.iframe.contentWindow.postMessage({ channel: CHANNEL, type: 'api:response', id, error: error?.message, result }, this.targetOrigin)
+    this.iframe.contentWindow.postMessage({ channel: CHANNEL, type: 'api:response', id, error: error?.message, result }, this.postOrigin)
   }
 
   private async callPortalAPI(path: ApiPath, body: unknown): Promise<APIResult<typeof path>> {

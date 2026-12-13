@@ -2,16 +2,22 @@ import { defineComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { getData } from '@api/getData'
+import Emitter from '@services/eventEmitter'
+import { isLoggedIn, isLoginRequired } from '@services/session'
 import Header from '../components/utils/Header.tsx'
 import { CircuitEditorBridge } from '@services/editor/circuitBridge'
 import type { Result } from '../pl-serve-type-main/type/main'
 import styles from './CircuitLab.module.css'
 
-function toCircuitDocument(value: Record<string, unknown>) {
-  if (value.Experiment) return value
+function toCircuitDocument(value: Record<string, unknown>, invalidMessage: string) {
+  if (value.Experiment) {
+    if (Number((value.Experiment as Record<string, unknown>).Type) !== 0) throw new Error(invalidMessage)
+    return value
+  }
+  if (Number(value.Type) !== 0) throw new Error(invalidMessage)
   let status = value.StatusSave
   if (typeof status === 'string') status = JSON.parse(status)
-  if (!status || typeof status !== 'object') throw new Error('该社区作品没有可读取的电路存档')
+  if (!status || typeof status !== 'object') throw new Error(invalidMessage)
   const circuit = status as Record<string, unknown>
   return {
     Type: 0,
@@ -45,25 +51,52 @@ export default defineComponent({
     let removeBack: (() => void) | null = null
     let removeReady: (() => void) | null = null
     let removeError: (() => void) | null = null
+    let awaitingLogin = false
+
+    function promptLogin(result: { Status?: number; Message?: string }): boolean {
+      if (!isLoginRequired(result)) return false
+      awaitingLogin = true
+      error.value = t('user.clickToLogin')
+      Emitter.emit('loginRequired')
+      return true
+    }
 
     async function openCommunityExperiment(editor: CircuitEditorBridge) {
       const id = String(route.query.id || '')
       if (!id) return
       const category = String(route.query.category || 'Experiment')
       const summary = await getData('/Contents/GetSummary', { ContentID: id, Category: category })
-      if (summary.Status !== 200 || !summary.Data) throw new Error(summary.Message || '无法读取社区作品信息')
+      if (bridge !== editor || promptLogin(summary)) return
+      if (summary.Status !== 200 || !summary.Data) throw new Error(summary.Message || t('circuitLab.loadFailed'))
       const contentId = summary.Data.ContentID || summary.Data.ID || id
       const response = await getData('/Contents/GetExperiment', { ContentID: contentId }) as Result<unknown>
-      if (response.Status !== 200 || !response.Data) throw new Error(response.Message || '无法读取社区电路存档')
-      const document = toCircuitDocument(response.Data as Record<string, unknown>)
+      if (bridge !== editor || promptLogin(response)) return
+      if (response.Status !== 200 || !response.Data) throw new Error(response.Message || t('circuitLab.loadFailed'))
+      const document = toCircuitDocument(response.Data as Record<string, unknown>, t('circuitLab.invalidDocument'))
       await editor.load(document)
     }
+
+    async function handleUserLogin() {
+      if (!awaitingLogin || !bridge || !isLoggedIn()) return
+      const editor = bridge
+      awaitingLogin = false
+      loading.value = true
+      error.value = ''
+      try {
+        await openCommunityExperiment(editor)
+      } catch (cause) {
+        error.value = cause instanceof Error ? cause.message : String(cause)
+      } finally {
+        if (bridge === editor) loading.value = false
+      }
+    }
+    Emitter.on('userLogin', handleUserLogin)
 
     onMounted(async () => {
       if (!frameHost.value) return
       const handleBack = () => { void router.back() }
       const handleReady = () => { editorReady.value = true }
-      const handleError = (event: Event) => { error.value = String((event as CustomEvent<string>).detail || '实验编辑器启动失败') }
+      const handleError = (event: Event) => { error.value = String((event as CustomEvent<string>).detail || t('circuitLab.startupFailed')) }
       window.addEventListener('plweb2:circuit-back', handleBack)
       window.addEventListener('plweb2:circuit-ready', handleReady)
       window.addEventListener('plweb2:circuit-error', handleError)
@@ -84,7 +117,7 @@ export default defineComponent({
     })
 
     async function exportDocument() {
-      if (!bridge) return
+      if (!bridge || !editorReady.value || loading.value || error.value) return
       try {
         const snapshot = await bridge.snapshot()
         const blob = new Blob([JSON.stringify(snapshot.document, null, 1)], { type: 'application/json' })
@@ -99,6 +132,7 @@ export default defineComponent({
     }
 
     onUnmounted(() => {
+      Emitter.off('userLogin', handleUserLogin)
       removeBack?.()
       removeReady?.()
       removeError?.()
@@ -111,7 +145,7 @@ export default defineComponent({
         <Header>
           <button class={styles.back} type="button" onClick={() => router.back()} aria-label={t('circuitLab.back')}>‹</button>
           <h2 class={styles.title}>{String(route.query.title || t('circuitLab.title'))}</h2>
-          <button class={styles.export} type="button" disabled={!editorReady.value} onClick={() => void exportDocument()}>
+          <button class={styles.export} type="button" disabled={!editorReady.value || loading.value || !!error.value} onClick={() => void exportDocument()}>
             <span class={styles.exportIcon} aria-hidden="true">↧</span>
             {editorReady.value ? t('circuitLab.export') : t('circuitLab.starting')}
           </button>

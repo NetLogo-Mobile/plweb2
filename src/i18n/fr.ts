@@ -49,6 +49,9 @@ export default {
     export: 'Exporter le circuit',
     starting: 'Démarrage…',
     loading: 'Préparation de l’espace de circuit…',
+    invalidDocument: 'Cette création ne contient pas de circuit lisible.',
+    loadFailed: 'Impossible de charger l’expérience communautaire.',
+    startupFailed: 'Impossible de démarrer l’éditeur de circuits.',
   },
   user: {
     level: 'Niveau',

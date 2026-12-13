@@ -49,6 +49,9 @@ export default {
     export: 'Schaltung exportieren',
     starting: 'Wird gestartet…',
     loading: 'Schaltungsarbeitsbereich wird vorbereitet…',
+    invalidDocument: 'Dieser Community-Beitrag enthält keine lesbare Schaltungsdatei.',
+    loadFailed: 'Das Community-Experiment konnte nicht geladen werden.',
+    startupFailed: 'Der Schaltungseditor konnte nicht gestartet werden.',
   },
   user: {
     level: 'Stufe',
