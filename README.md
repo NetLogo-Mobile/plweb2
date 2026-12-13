@@ -18,7 +18,7 @@ To start a contribution follow these steps
 ### set up an environment
 
 1. Install [Pixi](https://pixi.sh/latest/installation/). The project requires Node.js >=24; Pixi provides a locked Node.js 24.x toolchain, and npm manages JavaScript dependencies.
-2. Clone the repository and enter its root directory.
+2. Install [Git LFS](https://git-lfs.com/) and run `git lfs install`. Clone with `git clone --recurse-submodules`, then enter the repository root. For an existing clone, run `git submodule update --init --recursive` and `git -C vendor/phy-engine-web lfs pull` before building. The editor's prebuilt WASM and model binaries are stored in LFS; a source-only checkout cannot run it.
 3. [Optional] If you need a faster npm registry, configure it with `pixi run npm config set registry <registry-url>`. For example, use `https://registry.npmmirror.com` in China.
 4. Run `pixi run --locked install`. This provisions the toolchain from `pixi.lock` and installs JavaScript dependencies with `npm ci`.
 
@@ -85,6 +85,7 @@ Playwright CI installs the Pixi environment with `--locked` and runs `pixi run -
 ## Project structure & interfaces
 
 - `public/`: **Add pictures and icons here**, DO NOT import them in code using relative paths.If you add a new page, please remember to add the route in `src/router/index.ts`.
+- Circuit editing: `vendor/phy-engine-web` is pinned to a Phy-Engine-Web commit. `npm run build:circuit-editor` builds its Web/WASM editor into the ignored `public/circuit-editor/` runtime. The `/lab` route embeds it same-origin; community API requests cross a typed `postMessage` bridge and are executed by this portal's `getData` service. Because the editor shares the portal origin, it is trusted code with access to portal origin storage; the bridge allowlist is a protocol restriction, not a security sandbox. Keep the pinned editor source reviewed and trusted. Update the submodule pointer to upgrade the editor, then run `npm run build`.
 - `src/views`: Pages, each page corresponds to a route.
 - `src/components/popup`: Donnot import these components in other components, use funtions from @services/pupup instead.These components are seperate from the root vue instance.
 - Each interface contains readme firls on `src/services/*`: We have frtch richtext-render popup-compoments storage errorlogger and evebt-emitter interface.

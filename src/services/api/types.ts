@@ -4,6 +4,9 @@ import type {
   Messages,
   ParamOf,
   ResultOf,
+  Param,
+  Result,
+  ID,
 } from '../../pl-serve-type-main/type/main.ts'
 
 export interface PathMap {
@@ -24,6 +27,7 @@ export interface PathMap {
   '/Users/ConfirmAvatar': Users['ConfirmAvatar']
   '/Users/Unban': Users['Unban']
 
+  '/Contents/GetExperiment': (q: Param<{ ContentID: ID }>) => Promise<Result<unknown>>
   '/Contents/QueryExperiments': Contents['QueryExperiments']
   '/Contents/GetWorkspace': Contents['GetWorkspace']
   '/Contents/GetLibrary': Contents['GetLibrary']

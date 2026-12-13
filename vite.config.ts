@@ -80,7 +80,7 @@ export default defineConfig(({ mode }) => {
         injectManifest: {
           // Include wasm so the rich-text parser remains available when the app is offline.
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,wasm}'],
-          globIgnores: ['assets/icons/logo-192.png', 'assets/icons/logo-512.png'],
+          globIgnores: ['assets/icons/logo-192.png', 'assets/icons/logo-512.png', 'circuit-editor/**'],
         },
       }),
       // The Electron plugin is enabled in development and packaged-build modes.

@@ -1,0 +1,3 @@
+[submodule "vendor/phy-engine-web"]
+	path = vendor/phy-engine-web
+	url = https://github.com/wsxiaolin/Phy-Engine-Web.git

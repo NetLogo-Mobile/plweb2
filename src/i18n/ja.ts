@@ -41,6 +41,18 @@ export default {
         '接続が遅いかデータセーバーが有効です。キャッシュされたデータを表示する場合があります。',
     },
   },
+  circuitLab: {
+    newExperiment: '新しい実験',
+    title: '回路実験室',
+    back: '戻る',
+    export: '回路をエクスポート',
+    starting: '起動中…',
+    loading: '回路ワークスペースを準備中…',
+    invalidDocument: 'この作品は読み込み可能な回路データではありません。',
+    loadFailed: 'コミュニティの実験を読み込めません。',
+    startupFailed: '回路エディターを起動できませんでした。',
+    iframeTitle: '回路実験エディター',
+  },
   user: {
     level: 'レベル',
     clickToLogin: 'ログインするをクリック',

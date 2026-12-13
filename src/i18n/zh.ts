@@ -37,6 +37,18 @@ export default {
       message: '网络速度较慢或已启用流量节省，我们可能会读取并显示缓存数据。',
     },
   },
+  circuitLab: {
+    newExperiment: '新建实验',
+    title: '电路实验',
+    back: '返回',
+    export: '导出存档',
+    starting: '正在启动…',
+    loading: '正在准备电路实验空间…',
+    invalidDocument: '该社区作品不是可读取的电路存档。',
+    loadFailed: '无法读取社区实验。',
+    startupFailed: '电路编辑器启动失败。',
+    iframeTitle: '电路实验编辑器',
+  },
   user: {
     level: '等级',
     clickToLogin: '点击登录',

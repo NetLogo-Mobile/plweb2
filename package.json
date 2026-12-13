@@ -11,8 +11,8 @@
     "devPort": 48080
   },
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "tsc --build --force && vite build",
+    "dev": "npm run build:circuit-editor && vite --host 0.0.0.0",
+    "build": "npm run build:circuit-editor && npm run build:portal --",
     "preview": "vite preview",
     "eslint": "npx eslint src/**/*.{ts,tsx,js,css} && node scripts/check-i18n.mjs",
     "eslint:fix": "npx eslint src/**/*.{ts,tsx,js,css} --fix && node scripts/check-i18n.mjs",
@@ -20,9 +20,13 @@
     "lint:i18n": "node scripts/check-i18n.mjs",
     "test:security": "node --experimental-strip-types --test scripts/security.test.mjs",
     "test:toolchain": "node --test scripts/toolchain.test.mjs",
-    "electron:dev": "vite --mode electron",
-    "electron:build": "vite build --mode electron-build && electron-builder",
-    "electron:preview": "vite preview --mode electron"
+    "test:circuit-bridge": "node --test scripts/circuit-bridge.test.mjs",
+    "electron:dev": "npm run build:circuit-editor && vite --mode electron",
+    "electron:build": "npm run build:circuit-editor && npm run electron:build:portal",
+    "electron:preview": "vite preview --mode electron",
+    "build:circuit-editor": "node scripts/build-with-circuit-editor.mjs",
+    "build:portal": "tsc --build --force && vite build",
+    "electron:build:portal": "vite build --mode electron-build && electron-builder"
   },
   "dependencies": {
     "@fingerprintjs/fingerprintjs": "^5.0.1",

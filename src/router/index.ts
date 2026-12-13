@@ -27,6 +27,12 @@ const routes: RouteRecordRaw[] = [
     meta: { keepAlive: true },
   },
   {
+    path: '/lab',
+    name: 'CircuitLab',
+    component: () => import('../views/CircuitLab.tsx'),
+    meta: { keepAlive: false },
+  },
+  {
     path: '/c/:category/:id/:name',
     name: 'Comments',
     component: () => import('../views/Comments.tsx'),

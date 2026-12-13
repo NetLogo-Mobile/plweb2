@@ -42,6 +42,18 @@ export default {
         'La connexion est lente ou l’économiseur de données est activé. Des données en cache peuvent être affichées.',
     },
   },
+  circuitLab: {
+    newExperiment: 'Nouvelle expérience',
+    title: 'Laboratoire de circuits',
+    back: 'Retour',
+    export: 'Exporter le circuit',
+    starting: 'Démarrage…',
+    loading: 'Préparation de l’espace de circuit…',
+    invalidDocument: 'Cette création ne contient pas de circuit lisible.',
+    loadFailed: 'Impossible de charger l’expérience communautaire.',
+    startupFailed: 'Impossible de démarrer l’éditeur de circuits.',
+    iframeTitle: 'Éditeur d’expériences de circuits',
+  },
   user: {
     level: 'Niveau',
     clickToLogin: 'Cliquez pour vous connecter',

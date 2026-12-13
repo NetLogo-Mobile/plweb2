@@ -42,6 +42,18 @@ export default {
         'Die Verbindung ist langsam oder der Datensparmodus ist aktiv. Möglicherweise werden Daten aus dem Cache angezeigt.',
     },
   },
+  circuitLab: {
+    newExperiment: 'Neues Experiment',
+    title: 'Schaltungslabor',
+    back: 'Zurück',
+    export: 'Schaltung exportieren',
+    starting: 'Wird gestartet…',
+    loading: 'Schaltungsarbeitsbereich wird vorbereitet…',
+    invalidDocument: 'Dieser Community-Beitrag enthält keine lesbare Schaltungsdatei.',
+    loadFailed: 'Das Community-Experiment konnte nicht geladen werden.',
+    startupFailed: 'Der Schaltungseditor konnte nicht gestartet werden.',
+    iframeTitle: 'Schaltungsexperiment-Editor',
+  },
   user: {
     level: 'Stufe',
     clickToLogin: 'Zum Anmelden klicken',

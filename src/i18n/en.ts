@@ -40,6 +40,18 @@ export default {
       message: 'Your connection is slow or data saving is enabled. Cached data may be shown.',
     },
   },
+  circuitLab: {
+    newExperiment: 'New experiment',
+    title: 'Circuit lab',
+    back: 'Go back',
+    export: 'Export circuit',
+    starting: 'Starting…',
+    loading: 'Preparing the circuit workspace…',
+    invalidDocument: 'This community item is not a readable circuit save.',
+    loadFailed: 'Unable to load the community experiment.',
+    startupFailed: 'The circuit editor failed to start.',
+    iframeTitle: 'Circuit experiment editor',
+  },
   user: {
     level: 'Level',
     clickToLogin: 'Click to login',
