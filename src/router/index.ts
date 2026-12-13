@@ -15,12 +15,6 @@ const routes: RouteRecordRaw[] = [
     meta: { keepAlive: true },
   },
   {
-    path: '/my',
-    name: 'my',
-    component: () => import('../views/My.tsx'),
-    meta: { keepAlive: true },
-  },
-  {
     path: '/n',
     name: 'notifications',
     component: () => import('../views/Notifications.tsx'),

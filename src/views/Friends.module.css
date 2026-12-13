@@ -5,7 +5,7 @@
 .item {
   position: absolute;
   width: 100%;
-  height: calc(100% - 198px - env(safe-area-inset-bottom, 0px));
+  height: calc(100% - 160px);
   overflow-x: hidden;
   background-color: #ccc3;
 }

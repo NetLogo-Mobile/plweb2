@@ -67,7 +67,6 @@ test.describe('错误状态与边界 (Error Handling)', () => {
     await expect(page.locator('#blackhole .loading')).not.toBeVisible()
     const errorDialog = page.getByRole('dialog')
     await expect(errorDialog).toBeVisible()
-    await expect(page.locator('.blocking-loading')).toHaveCount(0)
     await expect(errorDialog.getByRole('heading')).toHaveText(/请求超时了|The request timed out/)
     await expect(errorDialog.getByRole('button', { name: /^(重试|Retry)$/ })).toBeVisible()
   })
@@ -94,8 +93,7 @@ test.describe('错误状态与边界 (Error Handling)', () => {
       })
     })
 
-    // Seed the cache before mounting a page that loads this library.
-    await page.goto('/#/about')
+    await page.goto('/')
     await waitForPageReady(page)
     await page.evaluate(async () => {
       const cacheModulePath = '/src/services/api/cache.ts'

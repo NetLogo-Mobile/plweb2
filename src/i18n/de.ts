@@ -87,9 +87,6 @@ export default {
     copyExternalLink: 'Externen Link kopieren',
     copyID: 'ID kopieren',
     changeAvatar: 'Avatar ändern',
-    basicInfo: 'Basisinformationen',
-    securityCenter: 'Sicherheitscenter',
-    relations: 'Folge ich und Follower',
   },
   comments: {
     placeholder: 'Hinterlassen Sie eine freundliche Nachricht',
@@ -658,23 +655,10 @@ export default {
     type8: 'Du wirst keinen Erfolg erhalten',
   },
   footer: {
-    home: 'Experimente',
+    home: 'Startseite',
     blackHole: 'Schwarzes Loch',
-    my: 'Meine Seite',
     friends: 'Freunde',
     notifications: 'Benachrichtigungen',
-  },
-  my: {
-    title: 'Mein Labor',
-    localExperiments: 'Lokale Experimente',
-    bridgePending: 'Lokal',
-    localExperimentsEmpty: 'Die lokale Experiment-Anbindung ist noch nicht verfügbar',
-    experiments: 'Meine Experimente',
-    discussions: 'Meine Diskussionen',
-    supportedExperiments: 'Unterstützte Experimente',
-    supportedDiscussions: 'Unterstützte Diskussionen',
-    favorites: 'Meine Lieblings-Experimente',
-    openList: 'Liste ansehen',
   },
   ui: {
     messages: {

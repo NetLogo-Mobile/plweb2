@@ -1,7 +1,6 @@
 .item {
   box-sizing: border-box;
-  /* Header (50px), tabs including pane padding (54px), footer (88px). */
-  height: calc(100dvh - 192px - env(safe-area-inset-bottom, 0px));
+  height: calc(100dvh - 150px);
 }
 
 @media (min-aspect-ratio: 1/1) {

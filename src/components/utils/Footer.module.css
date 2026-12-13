@@ -1,9 +1,8 @@
 .footer {
-  box-sizing: border-box;
-  height: calc(88px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  height: 50px;
   position: fixed;
   bottom: 0;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
   left: env(safe-area-inset-left, 0px);
   right: env(safe-area-inset-right, 0px);
   background-color: white;
@@ -16,8 +15,8 @@
   display: flex;
   justify-content: space-around;
   align-items: center;
-  height: 88px;
-  max-width: none;
+  height: 50px;
+  max-width: 1024px;
   margin: 0 auto;
   padding: 0 4px;
 }
@@ -44,49 +43,25 @@
 }
 
 .nav a svg,
-.nav button svg,
-.navIcon {
-  width: 36px;
-  height: 36px;
-}
-
-.navIcon {
-  display: block;
-  flex: 0 0 36px;
-  margin-top: 0 !important;
-  background-color: currentColor;
-  mask-position: center;
-  mask-repeat: no-repeat;
-  mask-size: contain;
-  -webkit-mask-position: center;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-size: contain;
+.nav button svg {
+  width: 20px;
+  height: 20px;
 }
 
 .nav a span,
 .nav button span {
+  font-size: 12px;
+  font-weight: 500;
   margin-top: 4px;
-  font-size: 15px;
-  font-weight: 400;
 }
 
 .nav a .notificationIconWrapper {
   position: relative;
   display: inline-flex;
-  width: 36px;
-  height: 36px;
   margin-top: 0;
 }
 
 .notificationDot {
-  position: absolute;
-  top: 2px;
-  right: 1px;
-  width: 7px;
-  height: 7px;
-  border: 1.5px solid white;
-  border-radius: 50%;
-  background: #e5484d;
   pointer-events: none;
 }
 

@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n'
 import type { ExperimentQuery, Summary } from '@services/../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
-import { describeApiError } from '@i18n/apiErrorText'
 import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
@@ -16,14 +15,11 @@ export default defineComponent({
   name: 'WorksList',
   props: {
     row: Number,
-    // Dashboard previews load one short page without pagination notices.
-    preview: Boolean,
     q: Object as PropType<Partial<ExperimentQuery>>,
   },
   setup(props) {
     const { t } = useI18n()
     const items = ref<Summary[]>([])
-    const previewError = ref<string | null>(null)
     const from = ref('')
     const isGettingData = ref(false)
     const skip = ref(0)
@@ -40,7 +36,6 @@ export default defineComponent({
       }
       if (isGettingData.value) return
       isGettingData.value = true
-      previewError.value = null
 
       try {
         const request = {
@@ -58,7 +53,7 @@ export default defineComponent({
             Special: null,
             From: from.value === '' ? null : from.value,
             Skip: skip.value,
-            Take: props.preview ? 3 : 24,
+            Take: 24,
             Days: 0,
             Sort: 0,
             ShowAnnouncement: false,
@@ -71,10 +66,6 @@ export default defineComponent({
           return
         }
         if (getProjectsRes.Status !== 200) {
-          if (props.preview) {
-            previewError.value = describeApiError(getProjectsRes).message
-            return
-          }
           showApiError(getProjectsRes, handleLoad)
           if (isLoginRequired(getProjectsRes)) {
             awaitingLogin = true
@@ -94,27 +85,17 @@ export default defineComponent({
         }
         awaitingLogin = false
         if (!getProjectsRes.Data) {
-          if (props.preview) {
-            previewError.value = describeApiError({
-              Status: 500,
-              Message: 'Server.Exception',
-            }).message
-            return
-          }
           showApiError({ Status: 500, Message: 'Server.Exception' }, handleLoad)
           return
         }
-        if (props.preview || getProjectsRes.Data.$values.length < 24) {
-          if (!props.preview && !hasInformed.value)
+        if (getProjectsRes.Data.$values.length < 24) {
+          if (!hasInformed.value)
             showMessage('warning', t('ui.messages.noMore'), { duration: 1000 })
           noMore.value = true
         }
         skip.value += 24
         items.value.push(...getProjectsRes.Data.$values)
         from.value = items.value[items.value.length - 1]?.ID || ''
-      } catch (error) {
-        if (!props.preview) throw error
-        previewError.value = describeApiError({ Status: 0, Message: 'Network Error' }).message
       } finally {
         isGettingData.value = false
       }
@@ -137,26 +118,20 @@ export default defineComponent({
 
     void handleLoad()
 
-    return () =>
-      previewError.value ? (
-        <div role="status">
-          <p>{previewError.value}</p>
-          <button onClick={handleLoad}>{t('errors.retry')}</button>
-        </div>
-      ) : (
-        <InfiniteScroll initialItems={items.value} hasMore={!noMore.value} onLoad={handleLoad}>
-          {{
-            default: ({ items }: { items: unknown[] }) => (
-              <NGrid cols={props.row || 3} xGap={16} yGap={16} responsive="screen">
-                {(items as Summary[]).map((item) => (
-                  <NGi key={item.ID}>
-                    <Works item={item} showName={!props.q?.UserID} />
-                  </NGi>
-                ))}
-              </NGrid>
-            ),
-          }}
-        </InfiniteScroll>
-      )
+    return () => (
+      <InfiniteScroll initialItems={items.value} hasMore={!noMore.value} onLoad={handleLoad}>
+        {{
+          default: ({ items }: { items: unknown[] }) => (
+            <NGrid cols={props.row || 3} xGap={16} yGap={16} responsive="screen">
+              {(items as Summary[]).map((item) => (
+                <NGi key={item.ID}>
+                  <Works item={item} showName={!props.q?.UserID} />
+                </NGi>
+              ))}
+            </NGrid>
+          ),
+        }}
+      </InfiniteScroll>
+    )
   },
 })
