@@ -39,10 +39,18 @@ try {
   assert.match(new URL(frameUrl, page.url()).protocol, /^file:$/)
   const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
   assert.match(policy, /frame-src 'self'/)
-  const downloadPromise = page.waitForEvent('download', { timeout: 30_000 })
-  await page.getByTestId('circuit-export').click()
-  const download = await downloadPromise
-  assert.equal(download.suggestedFilename(), 'circuit.plsave')
+  const exportButton = page.getByTestId('circuit-export')
+  const exportEnabled = await exportButton.isEnabled()
+  assert.equal(exportEnabled, true, 'circuit export button should be enabled after editor startup')
+  try {
+    const downloadPromise = page.waitForEvent('download', { timeout: 30_000 })
+    await exportButton.click()
+    const download = await downloadPromise
+    assert.equal(download.suggestedFilename(), 'circuit.plsave')
+  } catch (error) {
+    const editorText = await frame.locator('body').innerText().catch(() => '')
+    throw new Error(`${error instanceof Error ? error.message : String(error)}\nExport enabled: ${exportEnabled}\nEditor: ${editorText}\nElectron renderer errors:\n${failures.join('\n')}`)
+  }
   assert.deepEqual(failures, [], `Electron renderer logged errors: ${failures.join('\n')}`)
 } finally {
   await app.close()
