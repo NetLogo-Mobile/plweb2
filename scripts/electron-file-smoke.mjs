@@ -9,7 +9,15 @@ const appPath = resolve(`dist_electron/${packageDirectory}/${name.toLowerCase()}
 await access(appPath)
 const app = await electron.launch({
   executablePath: appPath,
-  args: ['--no-sandbox', '--enable-logging'],
+  args: [
+    '--no-sandbox',
+    '--enable-logging',
+    '--enable-webgl',
+    '--ignore-gpu-blocklist',
+    '--use-gl=angle',
+    '--use-angle=swiftshader',
+    '--enable-unsafe-swiftshader',
+  ],
 })
 try {
   const page = await app.firstWindow()
@@ -17,10 +25,15 @@ try {
   page.on('console', message => {
     if (message.type() === 'error') failures.push(message.text())
   })
+  page.on('pageerror', error => failures.push(error.message))
   await page.evaluate(() => { location.hash = '/lab' })
   const frame = page.frameLocator('iframe')
   await frame.locator('#viewport').waitFor({ state: 'visible', timeout: 90_000 })
-  await frame.locator('#loading').waitFor({ state: 'detached', timeout: 90_000 })
+  try {
+    await frame.locator('#loading').waitFor({ state: 'detached', timeout: 90_000 })
+  } catch (error) {
+    throw new Error(`${error instanceof Error ? error.message : String(error)}\nElectron renderer errors:\n${failures.join('\n')}`)
+  }
   assert.match(page.url(), /^file:/)
   const frameUrl = await page.locator('iframe').getAttribute('src')
   assert.match(new URL(frameUrl, page.url()).protocol, /^file:$/)
