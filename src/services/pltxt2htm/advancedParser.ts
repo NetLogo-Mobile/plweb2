@@ -1,5 +1,6 @@
 import { getWasmInstance } from './wasmLoader'
 import { getDeallocator } from './deallocator'
+import { escapePlainText, splitIntoSafeChunks } from './sizeGuard'
 import hljs from 'highlight.js'
 import mermaid from 'mermaid'
 import renderMathInElement from 'katex/contrib/auto-render'
@@ -89,16 +90,31 @@ async function advancedParser(
   return result
 }
 
+async function parseSourceChunks(source: string, context: ParseContext): Promise<string> {
+  const host = context.host ?? getPath('/@root')
+  const project = context.project ?? ''
+  const visitor = context.visitorId ?? ''
+  const author = context.authorId ?? ''
+  const coauthors = context.coauthorIds?.filter(Boolean).join(',') || 'None'
+
+  // WASM 解析器对超大输入（~63KiB UTF-8）会内存越界并永久污染实例。
+  // 切成安全小块逐段解析；单片仍崩溃时降级为转义纯文本，保证页面存活。
+  const chunks = splitIntoSafeChunks(source)
+  let rawHtml = ''
+  for (const chunk of chunks) {
+    try {
+      rawHtml += await advancedParser(chunk, host, project, visitor, author, coauthors)
+    } catch (error) {
+      console.warn('[pltxt2htm] advanced parser failed on a chunk; rendering it as escaped plain text', error)
+      rawHtml += escapePlainText(chunk)
+    }
+  }
+  return rawHtml
+}
+
 async function parse(source: string, context: ParseContext = {}) {
   if (!source) return ''
-  const rawHtml = await advancedParser(
-    source,
-    context.host ?? getPath('/@root'),
-    context.project ?? '',
-    context.visitorId ?? '',
-    context.authorId ?? '',
-    context.coauthorIds?.filter(Boolean).join(',') || 'None',
-  )
+  const rawHtml = await parseSourceChunks(source, context)
 
   if (!rawHtml) return ''
   const tempDiv = document.createElement('div')
