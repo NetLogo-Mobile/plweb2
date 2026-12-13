@@ -1,0 +1,22 @@
+{
+ "gitHead": "e0fc026f7fe8",
+ "generatedAt": "2026-10-24T00:05:40",
+ "extractConfig": {
+  "MIRROR_FIX": "s3gen",
+  "BAKE_FBX_M": "0",
+  "KEEP_PIN_MESHES": "1",
+  "GEOMETRIC_BAKE_FBXS": "*",
+  "NODE_LOCAL_YFLIP": [
+   [
+    "Simple Switch",
+    "Switch Pole"
+   ]
+  ],
+  "NODE_MESH_WINDING_FLIP": [
+   [
+    "Simple Switch",
+    "Pole"
+   ]
+  ]
+ }
+}

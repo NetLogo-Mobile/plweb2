@@ -1,0 +1,3066 @@
+[
+ {
+  "ModelID": "Basic Capacitor",
+  "FriendlyName": "电容",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Basic_Capacitor.glb",
+  "glbBytes": 531432
+ },
+ {
+  "ModelID": "Basic Diode",
+  "FriendlyName": "二极管",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Basic_Diode.glb",
+  "glbBytes": 526700
+ },
+ {
+  "ModelID": "Basic Inductor",
+  "FriendlyName": "电感",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Basic_Inductor.glb",
+  "glbBytes": 784564
+ },
+ {
+  "ModelID": "Current Source",
+  "FriendlyName": "电流源",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Positive Pin",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Negative Pin",
+    "position": [
+     0.06,
+     0.01999998,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Current_Source.glb",
+  "glbBytes": 3653924
+ },
+ {
+  "ModelID": "Ground Component",
+  "FriendlyName": "接地元件",
+  "Categories": [
+   "模拟电路",
+   "数字电路",
+   "家庭电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Ground_Component.glb",
+  "glbBytes": 390172
+ },
+ {
+  "ModelID": "Light-Emitting Diode",
+  "FriendlyName": "发光二极管",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Light-Emitting_Diode.glb",
+  "glbBytes": 914196
+ },
+ {
+  "ModelID": "Mutual Inductor",
+  "FriendlyName": "理想互感",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06276500108295244,
+     0.019999999810800542,
+     -0.02500000118113918
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06276499268295042,
+     0.020000008398299282,
+     -0.024999997415239034
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.06276500108462636,
+     0.020007972792278797,
+     0.024812026861410742
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     0.06276499268295163,
+     0.020000004504999114,
+     0.025000001181138612
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Mutual_Inductor.glb",
+  "glbBytes": 624604
+ },
+ {
+  "ModelID": "N-MOSFET",
+  "FriendlyName": "N-MOSFET",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     0.03
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     -0.03
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "N-MOSFET.glb",
+  "glbBytes": 908080
+ },
+ {
+  "ModelID": "Operational Amplifier",
+  "FriendlyName": "运算放大器",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.03
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     0.03
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Operational_Amplifier.glb",
+  "glbBytes": 908080
+ },
+ {
+  "ModelID": "P-MOSFET",
+  "FriendlyName": "P-MOSFET",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.03
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -0.03
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "P-MOSFET.glb",
+  "glbBytes": 908088
+ },
+ {
+  "ModelID": "Rectifier",
+  "FriendlyName": "全波整流器",
+  "Categories": [
+   "模拟电路",
+   "家庭电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.01999998,
+     -0.025
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.01999998,
+     -0.025
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.06,
+     0.01999998,
+     0.025
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     0.06,
+     0.01999998,
+     0.025
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Rectifier.glb",
+  "glbBytes": 725008
+ },
+ {
+  "ModelID": "Relay Component",
+  "FriendlyName": "继电器",
+  "Categories": [
+   "模拟电路",
+   "家庭电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -1.06,
+     0.02,
+     -0.025
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -1.0,
+     0.05,
+     0.0
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -1.06,
+     0.02,
+     0.025
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     -0.94,
+     0.02,
+     -0.025
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 5",
+    "position": [
+     -0.94,
+     0.02,
+     0.025
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Relay_Component.glb",
+  "glbBytes": 700508
+ },
+ {
+  "ModelID": "Tapped Transformer",
+  "FriendlyName": "中心抽头变压器",
+  "Categories": [
+   "模拟电路",
+   "家庭电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.025
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -0.025
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.06,
+     0.02,
+     0.025
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     0.06,
+     0.02,
+     0.025
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 5",
+    "position": [
+     -0.0,
+     0.01999998,
+     0.025
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Tapped_Transformer.glb",
+  "glbBytes": 582780
+ },
+ {
+  "ModelID": "Transformer",
+  "FriendlyName": "理想变压器",
+  "Categories": [
+   "模拟电路",
+   "家庭电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.025
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -0.025
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.06,
+     0.02,
+     0.025
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     0.06,
+     0.02,
+     0.025
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Transformer.glb",
+  "glbBytes": 561484
+ },
+ {
+  "ModelID": "Transistor",
+  "FriendlyName": "三极管",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -5.2453667999999994e-09
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.0600000021855695,
+     0.02,
+     -0.0249999947546332
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.059999997814430495,
+     0.02,
+     0.025000005245366802
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Transistor.glb",
+  "glbBytes": 938904
+ },
+ {
+  "ModelID": "Battery Source",
+  "FriendlyName": "一节电池",
+  "Categories": [
+   "基础电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Battery_Source.glb",
+  "glbBytes": 816540
+ },
+ {
+  "ModelID": "Buzzer",
+  "FriendlyName": "蜂鸣器",
+  "Categories": [
+   "基础电路",
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Buzzer.glb",
+  "glbBytes": 665852
+ },
+ {
+  "ModelID": "DPDT Switch",
+  "FriendlyName": "双刀双掷开关",
+  "Categories": [
+   "基础电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.035
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.0,
+     0.02,
+     0.035
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.035
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     -0.06,
+     0.02,
+     -0.035
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 5",
+    "position": [
+     -0.0,
+     0.02,
+     -0.035
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 6",
+    "position": [
+     0.06,
+     0.02,
+     -0.035
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "DPDT_Switch.glb",
+  "glbBytes": 605616
+ },
+ {
+  "ModelID": "Incandescent Lamp",
+  "FriendlyName": "白炽灯泡",
+  "Categories": [
+   "基础电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Incandescent_Lamp.glb",
+  "glbBytes": 1043728
+ },
+ {
+  "ModelID": "Push Switch",
+  "FriendlyName": "按钮开关",
+  "Categories": [
+   "基础电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Push_Switch.glb",
+  "glbBytes": 443772
+ },
+ {
+  "ModelID": "Resistor",
+  "FriendlyName": "定值电阻",
+  "Categories": [
+   "基础电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Resistor.glb",
+  "glbBytes": 566148
+ },
+ {
+  "ModelID": "SPDT Switch",
+  "FriendlyName": "单刀双掷开关",
+  "Categories": [
+   "基础电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.022
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.0,
+     0.02,
+     0.022
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.022
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "SPDT_Switch.glb",
+  "glbBytes": 471800
+ },
+ {
+  "ModelID": "Simple Switch",
+  "FriendlyName": "简单开关",
+  "Categories": [
+   "基础电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Simple_Switch.glb",
+  "glbBytes": 440776
+ },
+ {
+  "ModelID": "Slide Rheostat",
+  "FriendlyName": "滑动变阻器",
+  "Categories": [
+   "基础电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.00038312002500000004,
+     0.0018952852500000001,
+     -0.006040406999999999
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.00038312002500000004,
+     0.0018952852500000001,
+     -0.006040406999999999
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.00038312002500000004,
+     0.0018952852500000001,
+     -0.006040406999999999
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     0.00038312002500000004,
+     0.0018952852500000001,
+     -0.006040406999999999
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Slide_Rheostat.glb",
+  "glbBytes": 1257812
+ },
+ {
+  "ModelID": "Student Source",
+  "FriendlyName": "学生电源",
+  "Categories": [
+   "基础电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.0,
+     0.067860365,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.0,
+     0.067860365,
+     0.0
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.12740004,
+     0.067860365,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     0.17779994,
+     0.067860365,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Student_Source.glb",
+  "glbBytes": 197008
+ },
+ {
+  "ModelID": "Comparator",
+  "FriendlyName": "比较器",
+  "Categories": [
+   "模拟电路",
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Comparator.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "Full Adder",
+  "FriendlyName": "全加器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Full_Adder.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "Full Subtractor",
+  "FriendlyName": "全减器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Full_Subtractor.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "Half Adder",
+  "FriendlyName": "半加器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Half_Adder.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "Half Subtractor",
+  "FriendlyName": "半减器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Half_Subtractor.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "Multiplier",
+  "FriendlyName": "二位乘法器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Multiplier.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "Pulse Source",
+  "FriendlyName": "脉冲波发生器",
+  "Categories": [
+   "模拟电路",
+   "数字电路"
+  ],
+  "pins": [
+   {
+    "name": "Positive Pin",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Negative Pin",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Pulse_Source.glb",
+  "glbBytes": 3653916
+ },
+ {
+  "ModelID": "Sawtooth Source",
+  "FriendlyName": "锯齿波发生器",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Positive Pin",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Negative Pin",
+    "position": [
+     0.06,
+     0.01999998,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Sawtooth_Source.glb",
+  "glbBytes": 3653924
+ },
+ {
+  "ModelID": "Schmitt Trigger",
+  "FriendlyName": "施密特触发器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.01999998,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Schmitt_Trigger.glb",
+  "glbBytes": 3654136
+ },
+ {
+  "ModelID": "Sinewave Source",
+  "FriendlyName": "正弦波发生器",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Positive Pin",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Negative Pin",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Sinewave_Source.glb",
+  "glbBytes": 3653916
+ },
+ {
+  "ModelID": "Square Source",
+  "FriendlyName": "方波发生器",
+  "Categories": [
+   "模拟电路",
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Positive Pin",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Negative Pin",
+    "position": [
+     0.06,
+     0.01999998,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Square_Source.glb",
+  "glbBytes": 3653924
+ },
+ {
+  "ModelID": "Triangle Source",
+  "FriendlyName": "三角波发生器",
+  "Categories": [
+   "模拟电路"
+  ],
+  "pins": [
+   {
+    "name": "Positive Pin",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Negative Pin",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Triangle_Source.glb",
+  "glbBytes": 3653916
+ },
+ {
+  "ModelID": "8bit Display",
+  "FriendlyName": "八位显示器",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.07
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     -0.023
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.06,
+     0.02,
+     0.023
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     -0.06,
+     0.02,
+     0.07
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 5",
+    "position": [
+     0.06,
+     0.02,
+     -0.07
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 6",
+    "position": [
+     0.06,
+     0.02,
+     -0.023
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 7",
+    "position": [
+     0.06,
+     0.02,
+     0.023
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 8",
+    "position": [
+     0.06,
+     0.02,
+     0.07
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "8bit_Display.glb",
+  "glbBytes": 1572920
+ },
+ {
+  "ModelID": "Color Light-Emitting Diode",
+  "FriendlyName": "彩色发光二极管",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.09,
+     0.02,
+     -0.035
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.09,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.09,
+     0.02,
+     0.035
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     0.09,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Color_Light-Emitting_Diode.glb",
+  "glbBytes": 956736
+ },
+ {
+  "ModelID": "Dual Light-Emitting Diode",
+  "FriendlyName": "演示发光二极管",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Dual_Light-Emitting_Diode.glb",
+  "glbBytes": 1217588
+ },
+ {
+  "ModelID": "Electric Bell",
+  "FriendlyName": "电铃",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.01999998,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.01999998,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Electric_Bell.glb",
+  "glbBytes": 861788
+ },
+ {
+  "ModelID": "Electric Fan",
+  "FriendlyName": "小电扇",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "对象040",
+    "position": [
+     -0.06,
+     0.02,
+     -9.676555e-10
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "对象045",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Electric_Fan.glb",
+  "glbBytes": 1262892
+ },
+ {
+  "ModelID": "Musical Box",
+  "FriendlyName": "八音盒",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Musical_Box.glb",
+  "glbBytes": 2581192
+ },
+ {
+  "ModelID": "Resistance Law",
+  "FriendlyName": "电阻定律实验",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.14,
+     0.019999999999999997,
+     0.0472
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.14,
+     0.019999999999999997,
+     0.0151
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.14,
+     0.019999999999999997,
+     -0.019899998
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     -0.14,
+     0.019999999999999997,
+     -0.052199997
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 5",
+    "position": [
+     0.14,
+     0.019999999999999997,
+     0.0472
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 6",
+    "position": [
+     0.14,
+     0.019999999999999997,
+     0.0151
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 7",
+    "position": [
+     0.14,
+     0.019999999999999997,
+     -0.019899998
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 8",
+    "position": [
+     0.14,
+     0.019999999999999997,
+     -0.052199997
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Resistance_Law.glb",
+  "glbBytes": 550608
+ },
+ {
+  "ModelID": "Simple Instrument",
+  "FriendlyName": "简单乐器",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.01999998,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.01999998,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Simple_Instrument.glb",
+  "glbBytes": 1351392
+ },
+ {
+  "ModelID": "Solenoid",
+  "FriendlyName": "通电螺线管",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.0115499943,
+     0.18705,
+     -0.04485
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.0055500045,
+     0.18705,
+     -0.042750003
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.021899991,
+     0.18705,
+     -0.044400003
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     0.0231000105,
+     0.18705,
+     -0.0421499985
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Solenoid.glb",
+  "glbBytes": 1392568
+ },
+ {
+  "ModelID": "Spark Gap",
+  "FriendlyName": "火花隙",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.0399999982515444,
+     0.02,
+     0.0200000034969112
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.0400000017484556,
+     0.02,
+     0.019999996503088802
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Spark_Gap.glb",
+  "glbBytes": 642904
+ },
+ {
+  "ModelID": "Tesla Coil",
+  "FriendlyName": "特斯拉线圈",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.055,
+     0.01999998,
+     -4.8082528999999995e-09
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.055,
+     0.01999998,
+     4.8082528999999995e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Tesla_Coil.glb",
+  "glbBytes": 1574368
+ },
+ {
+  "ModelID": "Air Switch",
+  "FriendlyName": "空气开关",
+  "Categories": [
+   "家庭电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.05258000196673327,
+     0.05016,
+     -0.01562000362909114
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.05468003024084011,
+     0.05016,
+     -0.015620023221520465
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Air_Switch.glb",
+  "glbBytes": 576176
+ },
+ {
+  "ModelID": "Fuse Component",
+  "FriendlyName": "保险丝",
+  "Categories": [
+   "家庭电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.062,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.057999999999999996,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Fuse_Component.glb",
+  "glbBytes": 443104
+ },
+ {
+  "ModelID": "Simple Ammeter",
+  "FriendlyName": "直流安培表",
+  "Categories": [
+   "仪器仪表"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.048700002,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.0030000003,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.040899998,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Simple_Ammeter.glb",
+  "glbBytes": 998020
+ },
+ {
+  "ModelID": "Electricity Meter",
+  "FriendlyName": "电能表",
+  "Categories": [
+   "仪器仪表",
+   "家庭电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.05460000000000001,
+     0.03906002465535981,
+     0.10969005076839908
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.022400000000000003,
+     0.03906002465535981,
+     0.10969005076839908
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.022400000000000003,
+     0.039060055455376524,
+     0.10969008576841432
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     0.05460000000000001,
+     0.039060055455376524,
+     0.10969008576841432
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Electricity_Meter.glb",
+  "glbBytes": 1128284
+ },
+ {
+  "ModelID": "Galvanometer",
+  "FriendlyName": "灵敏电流计",
+  "Categories": [
+   "仪器仪表"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.048700002,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.0030000003,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.040899998,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Galvanometer.glb",
+  "glbBytes": 997964
+ },
+ {
+  "ModelID": "Microammeter",
+  "FriendlyName": "微安表",
+  "Categories": [
+   "仪器仪表"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.048700002,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.0030000003,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.040899998,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Microammeter.glb",
+  "glbBytes": 997976
+ },
+ {
+  "ModelID": "Multimeter",
+  "FriendlyName": "万用表",
+  "Categories": [
+   "仪器仪表"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06480000829050442,
+     0.031200000000000002,
+     0.09100000139416699
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.0648000096740289,
+     0.031200000000000002,
+     0.11700000277769146
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Multimeter.glb",
+  "glbBytes": 1115840
+ },
+ {
+  "ModelID": "Resistance Box",
+  "FriendlyName": "电阻箱",
+  "Categories": [
+   "仪器仪表"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.061731815,
+     0.10452074,
+     -0.05106175
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06360203,
+     0.10452074,
+     -0.050437808
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Resistance_Box.glb",
+  "glbBytes": 967312
+ },
+ {
+  "ModelID": "Simple Voltmeter",
+  "FriendlyName": "直流电压表",
+  "Categories": [
+   "仪器仪表"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.048700002,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.0030000003,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.040899998,
+     0.032700002,
+     0.063
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Simple_Voltmeter.glb",
+  "glbBytes": 997960
+ },
+ {
+  "ModelID": "8bit Input",
+  "FriendlyName": "八位输入器",
+  "Categories": [
+   "演示元件"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.07
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     -0.023
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     -0.06,
+     0.02,
+     0.023
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 4",
+    "position": [
+     -0.06,
+     0.02,
+     0.07
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 5",
+    "position": [
+     0.06,
+     0.02,
+     -0.07
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 6",
+    "position": [
+     0.06,
+     0.02,
+     -0.023
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 7",
+    "position": [
+     0.06,
+     0.02,
+     0.023
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 8",
+    "position": [
+     0.06,
+     0.02,
+     0.07
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "8bit_Input.glb",
+  "glbBytes": 3782324
+ },
+ {
+  "ModelID": "And Gate",
+  "FriendlyName": "与门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "And_Gate.glb",
+  "glbBytes": 628848
+ },
+ {
+  "ModelID": "Imp Gate",
+  "FriendlyName": "蕴含门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Imp_Gate.glb",
+  "glbBytes": 632672
+ },
+ {
+  "ModelID": "Logic Input",
+  "FriendlyName": "逻辑输入",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Logic_Input.glb",
+  "glbBytes": 1948056
+ },
+ {
+  "ModelID": "Logic Output",
+  "FriendlyName": "逻辑输出",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Logic_Output.glb",
+  "glbBytes": 1912940
+ },
+ {
+  "ModelID": "Nand Gate",
+  "FriendlyName": "与非门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Nand_Gate.glb",
+  "glbBytes": 629548
+ },
+ {
+  "ModelID": "Nimp Gate",
+  "FriendlyName": "蕴含非门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Nimp_Gate.glb",
+  "glbBytes": 630220
+ },
+ {
+  "ModelID": "No Gate",
+  "FriendlyName": "非门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -5.2453667999999994e-09
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     5.2453667999999994e-09
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "No_Gate.glb",
+  "glbBytes": 607968
+ },
+ {
+  "ModelID": "Nor Gate",
+  "FriendlyName": "或非门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Nor_Gate.glb",
+  "glbBytes": 632004
+ },
+ {
+  "ModelID": "Or Gate",
+  "FriendlyName": "或门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Or_Gate.glb",
+  "glbBytes": 632176
+ },
+ {
+  "ModelID": "Xnor Gate",
+  "FriendlyName": "同或门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Xnor_Gate.glb",
+  "glbBytes": 633904
+ },
+ {
+  "ModelID": "Xor Gate",
+  "FriendlyName": "异或门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     -0.06,
+     0.02,
+     0.02
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Xor_Gate.glb",
+  "glbBytes": 633168
+ },
+ {
+  "ModelID": "Yes Gate",
+  "FriendlyName": "是门",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     -5.2453667999999994e-09
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     5.2453667999999994e-09
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Yes_Gate.glb",
+  "glbBytes": 608204
+ },
+ {
+  "ModelID": "Accelerometer",
+  "FriendlyName": "加速度计",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06,
+     0.02,
+     -0.04
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.04
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Accelerometer.glb",
+  "glbBytes": 3675256
+ },
+ {
+  "ModelID": "Analog Joystick",
+  "FriendlyName": "模拟摇杆",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin X1",
+    "position": [
+     -0.06,
+     0.02,
+     -0.07
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin X2",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin X3",
+    "position": [
+     -0.06,
+     0.02,
+     0.07
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin Y1",
+    "position": [
+     0.06,
+     0.02,
+     -0.07
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin Y2",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": false
+   },
+   {
+    "name": "Pin Y3",
+    "position": [
+     0.06,
+     0.02,
+     0.07
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Analog_Joystick.glb",
+  "glbBytes": 1240824
+ },
+ {
+  "ModelID": "Attitude Sensor",
+  "FriendlyName": "姿态传感器",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06,
+     0.02,
+     -0.04
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.04
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Attitude_Sensor.glb",
+  "glbBytes": 3675256
+ },
+ {
+  "ModelID": "Gravity Sensor",
+  "FriendlyName": "重力加速计",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06,
+     0.02,
+     -0.04
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.04
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Gravity_Sensor.glb",
+  "glbBytes": 3675256
+ },
+ {
+  "ModelID": "Gyroscope",
+  "FriendlyName": "陀螺仪传感器",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06,
+     0.02,
+     -0.04
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.04
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Gyroscope.glb",
+  "glbBytes": 3675256
+ },
+ {
+  "ModelID": "Linear Accelerometer",
+  "FriendlyName": "线性加速度计",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06,
+     0.02,
+     -0.04
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.04
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Linear_Accelerometer.glb",
+  "glbBytes": 3675256
+ },
+ {
+  "ModelID": "Magnetic Field Sensor",
+  "FriendlyName": "磁场传感器",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06,
+     0.02,
+     -0.04
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 3",
+    "position": [
+     0.06,
+     0.02,
+     0.04
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Magnetic_Field_Sensor.glb",
+  "glbBytes": 3675256
+ },
+ {
+  "ModelID": "Photodiode",
+  "FriendlyName": "光电二极管",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Photodiode.glb",
+  "glbBytes": 544180
+ },
+ {
+  "ModelID": "Photoresistor",
+  "FriendlyName": "光敏电阻",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     -0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   },
+   {
+    "name": "Pin 2",
+    "position": [
+     0.06,
+     0.02,
+     -1.5038357e-09
+    ],
+    "isPositive": false
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Photoresistor.glb",
+  "glbBytes": 806300
+ },
+ {
+  "ModelID": "Proximity Sensor",
+  "FriendlyName": "邻近传感器",
+  "Categories": [
+   "传感器"
+  ],
+  "pins": [
+   {
+    "name": "Pin 1",
+    "position": [
+     0.06,
+     0.02,
+     0.0
+    ],
+    "isPositive": true
+   }
+  ],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Proximity_Sensor.glb",
+  "glbBytes": 1912800
+ },
+ {
+  "ModelID": "555 Timer",
+  "FriendlyName": "555 定时器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "555_Timer.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "Counter",
+  "FriendlyName": "计数器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Counter.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "D Flipflop",
+  "FriendlyName": "D 触发器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "D_Flipflop.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "JK Flipflop",
+  "FriendlyName": "JK 触发器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "JK_Flipflop.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "Random Generator",
+  "FriendlyName": "随机数发生器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Random_Generator.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "Real-T Flipflop",
+  "FriendlyName": "T 触发器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "Real-T_Flipflop.glb",
+  "glbBytes": 3632824
+ },
+ {
+  "ModelID": "T Flipflop",
+  "FriendlyName": "T' 触发器",
+  "Categories": [
+   "逻辑电路"
+  ],
+  "pins": [],
+  "limitSize": null,
+  "schematic": false,
+  "glb": "T_Flipflop.glb",
+  "glbBytes": 3632824
+ }
+]

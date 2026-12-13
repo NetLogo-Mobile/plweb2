@@ -1,0 +1,1 @@
+import{F as e,br as t,d as n,yr as r}from"./index-CFIsdDjY.js";var i=t({name:`NotFound`,setup(){let{t}=e();return()=>r(`div`,{style:{textAlign:`center`,marginTop:`50px`}},[r(`h1`,null,[t(`notfound.title`)]),r(`img`,{src:n(`/@base/assets/messages/Message-Default.png`)},null)])}});export{i as default};

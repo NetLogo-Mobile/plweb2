@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>物实电路 · Web</title>
+    <script type="module" crossorigin src="./assets/main-DQ_rRTNB.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/main-BolziV_3.css">
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="viewport"></canvas>
+
+      <div id="loading" class="loading">
+        <div class="loading-inner">
+          <div class="loading-logo"><span class="dot"></span>物实电路</div>
+          <div class="loading-bar"><div class="loading-bar-fill" id="loading-fill"></div></div>
+          <div class="loading-status" id="loading-status">正在准备场景…</div>
+          <div class="loading-hint">首次加载需下载房间与电路引擎，稍等片刻</div>
+        </div>
+      </div>
+
+      <div id="ui-scale">
+      <!-- top drag handle -->
+      <div id="top-handle"></div>
+
+      <!-- left floating toolbar -->
+      <div id="left-tools" class="toolcol left">
+        <button class="tool" id="btn-back" title="返回" aria-label="返回">
+          <svg viewBox="0 0 24 24" width="26" height="26"><path d="M16 2 5 12l11 10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="tool" id="btn-wire" title="连线" aria-label="连线">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 24h22M39 10H22a9 9 0 0 0-9 9v10a9 9 0 0 0 9 9h17M24 10h15M24 24h15"/><path d="M24 10h5m-5 14h5m-5 14h5" stroke-width="5"/></g></svg>
+        </button>
+      </div>
+
+      <!-- right floating toolbar -->
+      <div id="right-tools" class="toolcol right">
+        <button class="tool" id="btn-pause" title="暂停 / 运行" aria-label="暂停">
+          <svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5v14M16 5v14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
+        </button>
+        <button class="tool clockbtn" id="btn-speed" title="仿真速度" aria-label="仿真速度">
+          <svg class="clock-ic" viewBox="0 0 48 38" aria-hidden="true"><path d="M8 34a20 20 0 1 1 32 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M24 5v3M10 10l2 2M5 23h3M38 10l-2 2M43 23h-3M24 12l-2 14h4Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="24" cy="26" r="2" fill="currentColor"/></svg>
+          <span class="speed-label" id="speed-label">1s/s</span>
+        </button>
+        <button class="tool" id="btn-more" title="更多" aria-label="更多">
+          <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="6" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18" cy="12" r="1.9" fill="currentColor"/></svg>
+        </button>
+        <button class="tool big" id="btn-add" title="添加元件" aria-label="添加元件">
+          <svg viewBox="0 0 24 24" width="30" height="30"><path d="M12 3v18M3 12h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <!-- 右侧大抽屉菜单（对应客户端「未命名」菜单） -->
+      <aside id="more-menu" class="drawer hidden">
+        <div class="drawer-title">未命名<button id="menu-close" aria-label="关闭菜单">×</button></div>
+        <div class="drawer-rows">
+          <button class="drawer-row" data-act="share"><span>分享到</span><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="18" cy="6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.1 10.8l7.8-3.6M8.1 13.2l7.8 3.6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
+          <button class="drawer-row" data-act="new"><span>清空桌面</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4h11v16H9L2 12ZM11 9l6 6m0-6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="drawer-row" data-act="save-work"><span>保存到本地</span><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 4h11l3 3v13H5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 4v5h7V4M8 20v-6h8v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
+          <button class="drawer-row" data-act="works"><span>从本地读取</span><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 15V4M8 8l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 14v5h14v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
+          <button class="drawer-row" data-act="publish"><span>发布作品</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17A7 7 0 1 1 17 7a5 5 0 0 1 3 9M12 21V11m-4 4 4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <button class="drawer-row" data-act="io"><span>导入导出</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 21 7-7m-5 5 1-9L15 2a5 5 0 0 1 7 7l-9 9-8 1Zm3-3 9-9M9 16h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </div>
+          <button class="btn community-link" data-act="community"><span>社区作品</span><svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 17a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.3A3.5 3.5 0 0 1 18 17z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15v-4M10 13l2-2 2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </aside>
+
+      <!-- 导入导出子选项 -->
+      <div id="io-menu" class="card hidden">
+        <button data-act="export">导出 .plsave</button>
+        <button data-act="import">导入存档…</button>
+      </div>
+
+      <!-- 社区作品面板 -->
+      <aside id="community-panel" class="card panel hidden">
+        <div class="works-head">
+          <span class="works-title">社区电路作品</span>
+          <button id="community-close" class="works-x" aria-label="关闭">×</button>
+        </div>
+        <div class="community-toolbar">
+          <select id="community-sort">
+            <option value="0">最新</option>
+            <option value="1">最热</option>
+          </select>
+          <button id="community-refresh" class="btn">刷新</button>
+        </div>
+        <div class="works-list" id="community-list">
+          <div class="works-empty">加载中…</div>
+        </div>
+      </aside>
+
+      <!-- 本地作品面板 -->
+      <aside id="works-panel" class="card panel hidden">
+        <div class="works-head">
+          <button id="works-close" class="works-back" aria-label="返回">‹</button>
+          <span class="works-title">从本地读取</span>
+          <button id="works-more" class="works-x" aria-label="更多">•••</button>
+        </div>
+        <div class="works-list" id="works-list"></div>
+      </aside>
+
+      <!-- bottom component sheet -->
+      <section id="palette" class="sheet">
+        <div class="tabs" id="palette-tabs"></div>
+        <div class="cards" id="palette-cards"></div>
+      </section>
+      <aside id="component-summary" class="component-summary hidden"></aside>
+      <div id="component-actions" class="component-actions hidden" role="toolbar" aria-label="元件操作"></div>
+      <div id="wire-remove-pins" class="wire-remove-pins hidden"></div>
+      <div id="save-dialog" class="save-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="save-title">
+        <form id="save-form" class="save-card">
+          <h2 id="save-title">为你的实验命名</h2>
+          <input id="save-name" maxlength="80" placeholder="请输入存档名称" required />
+          <div class="save-buttons"><button type="button" id="save-cancel">取消</button><button type="submit">确定</button></div>
+        </form>
+      </div>
+
+      <!-- bottom speed scrubber（抽屉菜单打开时显示，对应客户端底部时间轴） -->
+      <div id="speed-bar" class="speed-bar hidden">
+        <div class="speed-row">
+          <svg class="snail" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M26 35a14 14 0 1 1-14-17 10 10 0 1 1-9 14 6 6 0 1 1 8-6M25 40h14c4 0 5-4 5-9V17M37 31V17M38 18l-4-8M43 18l3-8"/><circle cx="33" cy="7" r="2.5"/><circle cx="46" cy="7" r="2.5"/></g></svg>
+          <div class="speed-track"><input id="speed-slider" aria-label="每秒模拟轮数" type="range" min="1" max="120" step="1" value="1" /><div class="speed-ticks"><span>1轮/s</span><span>10轮/s</span><span>100轮/s</span></div></div>
+          <svg class="rabbit" viewBox="0 0 48 48" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M29 14C19 2 8 7 10 10l14 9C5 13 3 25 9 28l6-3c-5 9 4 15 14 12l6 8 5-1-6-12c13-2 14-18 5-20l-9 5M17 34l-5 8H4M10 17H4M7 12H1"/><circle cx="37" cy="20" r="1"/></g></svg>
+        </div>
+      </div>
+
+      <!-- camera orbit gauge (bottom-left) -->
+      <div id="joystick" title="长按恢复默认视角" role="img" aria-label="长按恢复默认视角">
+        <div id="joystick-knob">
+          <svg viewBox="0 0 84 84" aria-hidden="true"><defs><radialGradient id="gyro-wood"><stop stop-color="#e9b87a"/><stop offset="1" stop-color="#a57645"/></radialGradient></defs><circle cx="42" cy="42" r="38" fill="none" stroke="#b7b5a7" stroke-width="4"/><circle cx="42" cy="42" r="29" fill="none" stroke="#77796e" stroke-width="3"/><ellipse cx="42" cy="43" rx="26" ry="12" fill="url(#gyro-wood)" stroke="#b5b6ad" stroke-width="3"/><ellipse cx="42" cy="42" rx="9" ry="29" fill="none" stroke="#989e98" stroke-width="3"/><path d="M42 14v56" stroke="#b5b6ad" stroke-width="2"/></svg>
+        </div>
+      </div>
+
+      <section id="chart-panel" class="hidden" aria-label="实时统计图表">
+        <div class="chart-head"><span id="chart-title"></span><button id="chart-close" aria-label="关闭图表">×</button></div>
+        <div class="chart-body"><span id="chart-axis" class="chart-axis"></span><div class="chart-plot"><span id="chart-max"></span><svg id="chart-svg" viewBox="0 0 640 160" preserveAspectRatio="none" role="img" aria-label="统计曲线"><path id="chart-line" fill="none" stroke="#577da5" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span id="chart-min">0</span><div class="chart-time"><span id="chart-start">0s</span><span>时间</span><span id="chart-end">1s</span></div></div><span id="chart-legend"></span></div>
+      </section>
+
+      <!-- inspector / property panel -->
+      <aside id="inspector" class="card panel hidden">
+        <div class="insp-head">
+          <span class="insp-title" id="insp-title">元件</span><button id="inspector-close" aria-label="关闭属性面板">×</button>
+          <button class="insp-trash" id="btn-insp-del" aria-label="删除" title="删除">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v3H4ZM8 2h8v2H8ZM5 8h14v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2Z" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div class="insp-rows" id="insp-rows"></div>
+        <div class="insp-actions">
+          <button id="btn-rotate" class="btn">旋转</button>
+          <button id="btn-delete" class="btn danger">删除</button>
+        </div>
+      </aside>
+
+      <div id="wirebar" class="card hidden">
+        <div class="wire-title">导线颜色</div>
+        <div class="swatches" id="wire-swatches"></div>
+      </div>
+
+      <div id="hud" class="muted"><span id="fps">-- fps</span><span id="perf"></span></div>
+      <div id="toast" class="toast hidden"></div>
+      <div id="labels"></div>
+      </div>
+
+      <!-- 数值选择对话框（模态，不随 UI 缩放，保证可读） -->
+      <div id="value-dialog" class="vdialog hidden" role="dialog" aria-modal="true" aria-labelledby="vdlg-title">
+        <div class="vdlg-card">
+          <div class="vdlg-head">
+            <span class="vdlg-title" id="vdlg-title">数值</span>
+            <button class="vdlg-close" id="vdlg-close" aria-label="关闭">×</button>
+          </div>
+          <div class="vdlg-tabs">
+            <button class="vdlg-tab active" data-mode="slider">数值选择</button>
+            <button class="vdlg-tab" data-mode="keyboard">键盘输入</button>
+          </div>
+          <div class="vdlg-body">
+            <div class="vdlg-slider-wrap" id="vdlg-slider-wrap">
+              <input type="range" id="vdlg-range" />
+              <div class="vdlg-ticks">
+                <span id="vdlg-min">0</span>
+                <span id="vdlg-cur" class="cur">0</span>
+                <span id="vdlg-max">0</span>
+              </div>
+            </div>
+            <div class="vdlg-kb-wrap hidden" id="vdlg-kb-wrap">
+              <input type="text" id="vdlg-input" inputmode="decimal" />
+              <span class="vdlg-unit" id="vdlg-unit"></span>
+            </div>
+            <div class="vdlg-note">可能需要继续或重启实验以应用你的设置。</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
