@@ -26,7 +26,15 @@ try {
     if (message.type() === 'error') failures.push(message.text())
   })
   page.on('pageerror', error => failures.push(error.message))
-  await page.evaluate(() => { location.hash = '/lab' })
+  await page.evaluate(() => {
+    window.__circuitMessages = []
+    window.addEventListener('message', event => {
+      if (event.data?.channel === 'plweb2:phy-engine-web:v1') {
+        window.__circuitMessages.push({ origin: event.origin, type: event.data.type, sourceIsFrame: event.source === document.querySelector('iframe')?.contentWindow })
+      }
+    })
+    location.hash = '/lab'
+  })
   const frame = page.frameLocator('iframe')
   await frame.locator('#viewport').waitFor({ state: 'visible', timeout: 90_000 })
   try {
@@ -41,7 +49,7 @@ try {
   assert.match(policy, /frame-src 'self'/)
   const exportButton = page.getByTestId('circuit-export')
   const exportEnabled = await exportButton.isEnabled()
-  assert.equal(exportEnabled, true, 'circuit export button should be enabled after editor startup')
+  assert.equal(exportEnabled, true, `circuit export button should be enabled after editor startup; messages: ${JSON.stringify(await page.evaluate(() => window.__circuitMessages))}; renderer errors: ${failures.join('\n')}`)
   try {
     const downloadPromise = page.waitForEvent('download', { timeout: 30_000 })
     await exportButton.click()
