@@ -20,7 +20,7 @@ function setup(base = 'https://portal.example/') {
     dispatchEvent() {},
   }
   globalThis.document = { createElement: () => frame }
-  const bridge = new CircuitEditorBridge({ replaceChildren() {} }, base)
+  const bridge = new CircuitEditorBridge({ replaceChildren() {} }, base, 'Circuit experiment editor')
   return {
     bridge, frame, timers, sent, listeners,
     ready: () => listeners.get('message')({ origin: new URL(base).origin, source: frame.contentWindow, data: { channel: 'plweb2:phy-engine-web:v1', type: 'editor:ready' } }),

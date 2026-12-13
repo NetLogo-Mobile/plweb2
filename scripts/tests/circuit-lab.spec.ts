@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 
-test('portal hosts the editor and restricts bridged API requests', async ({ page }) => {
+test('portal hosts the editor and restricts bridged API requests', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The headless Firefox/WebKit runners do not provide WebGL contexts')
   test.setTimeout(90_000)
   await page.goto('/#/lab')
   const consent = page.getByRole('button', { name: 'Got it' })
   if (await consent.isVisible().catch(() => false)) await consent.click()
-  const frame = page.frameLocator('iframe[title="电路实验编辑器"]')
+  const frame = page.frameLocator('iframe')
   await expect(frame.locator('#viewport')).toBeVisible({ timeout: 90_000 })
   await expect(frame.locator('#loading')).toHaveCount(0, { timeout: 90_000 })
 
@@ -35,12 +36,14 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
 
   await expect(frame.getByRole('tab', { name: '基础电路' })).toBeVisible()
   await expect(frame.locator('#btn-ar')).toHaveCount(0)
+  const exportButton = page.getByTestId('circuit-export')
   const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export circuit' }).click()
+  await exportButton.click()
   expect((await downloadPromise).suggestedFilename()).toBe('circuit.plsave')
 })
 
-test('community export waits for the requested save and preserves standalone autosave', async ({ page }) => {
+test('community export waits for the requested save and preserves standalone autosave', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The headless Firefox/WebKit runners do not provide WebGL contexts')
   test.setTimeout(90_000)
   await page.addInitScript(() => localStorage.setItem('phyweb.autosave.v1', 'standalone-recovery'))
   await page.route('**/api/Contents/GetSummary', route => route.fulfill({ json: {
@@ -63,7 +66,7 @@ test('community export waits for the requested save and preserves standalone aut
   })
   await page.goto('/#/lab?id=summary-id&category=Experiment')
   await requestSeen
-  const exportButton = page.getByRole('button', { name: 'Export circuit' })
+  const exportButton = page.getByTestId('circuit-export')
   await expect(exportButton).toBeDisabled()
   release()
   await expect(exportButton).toBeEnabled({ timeout: 60_000 })
@@ -99,7 +102,8 @@ test('a login-required community save prompts login and retries after login', as
   } }))
   await page.goto('/#/lab?id=private-summary')
   await expect(page.locator('input[type="password"]').first()).toBeVisible({ timeout: 60_000 })
-  await expect(page.getByRole('button', { name: 'Export circuit' })).toBeDisabled()
+  const exportButton = page.getByTestId('circuit-export')
+  await expect(exportButton).toBeDisabled()
   signedIn = true
   await page.evaluate(async () => {
     const sessionPath = '/src/services/session.ts'
@@ -109,7 +113,16 @@ test('a login-required community save prompts login and retries after login', as
     saveSession('test-token', 'test-auth', { ID: 'test-user', Nickname: 'TestUser' })
     emitter.emit('userLogin', { Status: 200, Data: {} })
   })
-  await expect(page.getByRole('button', { name: 'Export circuit' })).toBeEnabled({ timeout: 60_000 })
+  await expect(exportButton).toBeEnabled({ timeout: 60_000 })
+})
+
+test('summary API failure keeps the native experiment entry available', async ({ page }) => {
+  await page.route('**/api/Contents/GetSummary', route => route.fulfill({ json: {
+    Status: 500, Message: 'Request.ServerError', Data: null,
+  } }))
+  await page.goto('/#/p/Experiment/non-circuit-failed')
+  await expect(page.locator('button.enter')).toBeEnabled()
+  expect(page.url()).not.toContain('/lab')
 })
 
 test('summary waits for the real experiment type before enabling entry', async ({ page }) => {

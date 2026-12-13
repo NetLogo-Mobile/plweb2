@@ -63,6 +63,7 @@ export default defineComponent({
     let awaitingLogin = false
     let fetchingSummary = false
     const summaryLoaded = ref(false)
+    const summaryUnavailable = ref(false)
 
     const data = ref<Summary>({
       $type: 'Quantum.Models.Contents.Summary, Quantum Models',
@@ -162,6 +163,7 @@ export default defineComponent({
             }
             return
           }
+          summaryUnavailable.value = true
           const _req = removeToken({
             ContentID: summaryId,
             Category: summaryCategory,
@@ -177,8 +179,12 @@ export default defineComponent({
           console.error(`/Contents/GetSummary returned ${res.Status}`, _res)
           return
         }
-        if (!res.Data) return
+        if (!res.Data) {
+          summaryUnavailable.value = true
+          return
+        }
         awaitingLogin = false
+        summaryUnavailable.value = false
         data.value = res.Data
         summaryLoaded.value = true
         avatarUrl.value = getUserUrl(data.value.User)
@@ -192,6 +198,9 @@ export default defineComponent({
           return
         }
         coverUrl.value = getCoverUrl(res.Data)
+      } catch (error) {
+        if (isCurrentSummary()) summaryUnavailable.value = true
+        console.error('Failed to load experiment summary', error)
       } finally {
         fetchingSummary = false
       }
@@ -238,8 +247,8 @@ export default defineComponent({
     }
 
     function goToExperiment() {
-      if (!summaryLoaded.value) return
-      if (routeCategory.value.toLowerCase() === 'experiment' && data.value.Type === 0) {
+      if (!summaryLoaded.value && !summaryUnavailable.value) return
+      if (summaryLoaded.value && routeCategory.value.toLowerCase() === 'experiment' && data.value.Type === 0) {
         void router.push({
           name: 'CircuitLab',
           query: {
@@ -556,7 +565,7 @@ export default defineComponent({
                 strong
                 round
                 class={[styles.enter, 'enter']}
-                disabled={!summaryLoaded.value}
+                disabled={!summaryLoaded.value && !summaryUnavailable.value}
                 onClick={goToExperiment}
               >
                 {t('expeSummary.enterExp')}

@@ -126,7 +126,7 @@
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (max-width: 600px) {
-  .page :global(header) { min-height: 52px; gap: 8px; padding: 0 10px; }
+  .page > div:first-child { min-height: 52px; gap: 8px; padding: 0 10px; }
   .title { font-size: 14px; }
   .export { min-height: 36px; gap: 5px; padding: 0 11px; font-size: 12px; }
 }

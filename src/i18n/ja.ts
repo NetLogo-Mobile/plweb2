@@ -51,6 +51,7 @@ export default {
     invalidDocument: 'この作品は読み込み可能な回路データではありません。',
     loadFailed: 'コミュニティの実験を読み込めません。',
     startupFailed: '回路エディターを起動できませんでした。',
+    iframeTitle: '回路実験エディター',
   },
   user: {
     level: 'レベル',

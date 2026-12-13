@@ -52,6 +52,7 @@ export default {
     invalidDocument: 'Dieser Community-Beitrag enthält keine lesbare Schaltungsdatei.',
     loadFailed: 'Das Community-Experiment konnte nicht geladen werden.',
     startupFailed: 'Der Schaltungseditor konnte nicht gestartet werden.',
+    iframeTitle: 'Schaltungsexperiment-Editor',
   },
   user: {
     level: 'Stufe',

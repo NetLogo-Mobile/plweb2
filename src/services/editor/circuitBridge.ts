@@ -17,7 +17,7 @@ type EditorMessage = {
   error?: string
   result?: unknown
   document?: unknown
-  thumbnail?: string
+  thumbnail?: string | null
 }
 
 type Pending<T = unknown> = { resolve: (value: T) => void; reject: (error: Error) => void; timer: number }
@@ -38,7 +38,7 @@ export class CircuitEditorBridge {
   private readonly initializationTimer: number
   private readonly onMessage = (event: MessageEvent<EditorMessage>) => { void this.receive(event) }
 
-  constructor(container: HTMLElement, baseUrl: string) {
+  constructor(container: HTMLElement, baseUrl: string, iframeTitle: string) {
     const editorUrl = new URL(EDITOR_PATH, baseUrl)
     this.targetOrigin = editorUrl.origin
     // Packaged Electron uses file: URLs, whose opaque origin cannot be a targetOrigin.
@@ -48,7 +48,7 @@ export class CircuitEditorBridge {
       this.readyReject(new Error('Circuit editor initialization timed out'))
     }, 60000)
     this.iframe = document.createElement('iframe')
-    this.iframe.title = '电路实验编辑器'
+    this.iframe.title = iframeTitle
     this.iframe.className = 'circuit-editor-frame'
     this.iframe.allow = 'fullscreen; clipboard-read; clipboard-write'
     this.iframe.referrerPolicy = 'same-origin'
@@ -77,7 +77,8 @@ export class CircuitEditorBridge {
 
   async load(document: unknown): Promise<void> {
     await this.ready
-    await this.post<{ loaded: boolean }>('editor:load', { document })
+    const result = await this.post<{ loaded: boolean }>('editor:load', { document })
+    if (!result?.loaded) throw new Error('Circuit editor did not load the document')
   }
 
   async snapshot(): Promise<{ document: unknown; thumbnail: string | null }> {

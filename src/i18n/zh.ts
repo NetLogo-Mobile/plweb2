@@ -47,6 +47,7 @@ export default {
     invalidDocument: '该社区作品不是可读取的电路存档。',
     loadFailed: '无法读取社区实验。',
     startupFailed: '电路编辑器启动失败。',
+    iframeTitle: '电路实验编辑器',
   },
   user: {
     level: '等级',

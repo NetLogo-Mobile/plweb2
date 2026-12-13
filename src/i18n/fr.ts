@@ -52,6 +52,7 @@ export default {
     invalidDocument: 'Cette création ne contient pas de circuit lisible.',
     loadFailed: 'Impossible de charger l’expérience communautaire.',
     startupFailed: 'Impossible de démarrer l’éditeur de circuits.',
+    iframeTitle: 'Éditeur d’expériences de circuits',
   },
   user: {
     level: 'Niveau',

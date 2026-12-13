@@ -50,6 +50,7 @@ export default {
     invalidDocument: 'This community item is not a readable circuit save.',
     loadFailed: 'Unable to load the community experiment.',
     startupFailed: 'The circuit editor failed to start.',
+    iframeTitle: 'Circuit experiment editor',
   },
   user: {
     level: 'Level',
