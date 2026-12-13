@@ -1,6 +1,8 @@
 import { defineComponent, ref, onActivated } from 'vue'
 import Notification from './NotificationItem'
 import { getData } from '@services/api/getData.ts'
+import { readOfflineCache } from '@services/api/cache.ts'
+import type { APIResult } from '@services/api/types.ts'
 import { showApiError } from '@popup/index.ts'
 import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
@@ -106,9 +108,45 @@ export default defineComponent({
       return re
     }
 
+    function buildItems(messages: Message[]) {
+      const lang = (
+        [
+          'Chinese',
+          'English',
+          'ChineseTraditional',
+          'German',
+          'French',
+          'Japanese',
+          'Italian',
+          'Polish',
+          'Spanish',
+          'Ukrainian',
+        ].includes(locale.value)
+          ? locale.value
+          : 'Chinese'
+      ) as keyof MessageTemplate['Subject']
+      return messages.map((message) => {
+        const template = templates.find((item) => item.ID === message.TemplateID)
+        return template
+          ? {
+              ...message,
+              msg_title: fillInTemplate(template.Subject[lang], message),
+              msg: fillInTemplate(template.Content[lang], message),
+              msg_type: message.CategoryID,
+            }
+          : {
+              ...message,
+              msg_title: '',
+              msg: message.Fields.Content,
+              msg_type: message.CategoryID,
+            }
+      })
+    }
+
     const handleLoad = async (noTemplates = true): Promise<boolean> => {
       if (!isLoggedIn() || loading.value || noMore.value) return false
       loading.value = true
+      const isFirstPage = skip.value === 0
       try {
         const request = {
           CategoryID: props.CategoryID,
@@ -116,8 +154,40 @@ export default defineComponent({
           Skip: skip.value,
           NoTemplates: noTemplates,
         }
-        const response = await getData('/Messages/GetMessages', request)
-        if (isLoginRequired(response)) return false
+        // Start the request before reading the cache so a cache hit never delays it.
+        const source = getData('/Messages/GetMessages', request).then(
+          (value) => ({ value, error: null }),
+          (error: unknown) => ({ value: null, error }),
+        )
+        // The first page renders from IndexedDB while the source result is in flight,
+        // then the source result replaces it. Later pages always come from the source.
+        if (isFirstPage) {
+          // A cache read or render must never hide a source response that did arrive.
+          try {
+            const cached = await readOfflineCache<APIResult<'/Messages/GetMessages'>>(
+              '/Messages/GetMessages',
+              request,
+            )
+            const cachedMessages = cached?.Status === 200 ? cached.Data?.Messages : null
+            if (Array.isArray(cachedMessages)) {
+              if (!noTemplates && cached?.Data?.Templates) templates = cached.Data.Templates
+              items.value = buildItems(cachedMessages)
+            }
+          } catch (error) {
+            window.$ErrorLogger.addBreadcrumb('api-cache', 'notification cache read failed', {
+              message: error instanceof Error ? error.message : String(error),
+            })
+          }
+        }
+
+        const { value: response, error: sourceError } = await source
+        if (sourceError) throw sourceError
+        if (!response) return false
+        if (isLoginRequired(response)) {
+          // The session was rejected, so cached rows no longer belong to a signed-in user.
+          items.value = []
+          return false
+        }
 
         if (response.Status !== 200 || !response.Data) {
           const errorResponse =
@@ -144,40 +214,14 @@ export default defineComponent({
           noMore.value = true
           showMessage('warning', t('ui.messages.noMore'), { duration: 2000 })
         }
-        const lang = (
-          [
-            'Chinese',
-            'English',
-            'ChineseTraditional',
-            'German',
-            'French',
-            'Japanese',
-            'Italian',
-            'Polish',
-            'Spanish',
-            'Ukrainian',
-          ].includes(locale.value)
-            ? locale.value
-            : 'Chinese'
-        ) as keyof MessageTemplate['Subject']
-        const newItems = messages.map((message) => {
-          const template = templates.find((item) => item.ID === message.TemplateID)
-          return template
-            ? {
-                ...message,
-                msg_title: fillInTemplate(template.Subject[lang], message),
-                msg: fillInTemplate(template.Content[lang], message),
-                msg_type: message.CategoryID,
-              }
-            : {
-                ...message,
-                msg_title: '',
-                msg: message.Fields.Content,
-                msg_type: message.CategoryID,
-              }
-        })
-        items.value = [...items.value, ...newItems]
-        skip.value += 20
+        const newItems = buildItems(messages)
+        if (isFirstPage) {
+          items.value = newItems
+          skip.value = newItems.length
+        } else {
+          items.value = [...items.value, ...newItems]
+          skip.value += 20
+        }
         return true
       } catch (error) {
         showMessage('error', String(error), { duration: 5000 })
