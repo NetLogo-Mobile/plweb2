@@ -5,7 +5,13 @@ export const TEST_EXPERIMENT_ID = '66a84559744ed757b46f8917'
 export const TEST_CATEGORY = 'Discussion'
 
 /** Fulfill matching requests with an API error envelope over HTTP 200. */
-export async function mockApiError(page: Page, urlPattern: string, status: number, message: string, data?: unknown) {
+export async function mockApiError(
+  page: Page,
+  urlPattern: string,
+  status: number,
+  message: string,
+  data?: unknown,
+) {
   await page.route(urlPattern, async (route) => {
     await route.fulfill({
       status: 200,
@@ -18,7 +24,7 @@ export async function mockApiError(page: Page, urlPattern: string, status: numbe
 /** Abort matching requests, defaulting to the connectionfailed error code. */
 export async function mockApiAbort(page: Page, urlPattern: string, errorCode?: string) {
   await page.route(urlPattern, async (route) => {
-    await route.abort(errorCode as any ?? 'connectionfailed')
+    await route.abort((errorCode as any) ?? 'connectionfailed')
   })
 }
 
@@ -29,6 +35,8 @@ export async function injectLoginState(page: Page) {
 
 export async function injectLoginStateWithoutNavigation(page: Page) {
   await page.addInitScript(() => {
+    // FingerprintJS subframes share storage and must not restore a cleared session.
+    if (window !== window.top) return
     const authInfo = {
       value: {
         token: 'pKexl3M9jB1iWX2tyCPh6udYmEOFUnRz',

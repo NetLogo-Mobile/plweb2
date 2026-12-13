@@ -6,6 +6,7 @@ import { useI18n } from 'vue-i18n'
 import { showMessage } from '@popup/naiveui'
 import Emitter from '@services/eventEmitter.ts'
 import { isLoggedIn, isLoginRequired } from '@services/session.ts'
+import { describeApiError } from '@i18n/apiErrorText.ts'
 import styles from './userProfileDialog.module.css'
 
 interface Props {
@@ -143,7 +144,7 @@ export default defineComponent({
       } else if (re.Status === 400 && (re.Data as unknown) === 'TargetID') {
         showMessage('error', t('userCard.cantFollowYourself'))
       } else {
-        showMessage('error', re.Message)
+        showMessage('error', describeApiError(re).message)
       }
     }
 
@@ -167,7 +168,7 @@ export default defineComponent({
       } else if (isLoginRequired(re)) {
         Emitter.emit('loginRequired')
       } else {
-        showMessage('error', re.Message)
+        showMessage('error', describeApiError(re).message)
       }
     }
 

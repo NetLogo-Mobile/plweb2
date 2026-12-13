@@ -1,9 +1,19 @@
-import { computed, defineComponent, onMounted, ref } from 'vue'
+import {
+  computed,
+  defineComponent,
+  onActivated,
+  onDeactivated,
+  onMounted,
+  onUnmounted,
+  ref,
+} from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { NTabs, NTabPane, NInput } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { getData } from '@services/api/getData.ts'
-import { showAPiError } from '@popup/index.ts'
+import { showApiError } from '@popup/index.ts'
+import { isLoggedIn, isLoginRequired } from '@services/session.ts'
+import Emitter from '@services/eventEmitter.ts'
 import { removeToken } from '@services/utils.ts'
 import storageManager from '@services/storage'
 import postComment from '@services/postComment.ts'
@@ -80,10 +90,15 @@ export default defineComponent({
     const { t } = useI18n()
     const route = useRoute()
     const router = useRouter()
-    const profileUserId = computed(() => {
-      const id = route.params.id
-      return Array.isArray(id) ? id[0] || '' : id || ''
-    })
+    const initialRoutePath = route.fullPath
+    const routeUserId = route.params.id
+    const initialUserId = Array.isArray(routeUserId) ? routeUserId[0] || '' : routeUserId || ''
+    const profileUserId = computed(() => initialUserId)
+    const isActive = ref(true)
+
+    function isCurrentProfile() {
+      return isActive.value && route.fullPath === initialRoutePath
+    }
     const comment = ref('')
     const isLoading = ref(false)
     const upDate = ref(1)
@@ -98,6 +113,8 @@ export default defineComponent({
     const expData = ref<Record<string, Summary[]>>({})
     const expEntries = computed<[string, Summary[]][]>(() => Object.entries(expData.value))
     const userAvatarUrl = computed(() => getUserUrl(userData.value.User))
+    let awaitingLogin = false
+    let fetchingProfile = false
 
     function onAvatarError(event: Event) {
       const img = event.target
@@ -113,57 +130,102 @@ export default defineComponent({
     // eslint-disable-next-line complexity
     async function fetchProfile() {
       const userId = profileUserId.value
-      if (!userId) return
-      const expRes = await getData('/Contents/GetProfile', { ID: userId })
-      if (expRes.Status !== 200) {
-        showAPiError(
-          t('errors.apiErrorTitle'),
-          t('errors.apiErrorMessage', {
-            path: '/Contents/GetProfile',
-            status: expRes.Status,
-            message: expRes?.Message || '',
-          }),
-          fetchProfile,
-        )
-        const _req = removeToken({ ID: userId })
-        const _res = removeToken(expRes)
-        window.$ErrorLogger.captureApiError(
-          'POST',
-          '/Contents/GetProfile',
-          expRes.Status,
-          _res,
-          _req,
-        )
-        console.error(`/Contents/GetProfile returned ${expRes.Status}`, _res)
-        return
+      if (!userId || fetchingProfile || !isCurrentProfile()) return
+      fetchingProfile = true
+      try {
+        const expRes = await getData('/Contents/GetProfile', { ID: userId })
+        if (!isCurrentProfile()) {
+          awaitingLogin = true
+          return
+        }
+        if (expRes.Status !== 200) {
+          showApiError(expRes, fetchProfile)
+          if (isLoginRequired(expRes)) {
+            awaitingLogin = true
+            userData.value = {
+              ...userData.value,
+              User: { ...userData.value.User, Nickname: '' },
+            }
+            return
+          }
+          const _req = removeToken({ ID: userId })
+          const _res = removeToken(expRes)
+          window.$ErrorLogger.captureApiError(
+            'POST',
+            '/Contents/GetProfile',
+            expRes.Status,
+            _res,
+            _req,
+          )
+          console.error(`/Contents/GetProfile returned ${expRes.Status}`, _res)
+          return
+        }
+        if (!expRes.Data) return
+
+        expData.value = expRes.Data.Experiments
+        if (!isCurrentProfile()) {
+          awaitingLogin = true
+          return
+        }
+        const userRes = await getData('/Users/GetUser', { ID: userId })
+        if (!isCurrentProfile()) {
+          awaitingLogin = true
+          return
+        }
+        if (userRes.Status !== 200) {
+          if (isLoginRequired(userRes)) {
+            showApiError(userRes, fetchProfile)
+            awaitingLogin = true
+            userData.value = {
+              ...userData.value,
+              User: { ...userData.value.User, Nickname: '' },
+            }
+          }
+          return
+        }
+        if (!userRes.Data?.User || !userRes.Data.Statistic) return
+        awaitingLogin = false
+
+        const { User, Statistic: statistic } = userRes.Data
+        userData.value = {
+          User,
+          Statistic: {
+            Cover: statistic.Cover,
+            CommentCount: statistic.CommentCount,
+            ExperimentCount: statistic.ExperimentCount,
+            FollowerCount: statistic.FollowerCount,
+            FollowingCount: statistic.FollowingCount,
+          },
+        }
+
+        const currentUser = storageManager.getObj('userInfo').value
+        if (currentUser && currentUser.ID === userId) isOwnProfile.value = true
+
+        coverUrl.value = statistic.Cover ? getCoverUrl(statistic.Cover) : getUserUrl(User)
+        window.$Logger.logPageView({
+          pageLink: `/User/${initialUserId}/`,
+          timeStamp: Date.now(),
+        })
+      } finally {
+        fetchingProfile = false
       }
-      if (!expRes.Data) return
-
-      expData.value = expRes.Data.Experiments
-      const userRes = await getData('/Users/GetUser', { ID: userId })
-      if (userRes.Status !== 200 || !userRes.Data?.User || !userRes.Data.Statistic) return
-
-      const { User, Statistic: statistic } = userRes.Data
-      userData.value = {
-        User,
-        Statistic: {
-          Cover: statistic.Cover,
-          CommentCount: statistic.CommentCount,
-          ExperimentCount: statistic.ExperimentCount,
-          FollowerCount: statistic.FollowerCount,
-          FollowingCount: statistic.FollowingCount,
-        },
-      }
-
-      const currentUser = storageManager.getObj('userInfo').value
-      if (currentUser && currentUser.ID === userId) isOwnProfile.value = true
-
-      coverUrl.value = statistic.Cover ? getCoverUrl(statistic.Cover) : getUserUrl(User)
-      window.$Logger.logPageView({
-        pageLink: `/User/${route.params.id}/`,
-        timeStamp: Date.now(),
-      })
     }
+
+    function handleUserLogin() {
+      if (!awaitingLogin || !isCurrentProfile() || !isLoggedIn()) return
+      void fetchProfile()
+    }
+
+    Emitter.on('userLogin', handleUserLogin)
+    onUnmounted(() => Emitter.off('userLogin', handleUserLogin))
+
+    onDeactivated(() => {
+      isActive.value = false
+    })
+    onActivated(() => {
+      isActive.value = true
+      if (awaitingLogin) handleUserLogin()
+    })
 
     onMounted(() => {
       void fetchProfile()
@@ -191,19 +253,19 @@ export default defineComponent({
     function getLink(name: string) {
       switch (name) {
         case 'Latest-Experiments':
-          return `experiments://UserID/${route.params.id}`
+          return `experiments://UserID/${initialUserId}`
         case 'Featured-Experiments':
-          return `experiments://UserID/${route.params.id}/Tags/精选`
+          return `experiments://UserID/${initialUserId}/Tags/精选`
         case 'Latest-Discussions':
-          return `discussions://UserID/${route.params.id}`
+          return `discussions://UserID/${initialUserId}`
         case 'Featured-Discussions':
-          return `discussions://UserID/${route.params.id}/Tags/精选`
+          return `discussions://UserID/${initialUserId}/Tags/精选`
         case 'Popular-Discussions':
-          return `discussions://UserID/${route.params.id}/Sort/2`
+          return `discussions://UserID/${initialUserId}/Sort/2`
         case 'Popular-Experiments':
-          return `experiments://UserID/${route.params.id}/Sort/2`
+          return `experiments://UserID/${initialUserId}/Sort/2`
         default:
-          return `discussions://user${route.params.id}`
+          return `discussions://user${initialUserId}`
       }
     }
 

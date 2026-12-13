@@ -110,6 +110,15 @@ function storedSession(page: Page) {
 }
 
 test.describe('登录状态与会话 (Session)', () => {
+  // All requests here are mocked, so skip outbound pacing (it only guards the live API).
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      ;(
+        window as unknown as { __DISABLE_REQUEST_THROTTLE__: boolean }
+      ).__DISABLE_REQUEST_THROTTLE__ = true
+    })
+  })
+
   test('保存的会话被服务器拒绝时应回到游客状态且不弹请求错误', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await mockRemainingApi(page)
@@ -140,6 +149,31 @@ test.describe('登录状态与会话 (Session)', () => {
     await waitForPageReady(page)
 
     await expect(page.locator('.username')).toHaveText(GUEST_LABEL, { timeout: 10000 })
+    expect(await storedSession(page)).toEqual({ auth: null, user: null })
+  })
+
+  test('测试登录注入器不应在同源子框架中重建已清除的会话', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    await mockRemainingApi(page)
+    await mockAuthenticate(page, accountSession())
+    await page.goto('/#/about')
+    await waitForPageReady(page)
+
+    await page.evaluate(async () => {
+      const sessionPath = '/src/services/session.ts'
+      const { clearSession } = await import(/* @vite-ignore */ sessionPath)
+      clearSession()
+      await new Promise<void>((resolve) => {
+        const iframe = document.createElement('iframe')
+        iframe.src = 'about:blank'
+        iframe.onload = () => {
+          iframe.remove()
+          resolve()
+        }
+        document.body.appendChild(iframe)
+      })
+    })
+
     expect(await storedSession(page)).toEqual({ auth: null, user: null })
   })
 

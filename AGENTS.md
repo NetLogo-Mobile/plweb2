@@ -19,6 +19,7 @@
 | 页面、路由与组件 | [项目结构与接口约定](./README.md#project-structure--interfaces)、[路由入口](./src/router/index.ts) |
 | 后端 API 接入与缓存 | [API 服务说明](./src/services/api/readme.md) |
 | 登录态与权限区分 | [会话服务](./src/services/session.ts)、[API 服务说明](./src/services/api/readme.md) |
+| 错误分类与用户提示 | [错误目录](./src/services/api/errors.ts)、[错误文案](./src/i18n/apiErrorText.ts)、[API 服务说明](./src/services/api/readme.md#surfacing-errors-to-the-user) |
 | 后端协议与类型 | [API 类型说明](./src/pl-serve-type-main/README.md) |
 | 本地存储 | [存储服务说明](./src/services/storage/readme.md) |
 | 事件与弹窗 | [事件入口](./src/services/eventEmitter.ts)、[弹窗入口](./src/services/popup/index.ts) |

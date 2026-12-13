@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { NButton, NCard, NForm, NFormItemRow, NInput, NTabPane, NTabs } from 'naive-ui'
 import { login } from '@api/getData.ts'
 import { isLoggedIn } from '@services/session.ts'
+import { describeApiError } from '@i18n/apiErrorText.ts'
 import { getPath } from '@services/utils'
 import Emitter from '@services/eventEmitter'
 import { showMessage } from '@popup/naiveui'
@@ -78,8 +79,9 @@ export default defineComponent({
         props.close()
       } else if (res.Status === 200) {
         showMessage('error', t('login.autoLoginFailed'))
-      } else {
-        showMessage('error', res.Message)
+      } else if (res.Message) {
+        // Login failures (wrong password, unbound method, ...) carry a message key.
+        showMessage('error', describeApiError(res).message)
       }
     }
 

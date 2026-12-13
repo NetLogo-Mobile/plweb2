@@ -1,4 +1,3 @@
-
 import { test, expect } from './fixtures'
 import {
   injectLoginState,
@@ -11,7 +10,6 @@ import {
 } from './test-helpers'
 
 test.describe('作品详情页 (ExperimentSummary)', () => {
-
   test('应正常加载作品详情页', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
@@ -25,12 +23,34 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
 
   test('应显示作品标题', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
+    await page.route('**/api/Contents/GetSummary', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          Status: 200,
+          Message: '',
+          Data: {
+            ID: TEST_EXPERIMENT_ID,
+            ContentID: TEST_EXPERIMENT_ID,
+            Category: TEST_CATEGORY,
+            Subject: 'Deterministic Test Title',
+            Description: ['Test description'],
+            Tags: [],
+            Image: 0,
+            Language: 'Chinese',
+            Comments: 0,
+            Visibility: 0,
+            User: { ID: TEST_USER_ID, Nickname: 'TestUser', Avatar: 0, Verification: 'user' },
+            Coauthors: [],
+          },
+        }),
+      })
+    })
     await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
     await waitForPageReady(page)
 
-    // Scope the selector to the cover because the page has several title elements.
-    const title = page.locator('.cover .title').first()
-    await expect(title).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('.cover .title').first()).toHaveText('Deterministic Test Title')
   })
 
   test('应显示标签', async ({ page }) => {
@@ -152,5 +172,76 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
     await waitForPageReady(page)
 
     await assertNoWhiteScreen(page)
+  })
+
+  test('KeepAlive 切换作品后登录只重试当前路由', async ({ page }) => {
+    const secondExperimentId = '77a84559744ed757b46f8918'
+    const requestedIds: string[] = []
+    const callsPerId = new Map<string, number>()
+    await page.route('**/api/Contents/GetSummary', async (route) => {
+      const body = (route.request().postDataJSON() || {}) as { ContentID?: string }
+      const id = body.ContentID || ''
+      requestedIds.push(id)
+      const count = (callsPerId.get(id) || 0) + 1
+      callsPerId.set(id, count)
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          count === 1
+            ? { Status: 403, Message: 'Login.Required', Data: null }
+            : {
+                Status: 200,
+                Message: '',
+                Data: {
+                  ID: id,
+                  ContentID: id,
+                  Category: TEST_CATEGORY,
+                  Subject: id === secondExperimentId ? 'Second Summary' : 'First Summary',
+                  Description: ['Test'],
+                  Tags: [],
+                  Image: 0,
+                  Language: 'Chinese',
+                  Comments: 0,
+                  Visibility: 0,
+                  User: { ID: TEST_USER_ID, Nickname: 'TestUser', Avatar: 0, Verification: 'user' },
+                  Coauthors: [],
+                },
+              },
+        ),
+      })
+    })
+    await page.route('**/api/Users/Authenticate', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          Status: 200,
+          Message: '',
+          Token: 'mock-summary-token',
+          AuthCode: 'mock-summary-auth-code',
+          Data: {
+            User: { ID: TEST_USER_ID, Nickname: 'TestUser', Avatar: 1, Verification: 'user' },
+          },
+        }),
+      })
+    })
+
+    await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
+    await waitForPageReady(page)
+    await expect(page.getByTestId('login-dialog')).toBeVisible()
+
+    await page.goto(`/#/p/${TEST_CATEGORY}/${secondExperimentId}`)
+    await waitForPageReady(page)
+    await expect.poll(() => requestedIds.filter((id) => id === secondExperimentId)).toHaveLength(1)
+
+    const dialog = page.getByTestId('login-dialog')
+    await dialog.locator('input[name="username"]').fill('retry@example.test')
+    await dialog.locator('input[name="password"]').fill('mock-password')
+    await dialog.getByTestId('login-submit').click()
+
+    await expect.poll(() => requestedIds.filter((id) => id === TEST_EXPERIMENT_ID)).toHaveLength(1)
+    await expect.poll(() => requestedIds.filter((id) => id === secondExperimentId)).toHaveLength(2)
+    await expect(page.locator('.cover .title').first()).toHaveText('Second Summary')
   })
 })
