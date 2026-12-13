@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict'
-import { access } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { _electron as electron } from 'playwright'
 
 const packageDirectory = process.arch === 'arm64' ? 'linux-arm64-unpacked' : 'linux-unpacked'
-const appPath = resolve(`dist_electron/${packageDirectory}/plweb`)
+const { name } = JSON.parse(await readFile('package.json', 'utf8'))
+const appPath = resolve(`dist_electron/${packageDirectory}/${name.toLowerCase()}`)
 await access(appPath)
 const app = await electron.launch({
   executablePath: appPath,
