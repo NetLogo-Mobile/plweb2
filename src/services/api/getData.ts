@@ -3,7 +3,7 @@ import { isRequestInterruptedError } from './requestInterruption.ts'
 import sm from '@storage/index.ts'
 import i18n, { detectBrowserLanguage, toApiLanguage } from '@i18n/index.ts'
 import { getDeviceInfo, getVisitorId } from './getDevice.ts'
-import { showMessage } from '@popup/naiveui.ts'
+import { showMessage, showBlockingLoading } from '@popup/naiveui.ts'
 import { getPath } from '../utils.ts'
 import { normalizePath } from './types.ts'
 import { readOfflineCache, writeOfflineCache, readUserCache, writeUserCache } from './cache.ts'
@@ -151,14 +151,6 @@ function getPageLifecycleSignal(): AbortSignal {
     window.addEventListener('beforeunload', abort, { once: true })
   }
   return pageLifecycleController.signal
-}
-
-function applyAfterRequest<T extends Result>(data: T): T {
-  const afterRes = afterRequest(data)
-  if (afterRes.continue === false) {
-    return (afterRes.data as T) || data
-  }
-  return data
 }
 
 /**
@@ -317,43 +309,47 @@ async function getDataImpl(
     return (beforeRes.data ?? {}) as Result
   }
 
-  // For GetUser, try the short-lived user cache first (unless explicitly skipped).
-  if (npath === USER_CACHE_PATH && !options?.skipUserCache) {
-    const cached = await readUserCache<Result>(npath, body)
-    if (cached) return applyAfterRequest(cached)
-  }
-
   try {
-    return applyAfterRequest(await requestWithRecovery(npath, body, gated, options?.timeoutMs))
-  } catch (error) {
-    const cached =
-      npath === USER_CACHE_PATH
-        ? await readUserCache<Result>(npath, body)
-        : canOfflineCache(npath)
-          ? await readOfflineCache<Result>(npath, body)
-          : null
-    if (cached) {
-      window.$ErrorLogger.addBreadcrumb('api-cache', `${npath} served from offline cache`, {
-        path: npath,
-      })
-      return applyAfterRequest(cached)
+    // For GetUser, try the short-lived user cache first (unless explicitly skipped).
+    if (npath === USER_CACHE_PATH && !options?.skipUserCache) {
+      const cached = await readUserCache<Result>(npath, body)
+      if (cached) return cached
     }
-    if (error instanceof ApiRequestTimeoutError) {
-      const message = LONG_REQUEST_PATHS.has(npath)
-        ? 'Request.Timeout.Uncertain'
-        : 'Request.Timeout'
-      return { Status: 0, Message: message, Data: null } as unknown as Result
+
+    try {
+      return await requestWithRecovery(npath, body, gated, options?.timeoutMs)
+    } catch (error) {
+      const cached =
+        npath === USER_CACHE_PATH
+          ? await readUserCache<Result>(npath, body)
+          : canOfflineCache(npath)
+            ? await readOfflineCache<Result>(npath, body)
+            : null
+      if (cached) {
+        window.$ErrorLogger.addBreadcrumb('api-cache', `${npath} served from offline cache`, {
+          path: npath,
+        })
+        return cached
+      }
+      if (error instanceof ApiRequestTimeoutError) {
+        const message = LONG_REQUEST_PATHS.has(npath)
+          ? 'Request.Timeout.Uncertain'
+          : 'Request.Timeout'
+        return { Status: 0, Message: message, Data: null } as unknown as Result
+      }
+      // Preserve rejections rather than turn interruptions into API failure results
+      // that trigger dialogs. The global logger suppresses matching unhandled
+      // rejections, including WebKit's generic "Load failed" errors.
+      if (isRequestInterruptedError(error)) {
+        window.$ErrorLogger.addBreadcrumb('api-interrupted', `${npath} interrupted`, {
+          message: error instanceof Error ? error.message : String(error),
+          path: npath,
+        })
+      }
+      throw error
     }
-    // Preserve rejections rather than turn interruptions into API failure results
-    // that trigger dialogs. The global logger suppresses matching unhandled
-    // rejections, including WebKit's generic "Load failed" errors.
-    if (isRequestInterruptedError(error)) {
-      window.$ErrorLogger.addBreadcrumb('api-interrupted', `${npath} interrupted`, {
-        message: error instanceof Error ? error.message : String(error),
-        path: npath,
-      })
-    }
-    throw error
+  } finally {
+    afterRequest(npath)
   }
 }
 
@@ -361,10 +357,10 @@ async function getDataImpl(
  * Posts to an API path with user-scoped caches, running the before interceptor first.
  * Requests that need an account return Login.Required without being sent when no
  * session is stored. Credentials the server rejects are cleared, and public reads
- * are retried once as a guest. Cached responses and parsed HTTP-success results run
- * the after interceptor. HTTP errors return their status directly, without cache
- * fallback or the after interceptor. Fetch/JSON rejections try eligible cached
- * responses. Timeouts return Request.Timeout (Request.Timeout.Uncertain for uploads)
+ * are retried once as a guest. Every request admitted by the before interceptor
+ * runs the after interceptor in finally, including cache hits and errors. HTTP
+ * errors return their status without cache fallback. Fetch/JSON rejections try
+ * eligible cached responses. Timeouts return Request.Timeout (Request.Timeout.Uncertain for uploads)
  * on a cache miss; other rejections propagate.
  *
  * @param options - skipUserCache bypasses the initial five-minute GetUser lookup,
@@ -424,9 +420,13 @@ export async function login(
   arg2: string | null,
   is_token = false,
 ): Promise<ResultOf<Users['Authenticate']>> {
-  const messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
-    duration: getApiRequestTimeoutMs('/Users/Authenticate') + 6000,
-  })
+  // Guest initialization and saved-session restoration are background actions.
+  const messageRef =
+    is_token || !arg1 || !arg2
+      ? undefined
+      : showBlockingLoading(i18n.global.t('ui.messages.loading'), {
+          duration: getApiRequestTimeoutMs('/Users/Authenticate') + 6000,
+        })
   try {
     const username = is_token ? null : arg1
     const password = is_token ? null : arg2
@@ -509,6 +509,6 @@ export async function login(
       Data: null,
     } as unknown as ResultOf<Users['Authenticate']>
   } finally {
-    messageRef.destroy()
+    messageRef?.destroy()
   }
 }

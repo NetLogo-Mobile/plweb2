@@ -24,7 +24,7 @@ import {
   AVATAR_FILE_SIZE_EXCEEDED,
   AVATAR_FILE_TYPE_INVALID,
 } from '@services/changeAvatar.ts'
-import { showMessage } from '@popup/naiveui'
+import { showBlockingLoading, showDialog, showMessage } from '@popup/naiveui'
 import type {
   CommentResult,
   Statistic,
@@ -34,6 +34,8 @@ import type {
 import Tag from '../components/utils/TagLarger.tsx'
 import MessageList from '../components/messages/MessageList.tsx'
 import Block from '../components/blocks/Block.tsx'
+import UserList from '../components/friends/list'
+import { useResponsive } from '../layout/useResponsive'
 import BiLayout from '../layout/BiLayout.tsx'
 import '../layout/BiLayout.css'
 import styles from './Profile.module.css'
@@ -88,6 +90,7 @@ export default defineComponent({
   // eslint-disable-next-line max-lines-per-function
   setup() {
     const { t } = useI18n()
+    const { friendItemsPerRow } = useResponsive()
     const route = useRoute()
     const router = useRouter()
     const initialRoutePath = route.fullPath
@@ -250,6 +253,20 @@ export default defineComponent({
       void router.push('/s')
     }
 
+    function openBasicInfo() {
+      showDialog('info', {
+        title: t('profile.basicInfo'),
+        content: () => (
+          <div>
+            <div>{userData.value.User.Nickname}</div>
+            <div>{userData.value.User.Signature || t('user.noSignature')}</div>
+            <div>ID: {userData.value.User.ID}</div>
+          </div>
+        ),
+        positiveText: t('ui.ok'),
+      })
+    }
+
     function getLink(name: string) {
       switch (name) {
         case 'Latest-Experiments':
@@ -318,7 +335,7 @@ export default defineComponent({
         const file = target instanceof HTMLInputElement ? target.files?.[0] : undefined
         if (!file) return
 
-        const loading = showMessage('loading', t('ui.messages.loading'), { duration: 30000 })
+        const loading = showBlockingLoading(t('ui.messages.loading'), { duration: 30000 })
         try {
           const updatedUser = await changeAvatar(file)
           userData.value.User = { ...userData.value.User, ...updatedUser }
@@ -435,6 +452,16 @@ export default defineComponent({
               category="User"
               tag={t('profile.follows', { count: userData.value.Statistic.FollowingCount })}
             />
+            {isOwnProfile.value && (
+              <div class={styles.profileActions}>
+                <button type="button" onClick={openBasicInfo}>
+                  {t('profile.basicInfo')}
+                </button>
+                <button type="button" onClick={goToSettings}>
+                  {t('profile.securityCenter')}
+                </button>
+              </div>
+            )}
           </div>
           {userData.value.Statistic?.Cover && (
             <div class={[styles.coverProject, 'coverProject', 'coverBottom', styles.profileDiv]}>
@@ -524,6 +551,30 @@ export default defineComponent({
                   />
                 </div>
               </div>
+            </NTabPane>
+            <NTabPane name="Relations" tab={t('profile.relations')}>
+              <NTabs type="segment" justifyContent="space-evenly">
+                <NTabPane
+                  name="following"
+                  tab={t('friends.following')}
+                  displayDirective="show:lazy"
+                >
+                  <UserList
+                    userid={profileUserId.value}
+                    type="1"
+                    cols={friendItemsPerRow.value}
+                    analyticsSource={`/User/${profileUserId.value}/Relations/1/`}
+                  />
+                </NTabPane>
+                <NTabPane name="followers" tab={t('friends.follower')} displayDirective="show:lazy">
+                  <UserList
+                    userid={profileUserId.value}
+                    type="0"
+                    cols={friendItemsPerRow.value}
+                    analyticsSource={`/User/${profileUserId.value}/Relations/0/`}
+                  />
+                </NTabPane>
+              </NTabs>
             </NTabPane>
           </NTabs>
         </div>

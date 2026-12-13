@@ -10,6 +10,7 @@ import {
   type PropType,
 } from 'vue'
 import { NEllipsis } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import parse from '@services/pltxt2htm/advancedParser'
 import showUserCard from '@popup/userProfileDialog.ts'
 import { getPath, getUserUrl } from '@services/utils'
@@ -51,6 +52,7 @@ function renderNotification(
   avatarUrl: string,
   messageIconUrl: string,
   showComment: () => void,
+  formatTime: (timestamp: number) => string,
 ) {
   const richTextDirective = resolveDirective('richText')!
 
@@ -65,14 +67,15 @@ function renderNotification(
         <img class={styles.avatar} src={getPath(avatarUrl)} />
       </div>
       <div class={[styles.notification, 'notification']}>
-        {withDirectives(
-          <div class={[styles.title, 'notification_title']} />,
-          [[richTextDirective, () => parse(notification.msg_title)]],
-        )}
-        <div
-          class={[styles.message, 'notification_message']}
-          onClick={showComment}
-        >
+        <div class={styles.titleRow}>
+          {withDirectives(<div class={[styles.title, 'notification_title']} />, [
+            [richTextDirective, () => parse(notification.msg_title)],
+          ])}
+          <time class={styles.time} datetime={new Date(notification.Timestamp).toISOString()}>
+            {formatTime(notification.Timestamp)}
+          </time>
+        </div>
+        <div class={[styles.message, 'notification_message']} onClick={showComment}>
           <div class={[styles.icon, 'notification_icon']}>
             <img class={styles.icon} src={getPath(messageIconUrl)} />
           </div>
@@ -93,6 +96,7 @@ export default defineComponent({
     notification: { type: Object as PropType<NotificationItemMessage>, required: true },
   },
   setup(props) {
+    const { d } = useI18n()
     const avatarUrl = ref('/@base/assets/user/default-avatar.png')
 
     const fetchAvatar = async () => {
@@ -130,7 +134,15 @@ export default defineComponent({
       if (props.notification.msg_type === 3) window.open(getCommentUrl(props.notification), '_self')
     }
 
+    const formatTime = (timestamp: number) => d(new Date(timestamp), 'time')
+
     return () =>
-      renderNotification(props.notification, avatarUrl.value, messageIconUrl.value, showComment)
+      renderNotification(
+        props.notification,
+        avatarUrl.value,
+        messageIconUrl.value,
+        showComment,
+        formatTime,
+      )
   },
 })

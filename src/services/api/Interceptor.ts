@@ -3,10 +3,11 @@ import type { MessageReactive } from 'naive-ui'
 import storageManager from '@storage/index.ts'
 import { showMessage } from '@popup/naiveui.ts'
 import i18n from '@i18n/index.ts'
-
-let messageRef: MessageReactive
-
 import type { Result } from 'src/pl-serve-type-main/type/main'
+
+let messageRef: MessageReactive | undefined
+let loadingRequests = 0
+let loadingTimer: ReturnType<typeof setTimeout> | undefined
 
 interface IIntercetporResponse {
   continue: boolean
@@ -18,7 +19,6 @@ const RATE_LIMIT_MESSAGE = 'Server.Offline'
 
 // Suppress loading messages for user lookups and comment posts.
 const noMessagesPath = ['/Users/GetUser', '/Messages/PostComment']
-const noDestroyPath = ['Quantum.Models.Packages.UserPackage, Quantum Models']
 
 type RequestHistoryPayload = {
   userId: string
@@ -146,23 +146,30 @@ export function beforeRequest(path: string): IIntercetporResponse {
     }
   }
 
-  if (!noMessagesPath.some((p) => path === p))
-    messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
-      duration: 6000,
-    })
+  if (!noMessagesPath.some((p) => path === p)) {
+    loadingRequests += 1
+    if (loadingRequests === 1) {
+      // Cached and fast requests should not flash a loader; background reads stay interactive.
+      loadingTimer = setTimeout(() => {
+        loadingTimer = undefined
+        messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
+          duration: 6000,
+        })
+      }, 200)
+    }
+  }
   return { continue: true, data: null }
 }
 
-/**
- * Returns the response unchanged. Destroys the latest loading message only when
- * Data is truthy and its $type is not exempt.
- */
-export function afterRequest(response: Result): IIntercetporResponse {
-  const re = response
-  if (messageRef && re.Data && !noDestroyPath.some((p) => (re.Data as any)?.$type === p))
-    messageRef.destroy()
-  return {
-    continue: false,
-    data: re,
+/** Releases the shared non-blocking loading message after eligible requests finish. */
+export function afterRequest(path: string): void {
+  if (!noMessagesPath.some((p) => path === p) && loadingRequests > 0) {
+    loadingRequests -= 1
+    if (loadingRequests === 0) {
+      clearTimeout(loadingTimer)
+      loadingTimer = undefined
+      messageRef?.destroy()
+      messageRef = undefined
+    }
   }
 }

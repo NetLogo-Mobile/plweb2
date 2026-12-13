@@ -86,6 +86,9 @@ export default {
     copyExternalLink: '外部リンクをコピー',
     copyID: 'IDをコピー',
     changeAvatar: 'アバターを変更',
+    basicInfo: '基本情報',
+    securityCenter: 'セキュリティセンター',
+    relations: 'フォローとフォロワー',
   },
   comments: {
     placeholder: '親切なメッセージを残してください',
@@ -639,10 +642,23 @@ export default {
     type8: '実績はもらえません',
   },
   footer: {
-    home: 'ホーム',
+    home: '実験',
     blackHole: 'ブラックホール',
+    my: 'マイページ',
     friends: '友人',
     notifications: '通知',
+  },
+  my: {
+    title: 'マイラボ',
+    localExperiments: 'ローカル実験',
+    bridgePending: 'ローカル',
+    localExperimentsEmpty: 'ローカル実験との連携はまだ利用できません',
+    experiments: '自分の実験',
+    discussions: '自分のディスカッション',
+    supportedExperiments: '応援した実験',
+    supportedDiscussions: '応援したディスカッション',
+    favorites: 'お気に入りの実験',
+    openList: '一覧を見る',
   },
   ui: {
     messages: {

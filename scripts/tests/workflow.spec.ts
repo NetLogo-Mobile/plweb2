@@ -172,7 +172,9 @@ test.describe('用户操作流程 (Workflows)', () => {
               ? { Data: { Blocks: [] } }
               : path.endsWith('/Messages/GetMessages')
                 ? { Data: { Messages: [], Templates: [] } }
-                : { Data: null }
+                : path.endsWith('/Contents/QueryExperiments')
+                  ? { Data: { $values: [] } }
+                  : { Data: null }
         await route.fulfill({
           status: 200,
           contentType: 'application/json',
@@ -185,19 +187,25 @@ test.describe('用户操作流程 (Workflows)', () => {
     await waitForPageReady(page)
 
     const tabs = [
-      { name: 'Home', path: '/', selector: 'footer nav a' },
-      { name: 'BlackHole', path: '/b', selector: 'footer nav a' },
-      { name: 'Friends', path: '/f', selector: 'footer nav a' },
-      { name: 'Notifications', path: '/n', selector: 'footer nav a' },
+      { name: 'Home', path: '/' },
+      { name: 'BlackHole', path: '/b' },
+      { name: 'My', path: '/my' },
+      { name: 'Friends', path: '/f' },
+      { name: 'Notifications', path: '/n' },
     ]
 
-    for (let i = 0; i < tabs.length; i++) {
-      const tab = tabs[i]
-      const links = page.locator(tab.selector)
-      const link = links.nth(i)
+    for (const tab of tabs) {
+      const link = page.locator(`footer nav a[href$="${tab.path}"]`)
       await expect(link).toBeVisible()
       await link.click()
       await page.waitForTimeout(2000)
+      if (tab.path === '/my') {
+        await expect(page.getByRole('heading', { name: '我的实验室' })).toBeVisible()
+        await expect(
+          page.locator('main').getByRole('heading', { name: '我的实验', exact: true }),
+        ).toBeVisible()
+        await expect(page.locator('.blocking-loading')).toHaveCount(0)
+      }
       await assertNoWhiteScreen(page)
     }
   })

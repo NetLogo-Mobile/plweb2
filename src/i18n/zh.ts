@@ -82,6 +82,9 @@ export default {
     copyExternalLink: '复制分享链接',
     copyID: '复制ID',
     changeAvatar: '更换头像',
+    basicInfo: '基本信息',
+    securityCenter: '安全中心',
+    relations: '关注和粉丝',
   },
   comments: {
     placeholder: '发布一条友善的言论',
@@ -620,10 +623,23 @@ export default {
     type8: '你不会获得任何成就',
   },
   footer: {
-    home: '首页',
+    home: '实验',
     blackHole: '黑洞',
+    my: '我的',
     friends: '好友',
     notifications: '通知',
+  },
+  my: {
+    title: '我的实验室',
+    localExperiments: '本地实验',
+    bridgePending: '本地',
+    localExperimentsEmpty: '本地实验桥接暂未接入',
+    experiments: '我的实验',
+    discussions: '我的讨论',
+    supportedExperiments: '我支持的实验',
+    supportedDiscussions: '我支持的讨论',
+    favorites: '我收藏的实验',
+    openList: '查看列表',
   },
   ui: {
     messages: {

@@ -67,8 +67,8 @@ The server requires a valid `x-API-AuthCode` on every request, public reads incl
 
 **Exports:**
 
-- `beforeRequest(path)` — checks rate limits, shows a loading message
-- `afterRequest(response)` — hides the loading message
+- `beforeRequest(path)` — checks rate limits and starts a delayed, non-blocking loading message for eligible requests
+- `afterRequest(path)` — releases the loading message after eligible requests complete
 - `isRateLimitResponse(response)` — check if a response means "too many requests"
 
 ### `cache.ts` — API response cache (IndexedDB)
@@ -171,5 +171,5 @@ for a different deadline; pacing queue time is excluded. Tests may override the 
 
 - All requests are **POST** only
 - Don't use `fetch()` directly — you'll lose auth headers, error logging, and offline cache
-- The Interceptor auto-shows a loading message and hides it when done
+- Background requests use a delayed, non-blocking loading message. Blocking loading is reserved for explicit foreground actions (password login and avatar upload), with bounded lifetimes; token session restoration stays non-blocking.
 - Rate limiting currently only applies to `/Messages/PostComment`
