@@ -116,7 +116,7 @@ class ErrorLogger {
   }
 
   private generateSessionId(): string {
-    return `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+    return `session_${crypto.randomUUID()}`
   }
 
   /** Bounds nested JSON depth, array length, and object property count for log data. */
