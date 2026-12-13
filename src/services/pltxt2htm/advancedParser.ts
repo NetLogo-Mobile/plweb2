@@ -3,6 +3,7 @@ import { getDeallocator } from './deallocator'
 import hljs from 'highlight.js'
 import mermaid from 'mermaid'
 import renderMathInElement from 'katex/contrib/auto-render'
+import { sanitizeMermaidSvg } from './sanitizeMermaidSvg'
 import 'katex/dist/katex.min.css'
 import storageManager from '@storage/index'
 import { getPath } from '@services/utils'
@@ -45,7 +46,7 @@ async function renderMermaidDiagrams(container: HTMLElement) {
         const { svg } = await mermaid.render(renderId, source);
         const wrapper = document.createElement("div");
         wrapper.className = "mermaid-diagram";
-        wrapper.innerHTML = svg;
+        wrapper.innerHTML = sanitizeMermaidSvg(svg);
         pre.replaceWith(wrapper);
       } catch (e) {
         console.warn("mermaid render failed:", e);
