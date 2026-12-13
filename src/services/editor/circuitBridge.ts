@@ -80,7 +80,7 @@ export class CircuitEditorBridge {
     await this.post<{ loaded: boolean }>('editor:load', { document })
   }
 
-  async snapshot(): Promise<{ document: unknown; thumbnail: string }> {
+  async snapshot(): Promise<{ document: unknown; thumbnail: string | null }> {
     await this.ready
     return this.post('editor:snapshot')
   }
