@@ -1,1 +1,0 @@
-import{F as e,br as t,d as n,xr as r}from"./index-DDnpIM-d.js";var i=r({name:`NotFound`,setup(){let{t:r}=e();return()=>t(`div`,{style:{textAlign:`center`,marginTop:`50px`}},[t(`h1`,null,[r(`notfound.title`)]),t(`img`,{src:n(`/@base/assets/messages/Message-Default.png`)},null)])}});export{i as default};
