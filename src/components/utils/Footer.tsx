@@ -59,12 +59,24 @@ export default defineComponent({
             </svg>
             <span>{t('footer.blackHole')}</span>
           </RouterLink>
-          <RouterLink to="/f">
+          <RouterLink to="/my">
             <svg
-              fill="currentColor"
+              fill="none"
+              stroke="currentColor"
               viewBox="0 0 24 24"
               xmlns="http://www.w3.org/2000/svg"
             >
+              <path
+                d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 00-.1-7.8z"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+              />
+            </svg>
+            <span>{t('footer.my')}</span>
+          </RouterLink>
+          <RouterLink to="/f">
+            <svg fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
             </svg>
             <span>{t('footer.friends')}</span>

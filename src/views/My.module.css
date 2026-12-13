@@ -1,0 +1,107 @@
+.page {
+  box-sizing: border-box;
+  width: min(100%, 1180px);
+  height: calc(100dvh - 106px);
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 20px clamp(14px, 3vw, 30px) 76px;
+  background: #f1f1f1;
+}
+
+.profile,
+.card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  margin-bottom: 16px;
+  padding: 16px 20px;
+  border-radius: 18px;
+  background: #fff;
+  color: #262626;
+  text-decoration: none;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 5%);
+}
+
+.profile img {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile > span:nth-child(2) {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.profile small,
+.card p {
+  color: #777;
+}
+
+.profile small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arrow {
+  color: #2885d4;
+  font-size: 30px;
+}
+
+.card {
+  display: block;
+  padding: 18px 20px;
+}
+
+.cardHeading,
+.openLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #3487ce;
+  text-decoration: none;
+}
+
+.cardHeading h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.cardHeading span {
+  white-space: nowrap;
+}
+
+.card p {
+  margin: 16px 0 2px;
+}
+
+.openLink {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid #eee;
+}
+
+@media (min-width: 760px) {
+  .page {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 16px;
+  }
+
+  .profile {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .card {
+    margin: 0;
+  }
+}

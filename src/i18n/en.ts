@@ -73,6 +73,9 @@ export default {
     copyExternalLink: 'Copy External Link',
     copyID: 'Copy ID',
     changeAvatar: 'Change Avatar',
+    basicInfo: 'Basic information',
+    securityCenter: 'Security center',
+    relations: 'Following and followers',
   },
   comments: {
     placeholder: 'Leave a message...',
@@ -599,10 +602,20 @@ export default {
     type8: 'You will not receive an achievement',
   },
   footer: {
-    home: 'Home',
+    home: 'Experiments',
     blackHole: 'Black Hole',
+    my: 'My',
     friends: 'Friends',
     notifications: 'Notifications',
+  },
+  my: {
+    title: 'My',
+    localExperiments: 'Local experiments',
+    bridgePending: 'Local',
+    localExperimentsEmpty: 'Local experiment bridge is not connected yet',
+    favorites: 'My favorites',
+    supportedDiscussions: 'Discussions I support',
+    openList: 'View list',
   },
   ui: {
     messages: {

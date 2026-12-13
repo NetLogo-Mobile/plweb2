@@ -10,12 +10,36 @@ import { useI18n } from 'vue-i18n'
 import storageManager from '@storage/index.ts'
 import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import type { Message, MessageTemplate } from '@services/../pl-serve-type-main/type/main'
+import styles from './NotificationList.module.css'
 
 type NotificationMessage = Message & {
   id?: string
   msg_title: string
   msg: string
   msg_type: number
+}
+
+function getDateKey(message: NotificationMessage) {
+  return (message.ID || message.id || '').slice(0, 8)
+}
+
+function getDateLabel(message: NotificationMessage, locale: string) {
+  const timestamp = Number.parseInt(getDateKey(message), 16) * 1000
+  if (!Number.isFinite(timestamp)) return ''
+  const localeTag: Record<string, string> = {
+    Chinese: 'zh-CN',
+    ChineseTraditional: 'zh-TW',
+    English: 'en-US',
+    German: 'de-DE',
+    French: 'fr-FR',
+    Japanese: 'ja-JP',
+    Italian: 'it-IT',
+  }
+  return new Intl.DateTimeFormat(localeTag[locale] || locale, {
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+  }).format(new Date(timestamp))
 }
 
 export default defineComponent({
@@ -196,12 +220,19 @@ export default defineComponent({
         onLoad={handleLoad}
         v-slots={{
           default: ({ items: visibleItems }: { items: unknown[] }) =>
-            (visibleItems as NotificationMessage[]).map((item, index) => (
-              <div key={item.ID || item.id || index}>
-                <Notification notification={item} />
-                <NDivider style={{ margin: 0 }} />
-              </div>
-            )),
+            (visibleItems as NotificationMessage[]).map((item, index, list) => {
+              const previousItem = list[index - 1] as NotificationMessage | undefined
+              const showDate = !previousItem || getDateKey(previousItem) !== getDateKey(item)
+              return (
+                <div key={item.ID || item.id || index}>
+                  {showDate && (
+                    <div class={styles.dateHeading}>{getDateLabel(item, locale.value)}</div>
+                  )}
+                  <Notification notification={item} />
+                  <NDivider style={{ margin: 0 }} />
+                </div>
+              )
+            }),
         }}
       />
     )

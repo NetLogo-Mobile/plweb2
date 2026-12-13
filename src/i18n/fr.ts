@@ -75,6 +75,9 @@ export default {
     copyExternalLink: 'Copier le lien de partage',
     copyID: "Copier l'ID",
     changeAvatar: "Changer d'avatar",
+    basicInfo: 'Informations de base',
+    securityCenter: 'Centre de sécurité',
+    relations: 'Abonnements et abonnés',
   },
   comments: {
     placeholder: 'Laissez un message bienveillant',
@@ -610,10 +613,20 @@ export default {
     type8: 'Vous ne recevrez aucun succès',
   },
   footer: {
-    home: 'Accueil',
+    home: 'Expériences',
     blackHole: 'Trou noir',
+    my: 'Mon espace',
     friends: 'Amis',
     notifications: 'Notifications',
+  },
+  my: {
+    title: 'Mon espace',
+    localExperiments: 'Expériences locales',
+    bridgePending: 'Local',
+    localExperimentsEmpty: 'La connexion aux expériences locales n’est pas encore disponible',
+    favorites: 'Mes favoris',
+    supportedDiscussions: 'Discussions soutenues',
+    openList: 'Voir la liste',
   },
   ui: {
     messages: {

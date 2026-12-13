@@ -24,7 +24,7 @@ import {
   AVATAR_FILE_SIZE_EXCEEDED,
   AVATAR_FILE_TYPE_INVALID,
 } from '@services/changeAvatar.ts'
-import { showMessage } from '@popup/naiveui'
+import { showDialog, showMessage } from '@popup/naiveui'
 import type {
   CommentResult,
   Statistic,
@@ -34,6 +34,8 @@ import type {
 import Tag from '../components/utils/TagLarger.tsx'
 import MessageList from '../components/messages/MessageList.tsx'
 import Block from '../components/blocks/Block.tsx'
+import UserList from '../components/friends/list'
+import { useResponsive } from '../layout/useResponsive'
 import BiLayout from '../layout/BiLayout.tsx'
 import '../layout/BiLayout.css'
 import styles from './Profile.module.css'
@@ -88,6 +90,7 @@ export default defineComponent({
   // eslint-disable-next-line max-lines-per-function
   setup() {
     const { t } = useI18n()
+    const { friendItemsPerRow } = useResponsive()
     const route = useRoute()
     const router = useRouter()
     const initialRoutePath = route.fullPath
@@ -248,6 +251,14 @@ export default defineComponent({
 
     function goToSettings() {
       void router.push('/s')
+    }
+
+    function openBasicInfo() {
+      showDialog('info', {
+        title: t('profile.basicInfo'),
+        content: `${userData.value.User.Nickname}\n${userData.value.User.Signature || t('user.noSignature')}\nID: ${userData.value.User.ID}`,
+        positiveText: t('ui.ok'),
+      })
     }
 
     function getLink(name: string) {
@@ -435,6 +446,16 @@ export default defineComponent({
               category="User"
               tag={t('profile.follows', { count: userData.value.Statistic.FollowingCount })}
             />
+            {isOwnProfile.value && (
+              <div class={styles.profileActions}>
+                <button type="button" onClick={openBasicInfo}>
+                  {t('profile.basicInfo')}
+                </button>
+                <button type="button" onClick={goToSettings}>
+                  {t('profile.securityCenter')}
+                </button>
+              </div>
+            )}
           </div>
           {userData.value.Statistic?.Cover && (
             <div class={[styles.coverProject, 'coverProject', 'coverBottom', styles.profileDiv]}>
@@ -524,6 +545,20 @@ export default defineComponent({
                   />
                 </div>
               </div>
+            </NTabPane>
+            <NTabPane name="Relations" tab={t('profile.relations')}>
+              <NTabs type="segment" justifyContent="space-evenly">
+                <NTabPane
+                  name="following"
+                  tab={t('friends.following')}
+                  displayDirective="show:lazy"
+                >
+                  <UserList userid={profileUserId.value} type="1" cols={friendItemsPerRow.value} />
+                </NTabPane>
+                <NTabPane name="followers" tab={t('friends.follower')} displayDirective="show:lazy">
+                  <UserList userid={profileUserId.value} type="0" cols={friendItemsPerRow.value} />
+                </NTabPane>
+              </NTabs>
             </NTabPane>
           </NTabs>
         </div>

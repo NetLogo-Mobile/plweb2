@@ -2,7 +2,15 @@
 // https://www.naiveui.com/en-US/os-theme/components/discrete#basic.vue
 
 import { createDiscreteApi } from 'naive-ui'
-import type { MessageOptions, NotificationOptions, DialogOptions, ModalOptions } from 'naive-ui'
+import type {
+  MessageOptions,
+  NotificationOptions,
+  DialogOptions,
+  ModalOptions,
+  MessageReactive,
+} from 'naive-ui'
+import { h, render } from 'vue'
+import './loading.css'
 
 const { message, notification, dialog, loadingBar, modal } = createDiscreteApi([
   'message',
@@ -17,7 +25,31 @@ export function showMessage(
   content: string,
   config?: MessageOptions,
 ) {
-  return message[type](content, config)
+  if (type !== 'loading') return message[type](content, config)
+
+  const container = document.createElement('div')
+  document.body.append(container)
+  render(
+    h('div', { class: 'blocking-loading', role: 'alert', 'aria-live': 'assertive' }, [
+      h('div', { class: 'blocking-loading__panel' }, [
+        h('span', { class: 'blocking-loading__spinner', 'aria-hidden': 'true' }),
+        h('span', content),
+      ]),
+    ]),
+    container,
+  )
+
+  let destroyed = false
+  const destroy = () => {
+    if (destroyed) return
+    destroyed = true
+    window.clearTimeout(timeout)
+    render(null, container)
+    container.remove()
+  }
+  const timeout = window.setTimeout(destroy, config?.duration ?? 6000)
+
+  return { destroy } as MessageReactive
 }
 
 export function showNotification(config: NotificationOptions) {

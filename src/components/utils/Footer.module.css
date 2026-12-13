@@ -1,5 +1,5 @@
 .footer {
-  height: 50px;
+  height: 64px;
   position: fixed;
   bottom: 0;
   left: 0;
@@ -14,7 +14,7 @@
   display: flex;
   justify-content: space-around;
   align-items: center;
-  height: 50px;
+  height: 64px;
   max-width: 1024px;
   margin: 0 auto;
   padding: 0 4px;
