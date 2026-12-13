@@ -10,6 +10,8 @@ import { useI18n } from 'vue-i18n'
 import storageManager from '@storage/index.ts'
 import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import type { Message, MessageTemplate } from '@services/../pl-serve-type-main/type/main'
+import i18n from '@i18n/index'
+
 import styles from './NotificationList.module.css'
 
 type NotificationMessage = Message & {
@@ -20,26 +22,13 @@ type NotificationMessage = Message & {
 }
 
 function getDateKey(message: NotificationMessage) {
-  return (message.ID || message.id || '').slice(0, 8)
+  const timestamp = message.TimestampInitial || message.Timestamp
+  return new Date(timestamp).toLocaleDateString()
 }
 
-function getDateLabel(message: NotificationMessage, locale: string) {
-  const timestamp = Number.parseInt(getDateKey(message), 16) * 1000
-  if (!Number.isFinite(timestamp)) return ''
-  const localeTag: Record<string, string> = {
-    Chinese: 'zh-CN',
-    ChineseTraditional: 'zh-TW',
-    English: 'en-US',
-    German: 'de-DE',
-    French: 'fr-FR',
-    Japanese: 'ja-JP',
-    Italian: 'it-IT',
-  }
-  return new Intl.DateTimeFormat(localeTag[locale] || locale, {
-    month: '2-digit',
-    day: '2-digit',
-    weekday: 'short',
-  }).format(new Date(timestamp))
+function getDateLabel(message: NotificationMessage) {
+  const timestamp = message.TimestampInitial || message.Timestamp
+  return i18n.global.d(new Date(timestamp), 'date')
 }
 
 export default defineComponent({
@@ -225,9 +214,7 @@ export default defineComponent({
               const showDate = !previousItem || getDateKey(previousItem) !== getDateKey(item)
               return (
                 <div key={item.ID || item.id || index}>
-                  {showDate && (
-                    <div class={styles.dateHeading}>{getDateLabel(item, locale.value)}</div>
-                  )}
+                  {showDate && <div class={styles.dateHeading}>{getDateLabel(item)}</div>}
                   <Notification notification={item} />
                   <NDivider style={{ margin: 0 }} />
                 </div>

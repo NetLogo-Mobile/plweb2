@@ -13,6 +13,7 @@ import { NEllipsis } from 'naive-ui'
 import parse from '@services/pltxt2htm/advancedParser'
 import showUserCard from '@popup/userProfileDialog.ts'
 import { getPath, getUserUrl } from '@services/utils'
+import i18n from '@i18n/index'
 import type { Message } from '@services/../pl-serve-type-main/type/main'
 import styles from './NotificationItem.module.css'
 
@@ -65,14 +66,13 @@ function renderNotification(
         <img class={styles.avatar} src={getPath(avatarUrl)} />
       </div>
       <div class={[styles.notification, 'notification']}>
-        {withDirectives(
-          <div class={[styles.title, 'notification_title']} />,
-          [[richTextDirective, () => parse(notification.msg_title)]],
-        )}
-        <div
-          class={[styles.message, 'notification_message']}
-          onClick={showComment}
-        >
+        <div class={styles.titleRow}>
+          {withDirectives(<div class={[styles.title, 'notification_title']} />, [
+            [richTextDirective, () => parse(notification.msg_title)],
+          ])}
+          <time class={styles.time}>{i18n.global.d(new Date(notification.Timestamp), 'time')}</time>
+        </div>
+        <div class={[styles.message, 'notification_message']} onClick={showComment}>
           <div class={[styles.icon, 'notification_icon']}>
             <img class={styles.icon} src={getPath(messageIconUrl)} />
           </div>
