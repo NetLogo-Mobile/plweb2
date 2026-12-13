@@ -181,7 +181,6 @@ export enum UnamedMessages {
   'Input.Field.Invalid',
 }
 
-
 export type TypeTag = string
 /** 24-character hexadecimal identifier. */
 export type ID = string
@@ -332,7 +331,7 @@ export interface RelationList {
 
 export interface ActivityStatus {
   ActivityID: ID
-  Avails: unknown[]
+  Avails: int32[]
   Counters: int32[]
   Expiration: DateTime
   Finished: boolean
@@ -394,15 +393,11 @@ export interface Statistic {
 export type Lang10 = Record<Language, string>
 
 export interface ActivityItem {
-  Bonuses: {
-    Gold: int32
-    Experience: int32
-    Diamond: int32
-  }
-  Condition: string
+  Bonuses: Record<string, int32>
+  Condition: string | null
   Counter: int32
   Counters: Empty
-  Description: string | null
+  Description: Lang10 | string | null
   Local: boolean
 }
 export interface Activity {
@@ -693,7 +688,6 @@ export type ParamOf<T> = T extends (q: Param<infer P>) => Promise<any> ? P : nev
 export interface Server extends Contents, Users, Messages {
   Homepage(): Promise<Result<Homepage>>
   Route(query: Param<unknown>): Promise<Result>
-
 }
 export interface Contents {
   // TODO: Add contracts for VisitExperiment, SelectExperiment, AcknowledgeExperiment,
@@ -746,7 +740,7 @@ export interface Users {
       Version: int32
     }>,
   ): Promise<Result<Sync>>
-  SyncActivities(q: Param<{ ContentID: ID; Language: string }>): Promise<Result<Sync>>
+  SyncActivities(q: Param<Partial<Statistic>>): Promise<Result<Sync>>
   GetUser(q: Param<{ ID: ID }>): Promise<Result<RelationList>>
   // Known field names include Education and Identity.
   ModifyInformation(q: Param<{ Field: string; Target: string }>): Promise<Result<RelationList>>
