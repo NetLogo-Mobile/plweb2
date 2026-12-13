@@ -1,7 +1,7 @@
 .header-container {
   height: 50px;
   top: 0;
-  padding: 0 0 0 20px;
+  padding: 0 env(safe-area-inset-right, 0px) 0 max(20px, env(safe-area-inset-left, 0px));
   font-size: small;
   background-color: white;
   width: 100%;
