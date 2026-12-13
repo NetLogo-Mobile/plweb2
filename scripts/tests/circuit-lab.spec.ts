@@ -79,6 +79,17 @@ test('community export waits for the requested save and preserves standalone aut
 test('a login-required community save prompts login and retries after login', async ({ page }) => {
   test.setTimeout(90_000)
   let signedIn = false
+  await page.route('**/circuit-editor/embed.html**', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<script>
+      const channel = 'plweb2:phy-engine-web:v1'
+      window.addEventListener('message', event => {
+        if (event.data?.channel !== channel) return
+        if (event.data.type === 'portal:init') parent.postMessage({ channel, type: 'editor:ready' }, location.origin)
+        if (event.data.type === 'editor:load') parent.postMessage({ channel, type: 'editor:response', id: event.data.id, result: { loaded: true } }, location.origin)
+      })
+    </script>`,
+  }))
   await page.route('**/api/Contents/GetSummary', route => route.fulfill({ json: signedIn
     ? { Status: 200, Data: { ID: 'private-summary', ContentID: 'private-save', Type: 0 } }
     : { Status: 403, Message: 'Login.Required', Data: null },
