@@ -37,7 +37,6 @@ function redactSecrets(value: unknown, depth = 0, seen: Set<object> = new Set())
   return result
 }
 
-
 export interface ErrorContext {
   type: 'vue' | 'window' | 'promise' | 'custom' | 'api' | 'network'
   message: string
@@ -75,6 +74,7 @@ export interface ErrorLog extends ErrorContext {
 class ErrorLogger {
   private logs = ref<ErrorLog[]>([])
   private maxLogs = 100
+  private idCounter = 0
   private breadcrumbs: Breadcrumb[] = []
   private maxBreadcrumbs = 20
   private sessionId: string
@@ -115,8 +115,14 @@ class ErrorLogger {
     this.debugMode = debugConfig === 'on' || debugConfig === 'export'
   }
 
+  private generateId(prefix: string): string {
+    const randomUUID = globalThis.crypto?.randomUUID?.()
+    const suffix = randomUUID ?? `${Date.now()}_${this.idCounter++}`
+    return `${prefix}_${suffix}`
+  }
+
   private generateSessionId(): string {
-    return `session_${crypto.randomUUID()}`
+    return this.generateId('session')
   }
 
   /** Bounds nested JSON depth, array length, and object property count for log data. */
@@ -259,7 +265,7 @@ class ErrorLogger {
 
     // Bound request/response data and breadcrumb details before storing the entry.
     const errorLog: ErrorLog = {
-      id: `error_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: this.generateId('error'),
       timestamp: Date.now(),
       sessionId: this.sessionId,
       userAgent: navigator.userAgent,
