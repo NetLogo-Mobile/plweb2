@@ -627,12 +627,15 @@ export default {
     notifications: 'Benachrichtigungen',
   },
   my: {
-    title: 'Meine Seite',
+    title: 'Mein Labor',
     localExperiments: 'Lokale Experimente',
     bridgePending: 'Lokal',
     localExperimentsEmpty: 'Die lokale Experiment-Anbindung ist noch nicht verfügbar',
-    favorites: 'Meine Favoriten',
+    experiments: 'Meine Experimente',
+    discussions: 'Meine Diskussionen',
+    supportedExperiments: 'Unterstützte Experimente',
     supportedDiscussions: 'Unterstützte Diskussionen',
+    favorites: 'Meine Lieblings-Experimente',
     openList: 'Liste ansehen',
   },
   ui: {

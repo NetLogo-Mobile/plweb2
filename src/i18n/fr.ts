@@ -620,12 +620,15 @@ export default {
     notifications: 'Notifications',
   },
   my: {
-    title: 'Mon espace',
+    title: 'Mon laboratoire',
     localExperiments: 'Expériences locales',
     bridgePending: 'Local',
     localExperimentsEmpty: 'La connexion aux expériences locales n’est pas encore disponible',
-    favorites: 'Mes favoris',
+    experiments: 'Mes expériences',
+    discussions: 'Mes discussions',
+    supportedExperiments: 'Expériences soutenues',
     supportedDiscussions: 'Discussions soutenues',
+    favorites: 'Mes expériences favorites',
     openList: 'Voir la liste',
   },
   ui: {

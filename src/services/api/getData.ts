@@ -152,14 +152,6 @@ function getPageLifecycleSignal(): AbortSignal {
   return pageLifecycleController.signal
 }
 
-function applyAfterRequest<T extends Result>(data: T): T {
-  const afterRes = afterRequest(data)
-  if (afterRes.continue === false) {
-    return (afterRes.data as T) || data
-  }
-  return data
-}
-
 /**
  * Sends one request. Guests send the guest AuthCode and no token; a stored session
  * adds its token. Business errors are logged and returned as is; HTTP errors keep
@@ -316,43 +308,47 @@ async function getDataImpl(
     return (beforeRes.data ?? {}) as Result
   }
 
-  // For GetUser, try the short-lived user cache first (unless explicitly skipped).
-  if (npath === USER_CACHE_PATH && !options?.skipUserCache) {
-    const cached = await readUserCache<Result>(npath, body)
-    if (cached) return applyAfterRequest(cached)
-  }
-
   try {
-    return applyAfterRequest(await requestWithRecovery(npath, body, gated, options?.timeoutMs))
-  } catch (error) {
-    const cached =
-      npath === USER_CACHE_PATH
-        ? await readUserCache<Result>(npath, body)
-        : canOfflineCache(npath)
-          ? await readOfflineCache<Result>(npath, body)
-          : null
-    if (cached) {
-      window.$ErrorLogger.addBreadcrumb('api-cache', `${npath} served from offline cache`, {
-        path: npath,
-      })
-      return applyAfterRequest(cached)
+    // For GetUser, try the short-lived user cache first (unless explicitly skipped).
+    if (npath === USER_CACHE_PATH && !options?.skipUserCache) {
+      const cached = await readUserCache<Result>(npath, body)
+      if (cached) return cached
     }
-    if (error instanceof ApiRequestTimeoutError) {
-      const message = LONG_REQUEST_PATHS.has(npath)
-        ? 'Request.Timeout.Uncertain'
-        : 'Request.Timeout'
-      return { Status: 0, Message: message, Data: null } as unknown as Result
+
+    try {
+      return await requestWithRecovery(npath, body, gated, options?.timeoutMs)
+    } catch (error) {
+      const cached =
+        npath === USER_CACHE_PATH
+          ? await readUserCache<Result>(npath, body)
+          : canOfflineCache(npath)
+            ? await readOfflineCache<Result>(npath, body)
+            : null
+      if (cached) {
+        window.$ErrorLogger.addBreadcrumb('api-cache', `${npath} served from offline cache`, {
+          path: npath,
+        })
+        return cached
+      }
+      if (error instanceof ApiRequestTimeoutError) {
+        const message = LONG_REQUEST_PATHS.has(npath)
+          ? 'Request.Timeout.Uncertain'
+          : 'Request.Timeout'
+        return { Status: 0, Message: message, Data: null } as unknown as Result
+      }
+      // Preserve rejections rather than turn interruptions into API failure results
+      // that trigger dialogs. The global logger suppresses matching unhandled
+      // rejections, including WebKit's generic "Load failed" errors.
+      if (isRequestInterruptedError(error)) {
+        window.$ErrorLogger.addBreadcrumb('api-interrupted', `${npath} interrupted`, {
+          message: error instanceof Error ? error.message : String(error),
+          path: npath,
+        })
+      }
+      throw error
     }
-    // Preserve rejections rather than turn interruptions into API failure results
-    // that trigger dialogs. The global logger suppresses matching unhandled
-    // rejections, including WebKit's generic "Load failed" errors.
-    if (isRequestInterruptedError(error)) {
-      window.$ErrorLogger.addBreadcrumb('api-interrupted', `${npath} interrupted`, {
-        message: error instanceof Error ? error.message : String(error),
-        path: npath,
-      })
-    }
-    throw error
+  } finally {
+    afterRequest(npath)
   }
 }
 

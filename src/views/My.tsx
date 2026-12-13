@@ -5,8 +5,10 @@ import Header from '../components/utils/Header.tsx'
 import Footer from '../components/utils/Footer'
 import storageManager from '@services/storage'
 import { isLoggedIn } from '@services/session.ts'
-import { EncodeAPITargetLink, getUserUrl } from '@services/utils'
+import { EncodeAPITargetLink } from '@services/utils'
 import Emitter from '@services/eventEmitter'
+import WorksList from '../components/projects/wortList.tsx'
+import type { ExperimentQuery } from '@services/../pl-serve-type-main/type/main'
 import styles from './My.module.css'
 
 export default defineComponent({
@@ -27,10 +29,39 @@ export default defineComponent({
     })
 
     return () => {
-      const cards = [
-        { title: t('my.favorites'), targetLink: 'experiment://Special/Favorite' },
-        { title: t('my.supportedDiscussions'), targetLink: 'discussion://Special/Support' },
-      ]
+      const sections: {
+        title: string
+        targetLink: string
+        query: Partial<ExperimentQuery>
+      }[] = user.value
+        ? [
+            {
+              title: t('my.experiments'),
+              targetLink: `experiment://UserID/${user.value.ID}`,
+              query: { UserID: user.value.ID, Category: 'Experiment' },
+            },
+            {
+              title: t('my.discussions'),
+              targetLink: `discussion://UserID/${user.value.ID}`,
+              query: { UserID: user.value.ID, Category: 'Discussion' },
+            },
+            {
+              title: t('my.supportedExperiments'),
+              targetLink: 'experiment://Special/Support',
+              query: { Special: 'Support', Category: 'Experiment' },
+            },
+            {
+              title: t('my.supportedDiscussions'),
+              targetLink: 'discussion://Special/Support',
+              query: { Special: 'Support', Category: 'Discussion' },
+            },
+            {
+              title: t('my.favorites'),
+              targetLink: 'experiment://Special/Favorite',
+              query: { Special: 'Favorite', Category: 'Experiment' },
+            },
+          ]
+        : []
 
       return (
         <>
@@ -38,42 +69,27 @@ export default defineComponent({
             <h1>{t('my.title')}</h1>
           </Header>
           <main class={styles.page}>
-            {user.value && (
-              <RouterLink class={styles.profile} to={`/u/${user.value.ID}`}>
-                <img src={getUserUrl(user.value)} alt="" />
-                <span>
-                  <strong>{user.value.Nickname}</strong>
-                  <small>{user.value.Signature || t('user.noSignature')}</small>
-                </span>
-                <span class={styles.arrow} aria-hidden="true">
-                  ›
-                </span>
-              </RouterLink>
-            )}
-            <section class={styles.card}>
+            <section class={[styles.card, styles.localCard]}>
               <div class={styles.cardHeading}>
                 <h2>{t('my.localExperiments')}</h2>
                 <span>{t('my.bridgePending')}</span>
               </div>
               <p>{t('my.localExperimentsEmpty')}</p>
             </section>
-            {cards.map((card) => (
-              <section key={card.title} class={styles.card}>
-                <RouterLink
-                  class={styles.cardHeading}
-                  to={`/l/${EncodeAPITargetLink(card.targetLink)}`}
-                >
-                  <h2>{card.title}</h2>
-                  <span>{t('worklist.more')}</span>
-                </RouterLink>
-                <RouterLink
-                  class={styles.openLink}
-                  to={`/l/${EncodeAPITargetLink(card.targetLink)}`}
-                >
-                  {t('my.openList')} <span aria-hidden="true">›</span>
-                </RouterLink>
-              </section>
-            ))}
+            {sections.map((section) => {
+              const link = `/l/${EncodeAPITargetLink(section.targetLink)}`
+              return (
+                <section key={section.title} class={[styles.card, styles.listCard]}>
+                  <RouterLink class={styles.cardHeading} to={link}>
+                    <h2>{section.title}</h2>
+                    <span>{t('worklist.more')}</span>
+                  </RouterLink>
+                  <div class={styles.listBody}>
+                    <WorksList row={1} q={section.query} />
+                  </div>
+                </section>
+              )
+            })}
           </main>
           <Footer />
         </>

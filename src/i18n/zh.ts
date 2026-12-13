@@ -592,12 +592,15 @@ export default {
     notifications: '通知',
   },
   my: {
-    title: '我的',
+    title: '我的实验室',
     localExperiments: '本地实验',
     bridgePending: '本地',
     localExperimentsEmpty: '本地实验桥接暂未接入',
-    favorites: '我的收藏',
+    experiments: '我的实验',
+    discussions: '我的讨论',
+    supportedExperiments: '我支持的实验',
     supportedDiscussions: '我支持的讨论',
+    favorites: '我收藏的实验',
     openList: '查看列表',
   },
   ui: {

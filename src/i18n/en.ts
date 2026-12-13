@@ -609,12 +609,15 @@ export default {
     notifications: 'Notifications',
   },
   my: {
-    title: 'My',
+    title: 'My Lab',
     localExperiments: 'Local experiments',
     bridgePending: 'Local',
     localExperimentsEmpty: 'Local experiment bridge is not connected yet',
-    favorites: 'My favorites',
+    experiments: 'My experiments',
+    discussions: 'My discussions',
+    supportedExperiments: 'Experiments I support',
     supportedDiscussions: 'Discussions I support',
+    favorites: 'My favorite experiments',
     openList: 'View list',
   },
   ui: {

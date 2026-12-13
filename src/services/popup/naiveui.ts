@@ -40,14 +40,16 @@ export function showMessage(
   )
 
   let destroyed = false
+  let timeout: number | undefined
   const destroy = () => {
     if (destroyed) return
     destroyed = true
-    window.clearTimeout(timeout)
+    if (timeout !== undefined) window.clearTimeout(timeout)
     render(null, container)
     container.remove()
   }
-  const timeout = window.setTimeout(destroy, config?.duration ?? 6000)
+  const duration = config?.duration ?? 6000
+  if (duration > 0) timeout = window.setTimeout(destroy, duration)
 
   return { destroy } as MessageReactive
 }

@@ -611,12 +611,15 @@ export default {
     notifications: '通知',
   },
   my: {
-    title: 'マイページ',
+    title: 'マイラボ',
     localExperiments: 'ローカル実験',
     bridgePending: 'ローカル',
     localExperimentsEmpty: 'ローカル実験との連携はまだ利用できません',
-    favorites: 'お気に入り',
+    experiments: '自分の実験',
+    discussions: '自分のディスカッション',
+    supportedExperiments: '応援した実験',
     supportedDiscussions: '応援したディスカッション',
+    favorites: 'お気に入りの実験',
     openList: '一覧を見る',
   },
   ui: {
