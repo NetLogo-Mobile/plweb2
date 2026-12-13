@@ -29,6 +29,17 @@ test.describe('首页 (Home)', () => {
     await expect(blockContainer).toBeVisible({ timeout: 10000 })
   })
 
+  test('首页不显示实验室新建入口', async ({ page }) => {
+    await page.goto('/')
+    await waitForPageReady(page)
+    await expect(
+      page.getByRole('button', {
+        name: /new experiment|新建实验|neues experiment|nouvelle expérience|新しい実験/i,
+      }),
+    ).toHaveCount(0)
+    await expect(page.locator('.user')).toBeVisible()
+  })
+
   test('点击用户头像未登录时应弹出登录框', async ({ page }) => {
     await page.goto('/')
     await waitForPageReady(page)

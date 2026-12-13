@@ -116,6 +116,60 @@ test('a login-required community save prompts login and retries after login', as
   await expect(exportButton).toBeEnabled({ timeout: 60_000 })
 })
 
+test('mobile circuit summaries open the full-screen lab and load the cloud save', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.route('**/circuit-editor/embed.html**', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<script>
+      const channel = 'plweb2:phy-engine-web:v1'
+      window.addEventListener('message', event => {
+        if (event.data?.channel !== channel) return
+        if (event.data.type === 'portal:init') parent.postMessage({ channel, type: 'editor:ready' }, location.origin)
+        if (event.data.type === 'editor:load') parent.postMessage({ channel, type: 'editor:response', id: event.data.id, result: { loaded: true } }, location.origin)
+      })
+    </script>`,
+  }))
+  await page.route('**/api/Contents/GetSummary', route => route.fulfill({ json: {
+    Status: 200,
+    Data: {
+      ID: 'circuit-summary', ContentID: 'cloud-save-id', Category: 'Experiment', Type: 0,
+      Subject: 'Circuit experiment', Description: [], Tags: [], Image: 0, Language: 'Chinese',
+      Comments: 0, Visibility: 0,
+      User: { ID: 'test-user', Nickname: 'Tester', Avatar: 0, Verification: 'user' },
+      Coauthors: [],
+    },
+  } }))
+  let downloadedContentId = ''
+  await page.route('**/api/Contents/GetExperiment', async route => {
+    downloadedContentId = route.request().postDataJSON().ContentID
+    await route.fulfill({ json: {
+      Status: 200,
+      Data: { Type: 0, StatusSave: JSON.stringify({ Elements: [], Wires: [] }) },
+    } })
+  })
+
+  await page.goto('/#/p/Experiment/circuit-summary')
+  const enterButton = page.locator('button.enter')
+  await expect(enterButton).toBeEnabled()
+  await enterButton.click()
+
+  await expect(page).toHaveURL(/\/lab/)
+  await expect(page.getByTestId('circuit-export')).toBeVisible()
+  await expect.poll(() => downloadedContentId).toBe('cloud-save-id')
+  await expect(page.getByTestId('circuit-lab-page').locator('.header-container')).toHaveCount(0)
+  const layout = await page.getByTestId('circuit-lab-page').evaluate(element => ({
+    width: parseFloat(getComputedStyle(element).width),
+    height: parseFloat(getComputedStyle(element).height),
+  }))
+  const viewport = await page.getByTestId('circuit-lab-page').boundingBox()
+  expect(layout.width).toBeCloseTo(844, 0)
+  expect(layout.height).toBeCloseTo(390, 0)
+  expect(viewport?.width).toBeCloseTo(390, 0)
+  expect(viewport?.height).toBeCloseTo(844, 0)
+  expect(viewport?.x).toBeCloseTo(0, 0)
+  expect(viewport?.y).toBeCloseTo(0, 0)
+})
+
 test('summary API failure keeps the native experiment entry available', async ({ page }) => {
   await page.route('**/api/Contents/GetSummary', route => route.fulfill({ json: {
     Status: 500, Message: 'Request.ServerError', Data: null,

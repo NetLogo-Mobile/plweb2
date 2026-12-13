@@ -5,7 +5,6 @@ import { getData } from '@api/getData'
 import { describeApiError } from '@i18n/apiErrorText'
 import Emitter from '@services/eventEmitter'
 import { isLoggedIn, isLoginRequired } from '@services/session'
-import Header from '../components/utils/Header.tsx'
 import { CircuitEditorBridge } from '@services/editor/circuitBridge'
 import type { Result } from '../pl-serve-type-main/type/main'
 import styles from './CircuitLab.module.css'
@@ -51,11 +50,31 @@ export default defineComponent({
     const error = ref('')
     const editorReady = ref(false)
     const exporting = ref(false)
+    const forcePortraitFallback = ref(false)
     let bridge: CircuitEditorBridge | null = null
     let removeBack: (() => void) | null = null
     let removeReady: (() => void) | null = null
     let removeError: (() => void) | null = null
     let awaitingLogin = false
+    let orientationLocked = false
+
+    function updatePortraitFallback() {
+      forcePortraitFallback.value = window.innerWidth <= 767 && window.innerHeight > window.innerWidth
+    }
+
+    async function requestLandscape() {
+      if (!window.matchMedia('(max-width: 767px)').matches) return
+      const orientation = window.screen?.orientation as
+        | (ScreenOrientation & { lock?: (value: 'landscape') => Promise<void> })
+        | undefined
+      if (typeof orientation?.lock !== 'function') return
+      try {
+        await orientation.lock('landscape')
+        orientationLocked = true
+      } catch {
+        // CSS rotates the lab viewport when the browser does not allow orientation locking.
+      }
+    }
 
     function promptLogin(result: { Status?: number; Message?: string }): boolean {
       if (!isLoginRequired(result)) return false
@@ -97,6 +116,9 @@ export default defineComponent({
     Emitter.on('userLogin', handleUserLogin)
 
     onMounted(async () => {
+      updatePortraitFallback()
+      window.addEventListener('resize', updatePortraitFallback)
+      void requestLandscape()
       if (!frameHost.value) return
       const handleBack = () => { void router.back() }
       const handleReady = () => { editorReady.value = true }
@@ -146,20 +168,28 @@ export default defineComponent({
       removeError?.()
       bridge?.close()
       bridge = null
+      window.removeEventListener('resize', updatePortraitFallback)
+      if (orientationLocked) window.screen.orientation.unlock()
     })
 
     return () => (
-      <div class={styles.page}>
-        <Header>
-          <button class={styles.back} type="button" onClick={() => router.back()} aria-label={t('circuitLab.back')}>‹</button>
-          <h2 class={styles.title}>{String(route.query.title || t('circuitLab.title'))}</h2>
-          <button data-testid="circuit-export" class={styles.export} type="button" disabled={!editorReady.value || loading.value || !!error.value || exporting.value} onClick={() => void exportDocument()}>
+      <div
+        class={[styles.page, forcePortraitFallback.value && styles.portraitFallback]}
+        data-testid="circuit-lab-page"
+      >
+        <main class={styles.stage}>
+          <div class={styles.frameHost} ref={frameHost} />
+          <button
+            data-testid="circuit-export"
+            class={styles.export}
+            type="button"
+            disabled={!editorReady.value || loading.value || !!error.value || exporting.value}
+            onClick={() => void exportDocument()}
+            aria-label={t('circuitLab.export')}
+          >
             <span class={styles.exportIcon} aria-hidden="true">↧</span>
             {error.value ? t('circuitLab.startupFailed') : editorReady.value ? t('circuitLab.export') : t('circuitLab.starting')}
           </button>
-        </Header>
-        <main class={styles.stage}>
-          <div class={styles.frameHost} ref={frameHost} />
           {loading.value && <div class={styles.status} role="status">{t('circuitLab.loading')}</div>}
           {error.value && <div class={styles.error} role="alert">{error.value}</div>}
         </main>

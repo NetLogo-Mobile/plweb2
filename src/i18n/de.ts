@@ -43,7 +43,6 @@ export default {
     },
   },
   circuitLab: {
-    newExperiment: 'Neues Experiment',
     title: 'Schaltungslabor',
     back: 'Zurück',
     export: 'Schaltung exportieren',

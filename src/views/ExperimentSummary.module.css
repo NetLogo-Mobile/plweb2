@@ -84,7 +84,11 @@
 }
 
 .enter {
-  display: none;
+  display: flex;
+  position: absolute;
+  padding: 10px 10%;
+  width: 80%;
+  bottom: calc(50px + env(safe-area-inset-bottom));
 }
 
 .gray {
@@ -104,14 +108,6 @@
 
   .title {
     font-size: x-large;
-  }
-
-  .enter {
-    display: flex;
-    position: absolute;
-    padding: 10px 10%;
-    width: 80%;
-    bottom: calc(50px + env(safe-area-inset-bottom));
   }
 }
 
