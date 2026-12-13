@@ -12,7 +12,7 @@
   position: relative;
   height: 28vh;
   height: 28svh;
-  height: 28dvh;
+  height: clamp(180px, 28dvh, 320px);
   flex: 0 0 auto;
   overflow: auto;
 }
