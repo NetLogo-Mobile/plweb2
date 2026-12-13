@@ -48,8 +48,20 @@ try {
   const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')
   assert.match(policy, /frame-src 'self'/)
   const exportButton = page.getByTestId('circuit-export')
+  try {
+    await page.waitForFunction(() => {
+      const button = document.querySelector('button[data-testid="circuit-export"]')
+      return button && !button.disabled
+    }, undefined, { timeout: 10_000 })
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      disabled: document.querySelector('button[data-testid="circuit-export"]')?.disabled,
+      messages: window.__circuitMessages,
+    }))
+    throw new Error(`${error instanceof Error ? error.message : String(error)}\nCircuitLab state: ${JSON.stringify(state)}\nElectron renderer errors:\n${failures.join('\n')}`)
+  }
   const exportEnabled = await exportButton.isEnabled()
-  assert.equal(exportEnabled, true, `circuit export button should be enabled after editor startup; messages: ${JSON.stringify(await page.evaluate(() => window.__circuitMessages))}; renderer errors: ${failures.join('\n')}`)
+  assert.equal(exportEnabled, true, 'circuit export button should be enabled after editor startup')
   try {
     const downloadPromise = page.waitForEvent('download', { timeout: 30_000 })
     await exportButton.click()
