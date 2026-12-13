@@ -10,8 +10,6 @@ import { useI18n } from 'vue-i18n'
 import storageManager from '@storage/index.ts'
 import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import type { Message, MessageTemplate } from '@services/../pl-serve-type-main/type/main'
-import i18n from '@i18n/index'
-
 import styles from './NotificationList.module.css'
 
 type NotificationMessage = Message & {
@@ -21,14 +19,32 @@ type NotificationMessage = Message & {
   msg_type: number
 }
 
-function getDateKey(message: NotificationMessage) {
-  const timestamp = message.TimestampInitial || message.Timestamp
-  return new Date(timestamp).toLocaleDateString()
+const DATE_LOCALE: Record<string, string> = {
+  Chinese: 'zh-CN',
+  English: 'en-US',
+  German: 'de-DE',
+  French: 'fr-FR',
+  Japanese: 'ja-JP',
 }
 
-function getDateLabel(message: NotificationMessage) {
-  const timestamp = message.TimestampInitial || message.Timestamp
-  return i18n.global.d(new Date(timestamp), 'date')
+function getMessageDate(message: NotificationMessage) {
+  return new Date(message.Timestamp)
+}
+
+function getDateLabel(message: NotificationMessage, locale: string) {
+  return new Intl.DateTimeFormat(DATE_LOCALE[locale] || locale, {
+    month: '2-digit',
+    day: '2-digit',
+    weekday: 'short',
+  }).format(getMessageDate(message))
+}
+
+function getDateKey(message: NotificationMessage, locale: string) {
+  return new Intl.DateTimeFormat(DATE_LOCALE[locale] || locale, {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(getMessageDate(message))
 }
 
 export default defineComponent({
@@ -211,10 +227,14 @@ export default defineComponent({
           default: ({ items: visibleItems }: { items: unknown[] }) =>
             (visibleItems as NotificationMessage[]).map((item, index, list) => {
               const previousItem = list[index - 1] as NotificationMessage | undefined
-              const showDate = !previousItem || getDateKey(previousItem) !== getDateKey(item)
+              const showDate =
+                !previousItem ||
+                getDateKey(previousItem, locale.value) !== getDateKey(item, locale.value)
               return (
                 <div key={item.ID || item.id || index}>
-                  {showDate && <div class={styles.dateHeading}>{getDateLabel(item)}</div>}
+                  {showDate && (
+                    <div class={styles.dateHeading}>{getDateLabel(item, locale.value)}</div>
+                  )}
                   <Notification notification={item} />
                   <NDivider style={{ margin: 0 }} />
                 </div>

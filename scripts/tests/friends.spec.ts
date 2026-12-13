@@ -162,7 +162,7 @@ test.describe('好友/社交页 (Friends)', () => {
     await page.goto('/')
     await waitForPageReady(page)
 
-    const friendLink = page.locator('footer nav a').nth(2)
+    const friendLink = page.locator('footer nav a[href$="/f"]')
     await friendLink.click()
     await page.waitForTimeout(2000)
 

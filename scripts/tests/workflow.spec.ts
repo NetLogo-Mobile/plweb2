@@ -185,16 +185,15 @@ test.describe('用户操作流程 (Workflows)', () => {
     await waitForPageReady(page)
 
     const tabs = [
-      { name: 'Home', path: '/', selector: 'footer nav a' },
-      { name: 'BlackHole', path: '/b', selector: 'footer nav a' },
-      { name: 'Friends', path: '/f', selector: 'footer nav a' },
-      { name: 'Notifications', path: '/n', selector: 'footer nav a' },
+      { name: 'Home', path: '/' },
+      { name: 'BlackHole', path: '/b' },
+      { name: 'My', path: '/my' },
+      { name: 'Friends', path: '/f' },
+      { name: 'Notifications', path: '/n' },
     ]
 
-    for (let i = 0; i < tabs.length; i++) {
-      const tab = tabs[i]
-      const links = page.locator(tab.selector)
-      const link = links.nth(i)
+    for (const tab of tabs) {
+      const link = page.locator(`footer nav a[href$="${tab.path}"]`)
       await expect(link).toBeVisible()
       await link.click()
       await page.waitForTimeout(2000)

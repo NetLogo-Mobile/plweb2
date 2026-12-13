@@ -1,22 +1,25 @@
 .container {
-  height: fit-content;
-  padding: 0.5em 0 0.5em 0.5em;
-  display: flex;
-  flex-direction: row;
-  gap: 10px;
-  width: 90%;
   box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  height: fit-content;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
   overflow: hidden;
 }
 
 .avatarWrapper {
-  flex: 0 0 auto;
+  flex: 0 0 60px;
 }
 
 .avatar {
-  height: 60px;
+  display: block;
   width: 60px;
+  height: 60px;
   border-radius: 50%;
+  object-fit: cover;
 }
 
 .avatar::after {
@@ -25,37 +28,60 @@
 }
 
 .notification {
-  width: 100%;
   display: flex;
+  min-width: 0;
+  flex: 1;
   flex-direction: column;
-  gap: 5px;
+  gap: 7px;
 }
 
-.icon {
-  width: 20px;
-  height: 20px;
-  top: 2px;
-  background-color: transparent;
+.titleRow {
   display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 12px;
 }
 
 .title {
-  font-size: 1.1em;
-  margin-right: auto;
-  font-weight: 700;
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.time {
+  flex: 0 0 auto;
+  color: #777;
+  font-size: 14px;
   white-space: nowrap;
 }
 
 .message {
+  display: flex;
   width: 100%;
   height: fit-content;
-  display: flex;
   flex-direction: row;
-  gap: 5px;
+  align-items: flex-start;
+  gap: 7px;
+}
+
+.icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
+  background-color: transparent;
+  object-fit: contain;
 }
 
 .text {
-  font-size: 0.9em;
-  text-align: left;
+  min-width: 0;
   height: fit-content;
+  color: #666;
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: left;
 }

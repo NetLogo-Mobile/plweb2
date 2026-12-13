@@ -5,15 +5,9 @@ import Header from '../components/utils/Header.tsx'
 import Footer from '../components/utils/Footer'
 import storageManager from '@services/storage'
 import { isLoggedIn } from '@services/session.ts'
-import { getUserUrl } from '@services/utils'
+import { EncodeAPITargetLink, getUserUrl } from '@services/utils'
 import Emitter from '@services/eventEmitter'
 import styles from './My.module.css'
-
-const queryPath = (query: Record<string, unknown>) => {
-  const bytes = new TextEncoder().encode(JSON.stringify(query))
-  const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')
-  return `/l/${btoa(binary).replace(/\//g, 'DEVIDER')}`
-}
 
 export default defineComponent({
   name: 'My',
@@ -34,11 +28,8 @@ export default defineComponent({
 
     return () => {
       const cards = [
-        { title: t('my.favorites'), query: { Special: 'Favorite', Category: 'Experiment' } },
-        {
-          title: t('my.supportedDiscussions'),
-          query: { Special: 'Support', Category: 'Discussion' },
-        },
+        { title: t('my.favorites'), targetLink: 'experiment://Special/Favorite' },
+        { title: t('my.supportedDiscussions'), targetLink: 'discussion://Special/Support' },
       ]
 
       return (
@@ -70,14 +61,14 @@ export default defineComponent({
               <section key={card.title} class={styles.card}>
                 <RouterLink
                   class={styles.cardHeading}
-                  to={queryPath({ Languages: [], Tags: [], ...card.query })}
+                  to={`/l/${EncodeAPITargetLink(card.targetLink)}`}
                 >
                   <h2>{card.title}</h2>
                   <span>{t('worklist.more')}</span>
                 </RouterLink>
                 <RouterLink
                   class={styles.openLink}
-                  to={queryPath({ Languages: [], Tags: [], ...card.query })}
+                  to={`/l/${EncodeAPITargetLink(card.targetLink)}`}
                 >
                   {t('my.openList')} <span aria-hidden="true">›</span>
                 </RouterLink>
