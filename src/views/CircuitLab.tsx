@@ -51,6 +51,7 @@ export default defineComponent({
     const error = ref('')
     const editorReady = ref(false)
     const exporting = ref(false)
+    const exportError = ref(false)
     let bridge: CircuitEditorBridge | null = null
     let removeBack: (() => void) | null = null
     let removeReady: (() => void) | null = null
@@ -123,6 +124,7 @@ export default defineComponent({
     async function exportDocument() {
       if (!bridge || !editorReady.value || loading.value || error.value || exporting.value) return
       exporting.value = true
+      exportError.value = false
       try {
         const snapshot = await bridge.snapshot()
         const blob = new Blob([JSON.stringify(snapshot.document, null, 1)], { type: 'application/json' })
@@ -133,7 +135,7 @@ export default defineComponent({
         link.click()
         window.setTimeout(() => URL.revokeObjectURL(url), 1000)
       } catch {
-        error.value = t('circuitLab.startupFailed')
+        exportError.value = true
       } finally {
         exporting.value = false
       }
@@ -155,13 +157,14 @@ export default defineComponent({
           <h2 class={styles.title}>{String(route.query.title || t('circuitLab.title'))}</h2>
           <button data-testid="circuit-export" class={styles.export} type="button" disabled={!editorReady.value || loading.value || !!error.value || exporting.value} onClick={() => void exportDocument()}>
             <span class={styles.exportIcon} aria-hidden="true">↧</span>
-            {error.value ? t('circuitLab.startupFailed') : editorReady.value ? t('circuitLab.export') : t('circuitLab.starting')}
+            {exportError.value ? t('circuitLab.retryExport') : error.value ? t('circuitLab.startupFailed') : editorReady.value ? t('circuitLab.export') : t('circuitLab.starting')}
           </button>
         </Header>
         <main class={styles.stage}>
           <div class={styles.frameHost} ref={frameHost} />
           {loading.value && <div class={styles.status} role="status">{t('circuitLab.loading')}</div>}
           {error.value && <div class={styles.error} role="alert">{error.value}</div>}
+          {exportError.value && <div class={styles.error} role="alert">{t('circuitLab.exportFailed')}</div>}
         </main>
       </div>
     )

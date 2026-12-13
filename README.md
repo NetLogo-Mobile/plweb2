@@ -60,6 +60,15 @@ This runs `vite build --mode electron` to build renderer + main + preload, then 
 | `dist_electron/win-unpacked/` | Portable unpacked application |
 | `dist_electron/Physics Lab Web Setup *.exe` | NSIS installer for Windows |
 
+On Linux, package an unpacked build and run the Electron `file://` smoke test with:
+
+```bash
+npm run electron:build:linux-dir
+npm run electron:test:file
+```
+
+The smoke test opens the packaged app, enters the circuit lab, verifies the editor iframe and bridge, and exports a `.plsave` file.
+
 ### Preview production build
 
 ```bash

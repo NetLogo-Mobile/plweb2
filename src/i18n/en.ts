@@ -45,6 +45,8 @@ export default {
     title: 'Circuit lab',
     back: 'Go back',
     export: 'Export circuit',
+    retryExport: 'Retry export',
+    exportFailed: 'The circuit could not be exported. Try again.',
     starting: 'Starting…',
     loading: 'Preparing the circuit workspace…',
     invalidDocument: 'This community item is not a readable circuit save.',

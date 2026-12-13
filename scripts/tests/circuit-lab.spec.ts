@@ -79,6 +79,38 @@ test('community export waits for the requested save and preserves standalone aut
 })
 
 
+test('a transient snapshot failure can be retried without reloading the editor', async ({ page }) => {
+  await page.route('**/circuit-editor/embed.html**', route => route.fulfill({
+    contentType: 'text/html',
+    body: `<script>
+      const channel = 'plweb2:phy-engine-web:v1'
+      let snapshots = 0
+      window.addEventListener('message', event => {
+        if (event.data?.channel !== channel) return
+        if (event.data.type === 'portal:init') parent.postMessage({ channel, type: 'editor:ready' }, location.origin)
+        if (event.data.type === 'editor:snapshot') {
+          snapshots++
+          parent.postMessage(snapshots === 1
+            ? { channel, type: 'editor:response', id: event.data.id, error: 'snapshot timed out' }
+            : { channel, type: 'editor:response', id: event.data.id, result: { document: { Type: 0 }, thumbnail: null } }, location.origin)
+        }
+      })
+    </script>`,
+  }))
+  await page.goto('/#/lab')
+  const exportButton = page.getByTestId('circuit-export')
+  await expect(exportButton).toBeEnabled({ timeout: 60_000 })
+  await exportButton.click()
+  await expect(page.getByRole('alert')).toHaveText('The circuit could not be exported. Try again.')
+  await expect(exportButton).toBeEnabled()
+  await expect(exportButton).toHaveText(/Retry export/)
+  const downloadPromise = page.waitForEvent('download')
+  await exportButton.click()
+  expect((await downloadPromise).suggestedFilename()).toBe('circuit.plsave')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+
 test('a login-required community save prompts login and retries after login', async ({ page }) => {
   test.setTimeout(90_000)
   let signedIn = false

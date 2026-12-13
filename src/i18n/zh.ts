@@ -42,6 +42,8 @@ export default {
     title: '电路实验',
     back: '返回',
     export: '导出存档',
+    retryExport: '重试导出',
+    exportFailed: '导出电路失败，请重试。',
     starting: '正在启动…',
     loading: '正在准备电路实验空间…',
     invalidDocument: '该社区作品不是可读取的电路存档。',

@@ -47,6 +47,8 @@ export default {
     title: 'Laboratoire de circuits',
     back: 'Retour',
     export: 'Exporter le circuit',
+    retryExport: 'Réessayer l’export',
+    exportFailed: 'Impossible d’exporter le circuit. Réessayez.',
     starting: 'Démarrage…',
     loading: 'Préparation de l’espace de circuit…',
     invalidDocument: 'Cette création ne contient pas de circuit lisible.',
