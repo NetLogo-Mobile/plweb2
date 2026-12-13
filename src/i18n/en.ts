@@ -40,6 +40,14 @@ export default {
       message: 'Your connection is slow or data saving is enabled. Cached data may be shown.',
     },
   },
+  circuitLab: {
+    newExperiment: 'New experiment',
+    title: 'Circuit lab',
+    back: 'Go back',
+    export: 'Export circuit',
+    starting: 'Starting…',
+    loading: 'Preparing the circuit workspace…',
+  },
   user: {
     level: 'Level',
     clickToLogin: 'Click to login',

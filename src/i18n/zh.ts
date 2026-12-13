@@ -38,6 +38,14 @@ export default {
       message: '网络速度较慢或已启用流量节省，我们可能会读取并显示缓存数据。',
     },
   },
+  circuitLab: {
+    newExperiment: '新建实验',
+    title: '电路实验',
+    back: '返回',
+    export: '导出存档',
+    starting: '正在启动…',
+    loading: '正在准备电路实验空间…',
+  },
   user: {
     level: '等级',
     clickToLogin: '点击登录',

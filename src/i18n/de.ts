@@ -40,6 +40,14 @@ export default {
       message: 'Die Verbindung ist langsam oder der Datensparmodus ist aktiv. Möglicherweise werden Daten aus dem Cache angezeigt.',
     },
   },
+  circuitLab: {
+    newExperiment: 'Neues Experiment',
+    title: 'Schaltungslabor',
+    back: 'Zurück',
+    export: 'Schaltung exportieren',
+    starting: 'Wird gestartet…',
+    loading: 'Schaltungsarbeitsbereich wird vorbereitet…',
+  },
   user: {
     level: 'Stufe',
     clickToLogin: 'Zum Anmelden klicken',

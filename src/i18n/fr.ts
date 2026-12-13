@@ -40,6 +40,14 @@ export default {
       message: 'La connexion est lente ou l’économiseur de données est activé. Des données en cache peuvent être affichées.',
     },
   },
+  circuitLab: {
+    newExperiment: 'Nouvelle expérience',
+    title: 'Laboratoire de circuits',
+    back: 'Retour',
+    export: 'Exporter le circuit',
+    starting: 'Démarrage…',
+    loading: 'Préparation de l’espace de circuit…',
+  },
   user: {
     level: 'Niveau',
     clickToLogin: 'Cliquez pour vous connecter',

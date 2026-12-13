@@ -182,10 +182,14 @@ export default defineComponent({
     }
 
     function goToExperiment() {
-      const category = routeCategory.value.toLowerCase()
-      const contentType = category === 'experiment' ? 'experiment' : 'discussion'
-      const target = `physics://chinese/${contentType}/${route.params.id as string}`
-      window.location.href = target
+      router.push({
+        name: 'CircuitLab',
+        query: {
+          category: routeCategory.value,
+          id: data.value.ContentID || data.value.ID || String(route.params.id),
+          title: data.value.Subject || '',
+        },
+      })
     }
 
     async function copy(text: string) {
