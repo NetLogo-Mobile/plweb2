@@ -38,7 +38,6 @@ export default {
     },
   },
   circuitLab: {
-    newExperiment: '新建实验',
     title: '电路实验',
     back: '返回',
     export: '导出存档',

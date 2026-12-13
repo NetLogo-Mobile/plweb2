@@ -42,7 +42,6 @@ export default {
     },
   },
   circuitLab: {
-    newExperiment: '新しい実験',
     title: '回路実験室',
     back: '戻る',
     export: '回路をエクスポート',

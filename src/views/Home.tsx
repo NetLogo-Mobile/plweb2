@@ -41,7 +41,6 @@ type HomeRenderProps = {
   maxProjectsPerBlock: Ref<number>
   t: ReturnType<typeof useI18n>['t']
   showModalFn: () => void
-  createExperiment: () => void
 }
 
 function isTopicBlock(block: ListBlock | TopicBlockType): block is TopicBlockType {
@@ -106,7 +105,6 @@ function renderHome({
   maxProjectsPerBlock,
   t,
   showModalFn,
-  createExperiment,
 }: HomeRenderProps) {
   return (
     <>
@@ -143,9 +141,6 @@ function renderHome({
               </div>
             </div>
           </div>
-          <button class={styles.createExperiment} type="button" onClick={createExperiment}>
-            {t('circuitLab.newExperiment')}
-          </button>
         </Header>
         <main>
           <div
@@ -270,7 +265,6 @@ export default defineComponent({
         maxProjectsPerBlock,
         t,
         showModalFn,
-        createExperiment: () => router.push({ name: 'CircuitLab' }),
       })
   },
 })

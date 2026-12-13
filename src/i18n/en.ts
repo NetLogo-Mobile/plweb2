@@ -41,7 +41,6 @@ export default {
     },
   },
   circuitLab: {
-    newExperiment: 'New experiment',
     title: 'Circuit lab',
     back: 'Go back',
     export: 'Export circuit',
