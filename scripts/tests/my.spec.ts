@@ -222,4 +222,19 @@ test.describe('My dashboard regressions', () => {
       })
     }
   })
+
+  test('preview lists guide login instead of showing inline retry errors', async ({ page }) => {
+    let requests = 0
+    await page.route('**/api/Contents/QueryExperiments', async (route) => {
+      requests += 1
+      await route.fulfill({ json: { Status: 403, Message: 'Login.Required', Data: null } })
+    })
+
+    await page.goto('/#/my')
+
+    await expect(page.locator('[data-testid="login-overlay"]')).toBeVisible({ timeout: 10000 })
+    // A required login must not turn each preview into an inline error with a retry button.
+    await expect(page.locator('main [role="status"]')).toHaveCount(0)
+    expect(requests).toBeGreaterThan(0)
+  })
 })
