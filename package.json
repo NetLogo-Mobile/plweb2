@@ -23,6 +23,8 @@
     "test:circuit-bridge": "node --test scripts/circuit-bridge.test.mjs",
     "electron:dev": "npm run build:circuit-editor && vite --mode electron",
     "electron:build": "npm run build:circuit-editor && npm run electron:build:portal",
+    "electron:build:linux-dir": "npm run build:circuit-editor && npm run electron:build:portal -- --linux dir",
+    "electron:test:file": "node scripts/electron-file-smoke.mjs",
     "electron:preview": "vite preview --mode electron",
     "build:circuit-editor": "node scripts/build-with-circuit-editor.mjs",
     "build:portal": "tsc --build --force && vite build",

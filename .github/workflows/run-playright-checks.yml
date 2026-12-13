@@ -44,6 +44,11 @@ jobs:
       - name: Build and type-check production bundle
         run: pixi run --locked build
 
+      - name: Build and smoke-test packaged Electron file URLs
+        run: |
+          npm run electron:build:linux-dir
+          xvfb-run -a npm run electron:test:file
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
 

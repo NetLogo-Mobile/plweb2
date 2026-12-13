@@ -46,6 +46,8 @@ export default {
     title: '回路実験室',
     back: '戻る',
     export: '回路をエクスポート',
+    retryExport: 'エクスポートを再試行',
+    exportFailed: '回路をエクスポートできませんでした。もう一度お試しください。',
     starting: '起動中…',
     loading: '回路ワークスペースを準備中…',
     invalidDocument: 'この作品は読み込み可能な回路データではありません。',

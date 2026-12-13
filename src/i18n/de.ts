@@ -47,6 +47,8 @@ export default {
     title: 'Schaltungslabor',
     back: 'Zurück',
     export: 'Schaltung exportieren',
+    retryExport: 'Export wiederholen',
+    exportFailed: 'Die Schaltung konnte nicht exportiert werden. Bitte erneut versuchen.',
     starting: 'Wird gestartet…',
     loading: 'Schaltungsarbeitsbereich wird vorbereitet…',
     invalidDocument: 'Dieser Community-Beitrag enthält keine lesbare Schaltungsdatei.',
