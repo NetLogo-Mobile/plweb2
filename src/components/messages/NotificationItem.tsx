@@ -13,7 +13,7 @@ import { NEllipsis } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import parse from '@services/pltxt2htm/advancedParser'
 import showUserCard from '@popup/userProfileDialog.ts'
-import { getPath, getUserUrl } from '@services/utils'
+import { getPath, getUserUrl, parseTimestamp } from '@services/utils'
 import type { Message } from '@services/../pl-serve-type-main/type/main'
 import styles from './NotificationItem.module.css'
 
@@ -53,6 +53,7 @@ function renderNotification(
   messageIconUrl: string,
   showComment: () => void,
   formatTime: (timestamp: number) => string,
+  datetime: string | undefined,
 ) {
   const richTextDirective = resolveDirective('richText')!
 
@@ -71,7 +72,7 @@ function renderNotification(
           {withDirectives(<div class={[styles.title, 'notification_title']} />, [
             [richTextDirective, () => parse(notification.msg_title)],
           ])}
-          <time class={styles.time} datetime={new Date(notification.Timestamp).toISOString()}>
+          <time class={styles.time} datetime={datetime}>
             {formatTime(notification.Timestamp)}
           </time>
         </div>
@@ -134,7 +135,18 @@ export default defineComponent({
       if (props.notification.msg_type === 3) window.open(getCommentUrl(props.notification), '_self')
     }
 
-    const formatTime = (timestamp: number) => d(new Date(timestamp), 'time')
+    // vue-i18n throws on an invalid Date, so format only usable timestamps.
+    const formatTime = (timestamp: number) => {
+      const date = parseTimestamp(timestamp)
+      return date ? d(date, 'time') : ''
+    }
+
+    // `toISOString` throws for an invalid date, so only emit the attribute when the
+    // timestamp is usable; a malformed message must not break the whole list.
+    const notificationDatetime = computed(() => {
+      const date = parseTimestamp(props.notification.Timestamp)
+      return date ? date.toISOString() : undefined
+    })
 
     return () =>
       renderNotification(
@@ -143,6 +155,7 @@ export default defineComponent({
         messageIconUrl.value,
         showComment,
         formatTime,
+        notificationDatetime.value,
       )
   },
 })
