@@ -42,6 +42,50 @@ test('lab modes expose the electromagnetism route and same-origin circuit return
   await expect(navigation.locator('a[href="#/lab"]')).toHaveAttribute('aria-current', 'page')
 })
 
+test('the active circuit mode preserves community parameters and editor state', async ({ page }) => {
+  await page.route('**/circuit-editor/embed.html**', (route) => route.fulfill({
+    contentType: 'text/html',
+    body: `<input id="unsaved-state" value="initial">
+      <script>
+        const channel = 'plweb2:phy-engine-web:v1'
+        window.addEventListener('message', event => {
+          if (event.data?.channel !== channel) return
+          if (event.data.type === 'portal:init') {
+            parent.postMessage({ channel, type: 'editor:ready' }, location.origin)
+          }
+          if (event.data.type === 'editor:load') {
+            parent.postMessage({
+              channel, type: 'editor:response', id: event.data.id, result: { loaded: true },
+            }, location.origin)
+          }
+        })
+      </script>`,
+  }))
+  await page.route('**/api/Contents/GetSummary', (route) => route.fulfill({ json: {
+    Status: 200, Data: { ID: 'community-summary', ContentID: 'community-save', Type: 0 },
+  } }))
+  await page.route('**/api/Contents/GetExperiment', (route) => route.fulfill({ json: {
+    Status: 200, Data: { Type: 0, StatusSave: JSON.stringify({ Elements: [], Wires: [] }) },
+  } }))
+  await page.goto('/#/lab?id=community-summary&category=Experiment&title=Community')
+  const consent = page.getByRole('button', { name: 'Got it' })
+  if (await consent.isVisible().catch(() => false)) await consent.click()
+  await expect(page.getByTestId('circuit-export')).toBeEnabled()
+
+  const initialUrl = page.url()
+  const frameElement = await page.locator('iframe').elementHandle()
+  const unsavedState = page.frameLocator('iframe').locator('#unsaved-state')
+  await unsavedState.fill('unsaved community edit')
+  const activeMode = page.getByTestId('lab-mode-navigation').locator('a[aria-current="page"]')
+  await expect(activeMode).toHaveAttribute('href', '#/lab?id=community-summary&category=Experiment&title=Community')
+  await activeMode.click()
+
+  await expect(page).toHaveURL(initialUrl)
+  expect(await frameElement?.evaluate((element) => element.isConnected)).toBe(true)
+  await expect(unsavedState).toHaveValue('unsaved community edit')
+  await expect(page.getByTestId('circuit-export')).toBeEnabled()
+})
+
 test('electromagnetism mode loads the Phy Engine Web page when available', async ({ page }) => {
   test.skip(
     !electromagnetismPageAvailable,

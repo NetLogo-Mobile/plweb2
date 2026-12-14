@@ -1,5 +1,5 @@
 import { defineComponent } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import styles from './LabModeNavigation.module.css'
 
@@ -12,6 +12,7 @@ export default defineComponent({
   },
   setup(props) {
     const { t } = useI18n()
+    const route = useRoute()
 
     function linkClass(mode: LabMode) {
       return [styles.link, props.active === mode && styles.active]
@@ -24,7 +25,7 @@ export default defineComponent({
         data-testid="lab-mode-navigation"
       >
         <RouterLink
-          to="/lab"
+          to={props.active === 'circuit' ? route.fullPath : '/lab'}
           class={linkClass('circuit')}
           aria-label={t('circuitLab.title')}
           aria-current={props.active === 'circuit' ? 'page' : undefined}
@@ -33,7 +34,7 @@ export default defineComponent({
           {t('circuitLab.circuitMode')}
         </RouterLink>
         <RouterLink
-          to="/lab/electromagnetism"
+          to={props.active === 'electromagnetism' ? route.fullPath : '/lab/electromagnetism'}
           class={linkClass('electromagnetism')}
           aria-label={t('circuitLab.electromagnetismTitle')}
           aria-current={props.active === 'electromagnetism' ? 'page' : undefined}
