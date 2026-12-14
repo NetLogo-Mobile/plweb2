@@ -64,6 +64,17 @@ export default {
     specialStar: 'Markierte',
   },
   profile: {
+    roles: {
+      user: 'Nutzer',
+      Oldtimer: 'Langjähriges Mitglied',
+      Volunteer: 'Freiwilliger',
+      Junior: 'Junior-Mitglied',
+      Emeritus: 'Ehrenmitglied',
+      Editor: 'Redakteur',
+      Administrator: 'Administrator',
+      Banned: 'Gesperrt',
+      Teacher: 'Lehrkraft',
+    },
     fans: 'C-Follower {count}',
     follows: 'C-Folgen {count}',
     coverTip: 'Zum Anzeigen des Cover-Werks klicken',

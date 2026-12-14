@@ -62,6 +62,17 @@ export default {
     specialStar: '星标',
   },
   profile: {
+    roles: {
+      user: '用户',
+      Oldtimer: '元老',
+      Volunteer: '志愿者',
+      Junior: '初级成员',
+      Emeritus: '荣休成员',
+      Editor: '编辑',
+      Administrator: '管理员',
+      Banned: '已封禁',
+      Teacher: '教师',
+    },
     fans: 'C-粉丝 {count}', // Magic: to make sure it is rendered by Tag componemt
     follows: 'C-关注 {count}', // Magic: to make sure it is rendered by Tag componemt
     coverTip: '点击进入封面作品',

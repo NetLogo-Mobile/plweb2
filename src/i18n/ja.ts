@@ -64,6 +64,17 @@ export default {
     specialStar: 'スター',
   },
   profile: {
+    roles: {
+      user: 'ユーザー',
+      Oldtimer: '古参メンバー',
+      Volunteer: 'ボランティア',
+      Junior: 'ジュニアメンバー',
+      Emeritus: '名誉メンバー',
+      Editor: '編集者',
+      Administrator: '管理者',
+      Banned: '利用停止',
+      Teacher: '教師',
+    },
     fans: 'C-フォロワー {count}',
     follows: 'C-フォロー {count}',
     coverTip: 'カバー作品を表示するをクリック',

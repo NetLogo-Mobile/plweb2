@@ -45,16 +45,6 @@
         <div class="userInfo">
           <!-- User name row with settings button (portrait only) -->
           <div class="user-name-row">
-            <img
-              class="user-avatar"
-              :class="{ 'user-avatar-editable': isOwnProfile }"
-              :src="userAvatarUrl"
-              :alt="userData.User.Nickname"
-              :title="isOwnProfile ? t('profile.changeAvatar') : ''"
-              referrerpolicy="no-referrer"
-              @error="onAvatarError"
-              @click="onAvatarClick"
-            />
             <div
               style="color: white; font-size: 2em; text-align: left; flex: 1"
               @click="copyUser()"
@@ -84,11 +74,9 @@
               </svg>
             </button>
           </div>
-          <Tag
-            category="User"
-            :tag="userData.User?.Verification ? 'C-' + userData.User?.Verification : 'C-user'"
-            style="color: aquamarine; font-weight: bold"
-          ></Tag>
+          <div class="profile-role">
+            {{ t(`profile.roles.${userData.User?.Verification || 'user'}`) }}
+          </div>
           <Tag
             category="User"
             :tag="t('profile.fans', { count: userData.Statistic.FollowerCount })"
@@ -282,24 +270,6 @@ let expData = ref<Record<string, Summary[]>>({})
 // Typed entries for template iteration to avoid `unknown` element types
 const expEntries = computed<[string, Summary[]][]>(() => Object.entries(expData.value))
 
-// The avatar URL derives from the user's Avatar index, so it refreshes on change
-const userAvatarUrl = computed(() => getUserUrl(userData.value.User))
-
-// Fall back to the default avatar when the image is missing on the CDN
-// (guard: only swap once, otherwise a failing default would loop)
-function onAvatarError(e: Event) {
-  const img = e.target as HTMLImageElement
-  if (!img.src.includes('default-avatar')) {
-    img.src = getPath('/@base/assets/user/default-avatar.png')
-  }
-}
-
-// The avatar itself is the natural affordance for changing one's picture —
-// it opens the same action sheet as the nickname on one's own profile.
-function onAvatarClick() {
-  if (isOwnProfile.value) copyUser()
-}
-
 async function fetchProfile() {
   const userId = Array.isArray(route.params.id) ? route.params.id[0] || '' : route.params.id
   const expRes = await getData(`/Contents/GetProfile`, {
@@ -479,25 +449,22 @@ function pickAvatar() {
   position: relative;
 }
 
+.profile-role {
+  display: inline-block;
+  border-radius: 5px;
+  background-color: hsla(0, 6%, 7%, 0.559);
+  color: aquamarine;
+  font-size: 0.8em;
+  font-weight: bold;
+  padding: 0.1em 7px;
+  margin: 0 3px;
+}
+
 .user-name-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-}
-
-.user-avatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  flex-shrink: 0;
-}
-
-.user-avatar-editable {
-  cursor: pointer;
 }
 
 .cover-header {

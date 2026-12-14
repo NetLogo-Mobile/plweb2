@@ -64,6 +64,17 @@ export default {
     specialStar: 'Starred',
   },
   profile: {
+    roles: {
+      user: 'User',
+      Oldtimer: 'Longtime Member',
+      Volunteer: 'Volunteer',
+      Junior: 'Junior Member',
+      Emeritus: 'Emeritus Member',
+      Editor: 'Editor',
+      Administrator: 'Administrator',
+      Banned: 'Banned',
+      Teacher: 'Teacher',
+    },
     fans: 'C-followers {count}', // Magic: to make sure it is rendered by Tag componemt
     follows: 'C-following {count}', // Magic: to make sure it is rendered by Tag componemt
     coverTip: 'Click to enter cover works',
