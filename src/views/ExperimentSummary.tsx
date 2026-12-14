@@ -248,7 +248,7 @@ export default defineComponent({
 
     function goToExperiment() {
       if (!summaryLoaded.value && !summaryUnavailable.value) return
-      if (summaryLoaded.value && routeCategory.value.toLowerCase() === 'experiment' && data.value.Type === 0) {
+      if (summaryLoaded.value && data.value.Type === 0) {
         void router.push({
           name: 'CircuitLab',
           query: {
