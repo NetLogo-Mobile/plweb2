@@ -42,6 +42,10 @@ export default {
   },
   circuitLab: {
     title: 'Circuit lab',
+    modeNavigation: 'Experiment mode',
+    circuitMode: 'Circuit',
+    electromagnetismMode: 'Electromagnetism',
+    electromagnetismTitle: 'Electromagnetism lab',
     back: 'Go back',
     export: 'Export circuit',
     starting: 'Starting…',

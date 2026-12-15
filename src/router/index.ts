@@ -33,6 +33,12 @@ const routes: RouteRecordRaw[] = [
     meta: { keepAlive: false },
   },
   {
+    path: '/lab/electromagnetism',
+    name: 'ElectromagnetismLab',
+    component: () => import('../views/ElectromagnetismLab.tsx'),
+    meta: { keepAlive: false },
+  },
+  {
     path: '/c/:category/:id/:name',
     name: 'Comments',
     component: () => import('../views/Comments.tsx'),

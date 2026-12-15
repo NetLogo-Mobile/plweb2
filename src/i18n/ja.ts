@@ -43,6 +43,10 @@ export default {
   },
   circuitLab: {
     title: '回路実験室',
+    modeNavigation: '実験モード',
+    circuitMode: '回路',
+    electromagnetismMode: '電磁気',
+    electromagnetismTitle: '電磁気実験室',
     back: '戻る',
     export: '回路をエクスポート',
     starting: '起動中…',
