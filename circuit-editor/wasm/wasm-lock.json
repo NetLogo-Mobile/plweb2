@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "engine": {
+    "repository": "wsxiaolin/Phy-Engine",
+    "sha": "e52b7bbb4eff0bce077ff81161779314792699b8"
+  },
+  "emsdk": {
+    "version": "4.0.22",
+    "sha": "15915cad554b707837024dc2758b6a1c5b94b036"
+  },
+  "recipe": {
+    ".github/workflows/circuit-wasm.yml": "79d405788b08b110313b03f65f94b73dcdff8b3828d8164e3563cd249d362077",
+    "tools/wasm-source.json": "d34e51bff445a1b90fb68e493eb53ac55b49af38a81f16341b4ff13f0b7fb2f0",
+    "tools/build_wasm.sh": "1bcf355e0fc9a9c170f6f54616009d0bf1d73a0a24a4c2beb4011108f41838f6",
+    "tools/wasm-heap-views.js": "f2063cb5d18e3e8dbf024bd8148aebee6852e3b0737b959733bd7f8d26a59dd8",
+    "tools/wasm-smoke.mjs": "7820d7252f57dba204738a79033ce03f228c510b034e0b28368e70639ed6a22d",
+    "tools/wasm-artifact.mjs": "2d477d887442d80c8a0bbf85d6a8f5c9c5be7d1f28342d37fef426eea317d35e",
+    "tools/sync-wasm.mjs": "7c5834a8ff747edeb8e28a1d1f8e50593dc2a0496a8889198e5aa420791e1f54"
+  },
+  "provenance": {
+    "repository": "wsxiaolin/Phy-Engine-Web",
+    "workflow": ".github/workflows/circuit-wasm.yml",
+    "headSha": "dbd93db6f5b9d91ce01e1bc3e5d193bbd190e41d",
+    "runId": "49345811654",
+    "runAttempt": "1",
+    "url": "https://github.com/wsxiaolin/Phy-Engine-Web/actions/runs/49345811654"
+  },
+  "files": {
+    "phy_engine.js": {
+      "sha256": "772956b175a811185d61d85ec6b35c3f7d4be16a005973574045c1f851f826db",
+      "size": 41337
+    },
+    "phy_engine.wasm": {
+      "sha256": "6ab545a13231813512ee734c3e84911ffd8c51e18add948d10fdffab63816b83",
+      "size": 2479959
+    }
+  },
+  "artifact": {
+    "id": 16788926715,
+    "name": "circuit-wasm-1",
+    "archiveDigest": "sha256:d1e05e407a872708789811f30d47cff6b33811db47d996922b329e23f4549cf3"
+  },
+  "smoke": {
+    "schemaVersion": 1,
+    "passed": true,
+    "checks": [
+      "8bit:255",
+      "8bit:165",
+      "8bit:60",
+      "8bit:0",
+      "switch:1",
+      "switch:0",
+      "heap-growth"
+    ]
+  }
+}

@@ -18,6 +18,6 @@
   "Multiplier": { "pins": ["a0", "a1", "b0", "b1", "p0", "p1", "p2", "p3"], "outputs": [4, 5, 6, 7], "inputs": [0, 1, 2, 3] },
   "Schmitt Trigger": { "pins": ["i", "o"], "outputs": [1], "inputs": [0], "note": "引擎 1:1" },
   "Comparator": { "pins": ["A", "B", "o"], "outputs": [2], "inputs": [0, 1], "note": "属性 Ll/Hl 阈值" },
-  "8bit Input": { "pins": ["b7", "b6", "b5", "b4", "b3", "b2", "b1", "b0"], "outputs": [0, 1, 2, 3, 4, 5, 6, 7], "inputs": [], "note": "引擎 eight_bit_input.h 模型存在，pe_sim adapter 待接（M2 待办），接线前禁用仿真" },
-  "8bit Display": { "pins": ["b7", "b6", "b5", "b4", "b3", "b2", "b1", "b0"], "outputs": [], "inputs": [0, 1, 2, 3, 4, 5, 6, 7], "note": "同上待接" }
+  "8bit Input": { "pins": ["b7", "b6", "b5", "b4", "b3", "b2", "b1", "b0"], "outputs": [0, 1, 2, 3, 4, 5, 6, 7], "inputs": [], "note": "Eight-bit integer source, engine adapter verified by the pinned circuit WASM smoke test." },
+  "8bit Display": { "pins": ["b7", "b6", "b5", "b4", "b3", "b2", "b1", "b0"], "outputs": [], "inputs": [0, 1, 2, 3, 4, 5, 6, 7], "note": "Eight-input display, engine adapter verified by the pinned circuit WASM smoke test." }
 }

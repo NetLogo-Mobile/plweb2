@@ -1,1 +1,0 @@
-import{L as e,Sr as t,d as n,xr as r}from"./index-CDA22ivN.js";var i=t({name:`NotFound`,setup(){let{t}=e();return()=>r(`div`,{style:{textAlign:`center`,marginTop:`50px`}},[r(`h1`,null,[t(`notfound.title`)]),r(`img`,{src:n(`/@base/assets/messages/Message-Default.png`)},null)])}});export{i as default};

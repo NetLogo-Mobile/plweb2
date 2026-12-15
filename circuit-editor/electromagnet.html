@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="基于独立 Rust WASM 引擎的二维电磁场实验：电荷、试探电荷、场线与洛伦兹力。" />
+    <title>电磁场 · Phy Engine Web</title>
+    <script type="module" crossorigin src="./assets/electromagnetism-CHyOulM-.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-B5Qt9EMX.js">
+    <link rel="stylesheet" crossorigin href="./assets/electromagnetism-9IfnQXRF.css">
+  </head>
+  <body>
+    <header class="page-header">
+      <div><p class="eyebrow">PHY ENGINE / ELECTROMAGNETISM</p><h1>电磁场实验</h1></div>
+      <a class="circuit-link" href="./index.html">打开电路模式 ↗</a>
+    </header>
+    <main class="workspace">
+      <aside class="controls" aria-label="实验设置">
+        <section class="panel intro">
+          <h2>独立 Rust 引擎</h2>
+          <p>创建正/负电荷、点偶极条形磁铁与指南针，拖动观察 E/B 场、受力和力矩。首次启动时才下载电磁 WASM。</p>
+          <button id="start-engine" class="primary" type="button">启动电磁实验</button>
+          <p id="status" role="status" aria-live="polite">引擎尚未加载；可以先布置电荷。</p>
+        </section>
+        <section class="panel">
+          <h2>放置工具</h2>
+          <div class="tools" role="group" aria-label="放置工具">
+            <button type="button" data-tool="select" aria-pressed="true">选择 / 取样</button>
+            <button type="button" data-tool="positive" aria-pressed="false">＋ 正电荷</button>
+            <button type="button" data-tool="negative" aria-pressed="false">− 负电荷</button>
+            <button type="button" data-tool="positive-test" aria-pressed="false">＋ 试探</button>
+            <button type="button" data-tool="negative-test" aria-pressed="false">− 试探</button>
+            <button type="button" data-tool="magnet" aria-pressed="false">N / S 磁铁</button>
+            <button type="button" data-tool="compass" aria-pressed="false">指南针</button>
+          </div>
+          <p class="hint">选工具后点空白处创建；拖动已有对象。选择工具点空白处移动取样点。最多16个对象、4个磁铁。</p>
+          <button id="focus-canvas" type="button">键盘操作画布</button>
+          <div class="button-row"><button id="reset-scene" type="button">恢复电磁示例</button><button id="clear-scene" type="button">清空</button></div>
+        </section>
+        <section class="panel">
+          <h2>所选电磁对象</h2>
+          <label>选择对象<select id="object-list"><option value="">未选择</option></select></label>
+          <p id="charge-description" class="hint">选择对象查看 SI 数值和引擎计算结果。</p>
+          <form id="charge-form">
+            <fieldset id="charge-fields" disabled>
+              <div class="two-columns" id="position-editor">
+                <label>X / m<input id="charge-x" type="number" min="-1.5" max="1.5" step="any" required /></label>
+                <label>Z / m<input id="charge-z" type="number" min="-1" max="1" step="any" required /></label>
+              </div>
+              <div class="two-columns" id="charge-editor">
+                <label>vₓ / (m/s)<input id="velocity-x" type="number" min="-1000" max="1000" step="any" required /></label>
+                <label>v_z / (m/s)<input id="velocity-z" type="number" min="-1000" max="1000" step="any" required /></label>
+              </div>
+              <div class="two-columns" id="magnet-editor" hidden>
+                <label>轴角 θ / °<input id="magnet-angle" type="number" min="-360" max="360" step="any" value="90" required /></label>
+                <label>长度 / m<input id="magnet-length" type="number" min="0.1" max="1.2" step="any" value="0.45" required /></label>
+                <label>总磁矩 / (A·m²)<input id="magnet-strength" type="number" min="0" max="10" step="any" value="1" required /></label>
+                <span class="hint">N 端沿轴角方向；引擎以 4 个点偶极采样。</span>
+              </div>
+              <div class="two-columns" id="compass-editor" hidden>
+                <label>针向角 θ / °<input id="compass-angle" type="number" min="-360" max="360" step="any" value="0" required /></label>
+                <label>磁矩 / (A·m²)<input id="compass-strength" type="number" min="0" max="10" step="any" value="0.1" required /></label>
+              </div>
+              <div class="button-row"><button type="submit">应用参数</button><button id="delete-object" type="button">删除对象</button></div>
+            </fieldset>
+          </form>
+          <p class="hint">速度用于电荷的洛伦兹力；磁铁/指南针角度从 +Z 起顺时针为正。最多16个对象、4个磁铁。</p>
+        </section>
+        <section class="panel">
+          <h2>均匀场</h2>
+          <label class="toggle"><input id="uniform-e" type="checkbox" />启用 uniform E</label>
+          <fieldset id="uniform-e-fields" disabled class="two-columns">
+            <label>E / (V/m)<input id="electric-strength" type="number" min="0" max="1000000" step="any" value="200" required /></label>
+            <label>方向角 / °<input id="electric-angle" type="number" min="-360" max="360" step="any" value="90" required /></label>
+          </fieldset>
+          <p class="hint">0° → +Z；90° → +X。E = (E sin θ, 0, E cos θ)。</p>
+          <label class="toggle"><input id="uniform-b" type="checkbox" />启用 uniform B</label>
+          <fieldset id="uniform-b-fields" disabled class="two-columns">
+            <label>B / T<input id="magnetic-strength" type="number" min="0" max="1000" step="any" value="0.1" required /></label>
+            <label>法向<select id="magnetic-direction"><option value="1">−Y / ⊙ 出屏</option><option value="-1">+Y / ⊗ 入屏</option></select></label>
+          </fieldset>
+        </section>
+        <section class="panel">
+          <h2>采样与显示</h2>
+          <div class="two-columns">
+            <label>采样粒度<select id="quality"><option value="low">低 · 9 × 7</option><option value="medium">中 · 15 × 11</option><option value="high">高 · 21 × 15</option></select></label>
+            <label>场线积分<select id="integrator"><option value="euler">Euler</option><option value="midpoint" selected>Midpoint</option><option value="rk4">RK4</option></select></label>
+          </div>
+          <label class="toggle"><input id="show-electric" type="checkbox" checked />E 场方向箭头</label>
+          <label class="toggle"><input id="show-magnetic" type="checkbox" checked />B 矢量 / 法向符号</label>
+          <label class="toggle"><input id="show-lines" type="checkbox" checked />引擎场线</label>
+          <label class="toggle"><input id="show-forces" type="checkbox" checked />试探 / 选中对象受力和指南针力矩</label>
+          <p class="hint">箭头作方向示意，长度不按 SI 比例；场线疏密不代表精确通量。uniform B 垂直此平面，三维场线投影为 ⊙/⊗。编辑后延迟 120 ms 计算。</p>
+        </section>
+      </aside>
+      <section class="experiment" aria-label="二维电磁场">
+        <div class="canvas-card">
+          <div class="canvas-header"><span>XZ 平面 · Y = 0</span><span>宽 3 m × 高 2 m</span></div>
+          <canvas id="field-canvas" tabindex="0" aria-describedby="canvas-help" aria-label="电磁实验画布。"></canvas>
+          <p id="canvas-help" class="canvas-help" role="note">键盘：先用 Tab 选择放置工具，点「键盘操作画布」把焦点移到画布。聚焦后按 Enter / 空格在黄色取样点放置所选对象；Escape 取消放置。Shift + 方向键移动取样点；方向键移动所选对象（未选对象时移动取样点）；Delete 删除所选对象。</p>
+          <div class="legend"><span class="electric">→ E / 场线</span><span class="magnetic">⊙ B 出屏 / ⊗ 入屏</span><span class="force">→ F</span><span>◇ 取样点</span></div>
+        </div>
+        <div class="readouts">
+          <section class="panel"><h2>取样点 <span id="probe-position" aria-live="polite"></span></h2><dl id="probe-readout"><dt>E / (V/m)</dt><dd>启动后显示</dd><dt>B / T</dt><dd>启动后显示</dd></dl></section>
+          <section class="panel"><h2>所选对象 · 外场 / 受力 / 力矩</h2><dl id="selected-readout"><dt>F / N</dt><dd>选择电荷后显示</dd></dl></section>
+        </div>
+        <p class="experiment-note">坐标与返回向量均按 (X, Y, Z) 的 SI 单位显示；屏幕向右为 +X、向上为 +Z，−Y 指向屏幕外。点源在 0.01 m 内软化。试探电荷 ±10⁻¹² C 不作为电场源。</p>
+        <p class="experiment-note">此页采用独立电磁 JSON 请求协议；保存与嵌入协议留待后续。电路模式继续使用原 C++ runtime。</p>
+      </section>
+    </main>
+    <noscript>请启用 JavaScript 以运行电磁场实验。</noscript>
+  </body>
+</html>
