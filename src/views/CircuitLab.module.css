@@ -95,10 +95,26 @@
 }
 .error {
   max-width: min(520px, calc(100vw - 32px));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   border-color: #f0c5b9;
   background: rgb(255 248 245 / 96%);
   color: #982f22;
+  pointer-events: auto;
 }
+.retry {
+  align-self: flex-end;
+  border: 1px solid #a63e30;
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: #fff;
+  color: #8e3025;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.retry:disabled { opacity: 0.55; cursor: wait; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 600px) {
