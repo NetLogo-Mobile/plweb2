@@ -241,7 +241,7 @@ const diagnosticLocales = [
 test.describe('circuit load diagnostics', () => {
   test('identifies an editor startup failure and keeps retry available', async ({ page }) => {
     await setCircuitLanguage(page, 'en')
-    await stubCircuitEditor(page, { startupError: 'WASM load failed' })
+    await stubCircuitEditor(page, { startupError: 'WASM initialization failed' })
     await page.goto('/#/lab?id=startup-failure')
 
     await expect(page.getByTestId('circuit-error-stage')).toHaveText('Editor startup')
