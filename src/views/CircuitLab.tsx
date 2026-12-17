@@ -11,6 +11,7 @@ import {
   CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS,
   CircuitEditorBridge,
 } from '@services/editor/circuitBridge'
+import type { ApiPath } from '@api/types'
 import type { Result } from '../pl-serve-type-main/type/main'
 import LabModeNavigation from '../components/labs/LabModeNavigation'
 import styles from './CircuitLab.module.css'
@@ -166,7 +167,7 @@ export default defineComponent({
       message.value = ''
     }
 
-    async function getCommunityData(path: string, body: unknown, stage: 'summary' | 'experiment') {
+    async function getCommunityData(path: ApiPath, body: unknown, stage: 'summary' | 'experiment') {
       try {
         return await getData(path, body) as Result<unknown>
       } catch (cause) {
