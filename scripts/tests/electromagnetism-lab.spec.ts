@@ -52,6 +52,14 @@ test('the direct circuit route preserves community parameters and editor lifecyc
               channel, type: 'editor:response', id: event.data.id, result: { loaded: true },
             }, location.origin)
           }
+          if (event.data.type === 'editor:snapshot') {
+            parent.postMessage({
+              channel,
+              type: 'editor:response',
+              id: event.data.id,
+              result: { document: { Type: 0 }, thumbnail: null },
+            }, location.origin)
+          }
         })
       </script>`,
   }))
@@ -72,6 +80,9 @@ test('the direct circuit route preserves community parameters and editor lifecyc
   const frameElement = await page.locator('iframe').elementHandle()
   const unsavedState = page.frameLocator('iframe').locator('#unsaved-state')
   await unsavedState.fill('unsaved community edit')
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByTestId('circuit-export').click()
+  expect((await downloadPromise).suggestedFilename()).toBe('circuit.plsave')
 
   expect(await frameElement?.evaluate((element) => element.isConnected)).toBe(true)
   await expect(unsavedState).toHaveValue('unsaved community edit')
