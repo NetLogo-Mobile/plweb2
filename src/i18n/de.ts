@@ -43,10 +43,6 @@ export default {
     },
   },
   circuitLab: {
-    title: 'Schaltungslabor',
-    modeNavigation: 'Experimentmodus',
-    circuitMode: 'Schaltung',
-    electromagnetismMode: 'Elektromagnetismus',
     electromagnetismTitle: 'Elektromagnetismuslabor',
     back: 'Zurück',
     export: 'Schaltung exportieren',

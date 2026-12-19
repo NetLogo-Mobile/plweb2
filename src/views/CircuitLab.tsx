@@ -13,7 +13,6 @@ import {
 } from '@services/editor/circuitBridge'
 import type { ApiPath } from '@api/types'
 import type { Result } from '../pl-serve-type-main/type/main'
-import LabModeNavigation from '../components/labs/LabModeNavigation'
 import styles from './CircuitLab.module.css'
 
 type CircuitFailureStage = 'startup' | 'summary' | 'experiment' | 'document' | 'import'
@@ -287,7 +286,6 @@ export default defineComponent({
         class={[styles.page, forcePortraitFallback.value && styles.portraitFallback]}
         data-testid="circuit-lab-page"
       >
-        <LabModeNavigation active="circuit" />
         <main class={styles.stage}>
           <div class={styles.frameHost} ref={frameHost} />
           <button

@@ -43,10 +43,6 @@ export default {
     },
   },
   circuitLab: {
-    title: 'Laboratoire de circuits',
-    modeNavigation: 'Mode d’expérience',
-    circuitMode: 'Circuit',
-    electromagnetismMode: 'Électromagnétisme',
     electromagnetismTitle: 'Laboratoire d’électromagnétisme',
     back: 'Retour',
     export: 'Exporter le circuit',
