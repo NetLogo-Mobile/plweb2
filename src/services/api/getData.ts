@@ -39,7 +39,7 @@ class ApiRequestTimeoutError extends Error {
   }
 }
 
-function getApiRequestTimeoutMs(path?: string): number {
+export function getApiRequestTimeoutMs(path?: string): number {
   const testTimeout = (window as Window & { __API_REQUEST_TIMEOUT_MS__?: number })
     .__API_REQUEST_TIMEOUT_MS__
   if (testTimeout !== undefined) return testTimeout
