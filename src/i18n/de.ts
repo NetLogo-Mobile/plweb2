@@ -64,6 +64,8 @@ export default {
     failureApiResponse: 'Der Server hat Status {status} ({code}) zurückgegeben.',
     failureResourceStatus: 'Eine Ressourcenanfrage hat HTTP {status} zurückgegeben.',
     failureUnknown: 'Der Browser hat keine sicher anzeigbaren Fehlerdetails geliefert.',
+    exportFailureStage: 'Schnappschuss exportieren',
+    continueEditing: 'Weiter bearbeiten',
     retry: 'Erneut versuchen',
     iframeTitle: 'Schaltungsexperiment-Editor',
   },

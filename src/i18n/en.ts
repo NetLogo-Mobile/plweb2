@@ -62,6 +62,8 @@ export default {
     failureApiResponse: 'The server returned status {status} ({code}).',
     failureResourceStatus: 'A resource request returned HTTP {status}.',
     failureUnknown: 'The browser did not provide safe error details.',
+    exportFailureStage: 'Export snapshot',
+    continueEditing: 'Continue editing',
     retry: 'Retry',
     iframeTitle: 'Circuit experiment editor',
   },

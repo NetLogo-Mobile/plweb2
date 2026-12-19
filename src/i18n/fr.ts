@@ -64,6 +64,8 @@ export default {
     failureApiResponse: 'Le serveur a renvoyé le statut {status} ({code}).',
     failureResourceStatus: 'Une ressource a renvoyé le statut HTTP {status}.',
     failureUnknown: 'Le navigateur n’a fourni aucun détail sûr à afficher.',
+    exportFailureStage: 'Export de l’instantané',
+    continueEditing: 'Continuer la modification',
     retry: 'Réessayer',
     iframeTitle: 'Éditeur d’expériences de circuits',
   },

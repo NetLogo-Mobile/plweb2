@@ -59,6 +59,8 @@ export default {
     failureApiResponse: '服务器返回状态 {status}（{code}）。',
     failureResourceStatus: '资源请求返回 HTTP {status}。',
     failureUnknown: '浏览器没有提供可安全显示的错误详情。',
+    exportFailureStage: '导出快照',
+    continueEditing: '继续编辑',
     retry: '重试',
     iframeTitle: '电路实验编辑器',
   },

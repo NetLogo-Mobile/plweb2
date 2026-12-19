@@ -13,22 +13,58 @@ async function setCircuitLanguage(page: Page, language: string) {
 
 async function stubCircuitEditor(
   page: Page,
-  options: { startupError?: string; loadError?: string } = {},
+  options: {
+    startupError?: string
+    startupErrorCount?: number
+    loadError?: string
+    loadErrorCount?: number
+    snapshotErrors?: number
+    snapshotDocument?: unknown
+    snapshotDelayMs?: number
+  } = {},
 ) {
-  const startup = options.startupError
-    ? `parent.postMessage({ channel, type: 'editor:error', error: ${JSON.stringify(options.startupError)} }, location.origin)`
-    : `parent.postMessage({ channel, type: 'editor:ready' }, location.origin)`
-  const load = options.loadError
-    ? `parent.postMessage({ channel, type: 'editor:response', id: event.data.id, error: ${JSON.stringify(options.loadError)} }, location.origin)`
-    : `parent.postMessage({ channel, type: 'editor:response', id: event.data.id, result: { loaded: true } }, location.origin)`
+  const startupErrorCount = options.startupErrorCount ?? (options.startupError ? 1 : 0)
+  const loadErrorCount = options.loadErrorCount ?? (options.loadError ? 1 : 0)
+  const startupError = JSON.stringify(options.startupError ?? 'editor startup failed')
+  const loadError = JSON.stringify(options.loadError ?? 'editor rejected document')
+  const snapshotDocument = JSON.stringify(options.snapshotDocument ?? { Elements: [], Wires: [] })
+  const snapshotErrors = options.snapshotErrors ?? 0
+  const snapshotDelayMs = options.snapshotDelayMs ?? 0
   await page.route('**/circuit-editor/embed.html**', route => route.fulfill({
     contentType: 'text/html',
     body: `<script>
       const channel = 'plweb2:phy-engine-web:v1'
+      let initCount = 0
+      let loadCount = 0
+      let snapshotCount = 0
       window.addEventListener('message', event => {
         if (event.data?.channel !== channel) return
-        if (event.data.type === 'portal:init') ${startup}
-        if (event.data.type === 'editor:load') ${load}
+        if (event.data.type === 'portal:init') {
+          initCount += 1
+          parent.__circuitInitCount = initCount
+          if (initCount <= ${startupErrorCount}) {
+            parent.postMessage({ channel, type: 'editor:error', error: ${startupError} }, location.origin)
+          } else {
+            parent.postMessage({ channel, type: 'editor:ready' }, location.origin)
+          }
+        }
+        if (event.data.type === 'editor:load') {
+          loadCount += 1
+          parent.__circuitLoadCount = loadCount
+          if (loadCount <= ${loadErrorCount}) {
+            parent.postMessage({ channel, type: 'editor:response', id: event.data.id, error: ${loadError} }, location.origin)
+          } else {
+            parent.postMessage({ channel, type: 'editor:response', id: event.data.id, result: { loaded: true } }, location.origin)
+          }
+        }
+        if (event.data.type === 'editor:snapshot') {
+          snapshotCount += 1
+          parent.__circuitSnapshotCount = snapshotCount
+          const response = snapshotCount <= ${snapshotErrors}
+            ? { channel, type: 'editor:response', id: event.data.id, error: 'snapshot failed' }
+            : { channel, type: 'editor:response', id: event.data.id, result: { document: ${snapshotDocument}, thumbnail: null } }
+          window.setTimeout(() => parent.postMessage(response, location.origin), ${snapshotDelayMs})
+        }
       })
     </script>`,
   }))
@@ -322,6 +358,129 @@ test.describe('circuit load diagnostics', () => {
       await expect(page.getByTestId('circuit-error-stage')).toHaveText(locale.stage)
       await expect(page.getByTestId('circuit-error-detail')).toHaveText(locale.detail)
       await expect(page.getByTestId('circuit-retry')).toHaveText(locale.retry)
+    })
+  }
+})
+
+test.describe('circuit load retry regressions', () => {
+  test('startup retry starts the editor again after a user action', async ({ page }) => {
+    await setCircuitLanguage(page, 'en')
+    await stubCircuitEditor(page, { startupError: 'WASM initialization failed', startupErrorCount: 1 })
+    await page.goto('/#/lab')
+    await expect(page.getByTestId('circuit-error-stage')).toHaveText('Editor startup')
+    await page.getByTestId('circuit-retry').click()
+    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+    expect(await page.evaluate(() => (window as Window & { __circuitInitCount?: number }).__circuitInitCount)).toBe(2)
+  })
+
+  test('summary API retry reloads the community save after a user action', async ({ page }) => {
+    await setCircuitLanguage(page, 'en')
+    await stubCircuitEditor(page)
+    let summaryCount = 0
+    await page.route('**/api/Contents/GetSummary', route => {
+      summaryCount += 1
+      return route.fulfill({ json: summaryCount === 1
+        ? { Status: 500, Message: 'Server.Exception', Data: null }
+        : { Status: 200, Data: { ID: 'summary-id', ContentID: 'save-id', Type: 0 } } })
+    })
+    await page.route('**/api/Contents/GetExperiment', route => route.fulfill({ json: {
+      Status: 200, Data: { Type: 0, StatusSave: JSON.stringify({ Elements: [], Wires: [] }) },
+    } }))
+    await page.goto('/#/lab?id=summary-retry')
+    await expect(page.getByTestId('circuit-error-stage')).toHaveText('Community summary request')
+    await page.getByTestId('circuit-retry').click()
+    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+    expect(summaryCount).toBe(2)
+  })
+
+  test('editor import retry reloads the save after a user action', async ({ page }) => {
+    await setCircuitLanguage(page, 'en')
+    await stubCircuitEditor(page, { loadError: 'editor rejected document', loadErrorCount: 1 })
+    await page.route('**/api/Contents/GetSummary', route => route.fulfill({ json: {
+      Status: 200, Data: { ID: 'summary-id', ContentID: 'save-id', Type: 0 },
+    } }))
+    await page.route('**/api/Contents/GetExperiment', route => route.fulfill({ json: {
+      Status: 200, Data: { Type: 0, StatusSave: JSON.stringify({ Elements: [], Wires: [] }) },
+    } }))
+    await page.goto('/#/lab?id=import-retry')
+    await expect(page.getByTestId('circuit-error-stage')).toHaveText('Editor import')
+    await page.getByTestId('circuit-retry').click()
+    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+    expect(await page.evaluate(() => (window as Window & { __circuitLoadCount?: number }).__circuitLoadCount)).toBe(2)
+  })
+})
+
+const exportLocales = [
+  { language: 'zh', stage: '导出快照', retry: '重试', continueEditing: '继续编辑' },
+  { language: 'en', stage: 'Export snapshot', retry: 'Retry', continueEditing: 'Continue editing' },
+  { language: 'de', stage: 'Schnappschuss exportieren', retry: 'Erneut versuchen', continueEditing: 'Weiter bearbeiten' },
+  { language: 'fr', stage: 'Export de l’instantané', retry: 'Réessayer', continueEditing: 'Continuer la modification' },
+  { language: 'ja', stage: 'スナップショットのエクスポート', retry: '再試行', continueEditing: '編集を続ける' },
+] as const
+
+test.describe('circuit export diagnostics', () => {
+  test('retries snapshot export in the same editor without losing unsaved data', async ({ page }) => {
+    await setCircuitLanguage(page, 'en')
+    await stubCircuitEditor(page, {
+      snapshotErrors: 1,
+      snapshotDocument: { UnsavedMarker: 'draft-change', Elements: [], Wires: [] },
+    })
+    await page.goto('/#/lab')
+    const iframe = page.locator('iframe')
+    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+    const iframeToken = await iframe.evaluate(element => {
+      const token = `editor-${Date.now()}-${Math.random()}`
+      element.setAttribute('data-test-editor-token', token)
+      return token
+    })
+
+    await page.getByTestId('circuit-export').click()
+    await expect(page.getByTestId('circuit-export-error')).toBeVisible()
+    await expect(page.getByTestId('circuit-export-error-stage')).toHaveText('Export snapshot')
+    await expect(page.getByTestId('circuit-export-retry')).toHaveText('Retry')
+    await expect(page.getByTestId('circuit-export-dismiss')).toHaveText('Continue editing')
+    expect(await page.evaluate(() => (window as Window & { __circuitSnapshotCount?: number }).__circuitSnapshotCount)).toBe(1)
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByTestId('circuit-export-retry').click()
+    const savedPath = await (await downloadPromise).path()
+    const saved = JSON.parse(await readFile(savedPath!, 'utf8'))
+    expect(saved.UnsavedMarker).toBe('draft-change')
+    expect(await iframe.evaluate(element => ({ connected: element.isConnected, token: element.getAttribute('data-test-editor-token') })))
+      .toEqual({ connected: true, token: iframeToken })
+    expect(await page.evaluate(() => ({
+      initCount: (window as Window & { __circuitInitCount?: number }).__circuitInitCount,
+      loadCount: (window as Window & { __circuitLoadCount?: number }).__circuitLoadCount ?? 0,
+      snapshotCount: (window as Window & { __circuitSnapshotCount?: number }).__circuitSnapshotCount,
+    }))).toEqual({ initCount: 1, loadCount: 0, snapshotCount: 2 })
+    await expect(page.getByTestId('circuit-export-error')).toHaveCount(0)
+  })
+
+  test('does not apply a pending snapshot result after the editor is unmounted', async ({ page }) => {
+    await setCircuitLanguage(page, 'en')
+    await stubCircuitEditor(page, { snapshotDelayMs: 250 })
+    let downloadSeen = false
+    page.on('download', () => { downloadSeen = true })
+    await page.goto('/#/lab')
+    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+    await page.getByTestId('circuit-export').click()
+    await page.waitForFunction(() => (window as Window & { __circuitSnapshotCount?: number }).__circuitSnapshotCount === 1)
+    await page.goto('/#/')
+    await new Promise(resolve => setTimeout(resolve, 350))
+    expect(downloadSeen).toBe(false)
+  })
+
+  for (const locale of exportLocales) {
+    test(`localizes export diagnostics in ${locale.language}`, async ({ page }) => {
+      await setCircuitLanguage(page, locale.language)
+      await stubCircuitEditor(page, { snapshotErrors: 1 })
+      await page.goto('/#/lab')
+      await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+      await page.getByTestId('circuit-export').click()
+
+      await expect(page.getByTestId('circuit-export-error-stage')).toHaveText(locale.stage)
+      await expect(page.getByTestId('circuit-export-retry')).toHaveText(locale.retry)
+      await expect(page.getByTestId('circuit-export-dismiss')).toHaveText(locale.continueEditing)
     })
   }
 })

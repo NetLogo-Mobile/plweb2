@@ -23,6 +23,11 @@ type CircuitFailure = {
   retryable: boolean
 }
 
+type CircuitExportFailure = {
+  detail: string
+  retryable: boolean
+}
+
 class CircuitLoadError extends Error {
   readonly stage: CircuitFailureStage
   readonly retryable: boolean
@@ -76,6 +81,7 @@ export default defineComponent({
     const frameHost = ref<HTMLElement | null>(null)
     const loading = ref(true)
     const failure = ref<CircuitFailure | null>(null)
+    const exportFailure = ref<CircuitExportFailure | null>(null)
     const message = ref('')
     const editorReady = ref(false)
     const exporting = ref(false)
@@ -84,6 +90,7 @@ export default defineComponent({
     let removeBack: (() => void) | null = null
     let awaitingLogin = false
     let orientationLocked = false
+    let mounted = true
 
     function stageName(stage: CircuitFailureStage) {
       return t(`circuitLab.failureStages.${stage}`)
@@ -111,6 +118,7 @@ export default defineComponent({
       if (!isLoginRequired(result)) return false
       awaitingLogin = true
       failure.value = null
+      exportFailure.value = null
       message.value = t('user.clickToLogin')
       Emitter.emit('loginRequired')
       return true
@@ -164,6 +172,14 @@ export default defineComponent({
         retryable: issue.retryable,
       }
       message.value = ''
+    }
+
+    function presentExportFailure(cause: unknown) {
+      const issue = thrownFailure('import', cause)
+      exportFailure.value = {
+        detail: issue.message,
+        retryable: true,
+      }
     }
 
     async function getCommunityData(path: ApiPath, body: unknown, stage: 'summary' | 'experiment') {
@@ -222,6 +238,7 @@ export default defineComponent({
       bridge = null
       editorReady.value = false
       failure.value = null
+      exportFailure.value = null
       message.value = ''
       awaitingLogin = false
       loading.value = true
@@ -254,10 +271,13 @@ export default defineComponent({
     })
 
     async function exportDocument() {
-      if (!bridge || !editorReady.value || loading.value || failure.value || message.value || exporting.value) return
+      const editor = bridge
+      if (!editor || !editorReady.value || loading.value || failure.value || message.value || exportFailure.value || exporting.value) return
       exporting.value = true
+      exportFailure.value = null
       try {
-        const snapshot = await bridge.snapshot()
+        const snapshot = await editor.snapshot()
+        if (!mounted || bridge !== editor) return
         const blob = new Blob([JSON.stringify(snapshot.document, null, 1)], { type: 'application/json' })
         const link = document.createElement('a')
         const url = URL.createObjectURL(blob)
@@ -266,13 +286,19 @@ export default defineComponent({
         link.click()
         window.setTimeout(() => URL.revokeObjectURL(url), 1000)
       } catch (cause) {
-        presentFailure(cause, 'import')
+        if (mounted && bridge === editor) presentExportFailure(cause)
       } finally {
-        exporting.value = false
+        if (mounted && bridge === editor) exporting.value = false
       }
     }
 
+    function retryExport() {
+      exportFailure.value = null
+      void exportDocument()
+    }
+
     onUnmounted(() => {
+      mounted = false
       Emitter.off('userLogin', handleUserLogin)
       removeBack?.()
       bridge?.close()
@@ -292,7 +318,7 @@ export default defineComponent({
             data-testid="circuit-export"
             class={styles.export}
             type="button"
-            disabled={!editorReady.value || loading.value || !!failure.value || !!message.value || exporting.value}
+            disabled={!editorReady.value || loading.value || !!failure.value || !!message.value || !!exportFailure.value || exporting.value}
             onClick={() => void exportDocument()}
             aria-label={t('circuitLab.export')}
           >
@@ -316,6 +342,32 @@ export default defineComponent({
                   {t('circuitLab.retry')}
                 </button>
               )}
+            </div>
+          )}
+          {exportFailure.value && (
+            <div class={styles.error} role="alert" data-testid="circuit-export-error">
+              <strong data-testid="circuit-export-error-stage">{t('circuitLab.exportFailureStage')}</strong>
+              <span data-testid="circuit-export-error-detail">{exportFailure.value.detail}</span>
+              {exportFailure.value.retryable && (
+                <button
+                  class={styles.retry}
+                  type="button"
+                  data-testid="circuit-export-retry"
+                  disabled={exporting.value}
+                  onClick={() => retryExport()}
+                >
+                  {t('circuitLab.retry')}
+                </button>
+              )}
+              <button
+                class={styles.retry}
+                type="button"
+                data-testid="circuit-export-dismiss"
+                disabled={exporting.value}
+                onClick={() => { exportFailure.value = null }}
+              >
+                {t('circuitLab.continueEditing')}
+              </button>
             </div>
           )}
         </main>

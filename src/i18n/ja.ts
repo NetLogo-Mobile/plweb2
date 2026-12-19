@@ -63,6 +63,8 @@ export default {
     failureApiResponse: 'サーバーがステータス {status}（{code}）を返しました。',
     failureResourceStatus: 'リソース要求が HTTP {status} を返しました。',
     failureUnknown: 'ブラウザーから表示可能な安全なエラー情報がありません。',
+    exportFailureStage: 'スナップショットのエクスポート',
+    continueEditing: '編集を続ける',
     retry: '再試行',
     iframeTitle: '回路実験エディター',
   },
