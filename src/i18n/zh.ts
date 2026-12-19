@@ -38,10 +38,6 @@ export default {
     },
   },
   circuitLab: {
-    title: '电路实验',
-    modeNavigation: '实验模式',
-    circuitMode: '电路',
-    electromagnetismMode: '电磁',
     electromagnetismTitle: '电磁实验',
     back: '返回',
     export: '导出存档',

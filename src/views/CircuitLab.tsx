@@ -7,7 +7,6 @@ import Emitter from '@services/eventEmitter'
 import { isLoggedIn, isLoginRequired } from '@services/session'
 import { CircuitEditorBridge } from '@services/editor/circuitBridge'
 import type { Result } from '../pl-serve-type-main/type/main'
-import LabModeNavigation from '../components/labs/LabModeNavigation'
 import styles from './CircuitLab.module.css'
 
 function toCircuitDocument(value: Record<string, unknown>, invalidMessage: string) {
@@ -178,7 +177,6 @@ export default defineComponent({
         class={[styles.page, forcePortraitFallback.value && styles.portraitFallback]}
         data-testid="circuit-lab-page"
       >
-        <LabModeNavigation active="circuit" />
         <main class={styles.stage}>
           <div class={styles.frameHost} ref={frameHost} />
           <button
