@@ -237,3 +237,41 @@ test('a completed stage is not re-entered by an out-of-order higher revision', a
   await state.bridge.ready
   state.bridge.close()
 })
+
+test('editor import waits for slow component downloads while snapshots keep their deadline', async () => {
+  const state = setup()
+  state.ready()
+  await state.bridge.ready
+  assert.equal(state.timers.size, 0)
+
+  const loading = state.bridge.load({ Type: 0 })
+  await new Promise(resolve => setImmediate(resolve))
+  const loadRequest = state.sent.at(-1)[0]
+  assert.equal(loadRequest.type, 'editor:load')
+  assert.equal(state.timers.size, 0)
+  // A slow component download may take minutes; the import only settles on the editor response.
+  send(state, { type: 'editor:response', id: loadRequest.id, result: { loaded: true } })
+  await loading
+
+  const snapshot = state.bridge.snapshot()
+  const snapshotRejected = assert.rejects(snapshot, /timed out: editor:snapshot/)
+  await new Promise(resolve => setImmediate(resolve))
+  const snapshotRequest = state.sent.at(-1)[0]
+  assert.equal(snapshotRequest.type, 'editor:snapshot')
+  assert.equal(state.timers.size, 1)
+  state.timers.values().next().value()
+  await snapshotRejected
+  state.bridge.close()
+})
+
+test('closing rejects a pending editor import when no request timer exists', async () => {
+  const state = setup()
+  state.ready()
+  await state.bridge.ready
+  const loading = state.bridge.load({ Type: 0 })
+  const closed = assert.rejects(loading, /Circuit editor closed/)
+  await new Promise(resolve => setImmediate(resolve))
+  state.bridge.close()
+  await closed
+  assert.equal(state.timers.size, 0)
+})

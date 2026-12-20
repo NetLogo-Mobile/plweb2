@@ -84,7 +84,7 @@ type EditorMessage = {
   thumbnail?: string | null
 }
 
-type Pending<T = unknown> = { resolve: (value: T) => void; reject: (error: Error) => void; timer: number }
+type Pending<T = unknown> = { resolve: (value: T) => void; reject: (error: Error) => void; timer: number | null }
 
 export class CircuitEditorBridge {
   readonly iframe: HTMLIFrameElement
@@ -177,14 +177,18 @@ export class CircuitEditorBridge {
     return true
   }
 
-  private post<T>(type: string, payload: Record<string, unknown> = {}): Promise<T> {
+  private post<T>(
+    type: string,
+    payload: Record<string, unknown> = {},
+    timeoutMs: number | null = CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS,
+  ): Promise<T> {
     if (this.closed || !this.iframe.contentWindow) return Promise.reject(new Error('Circuit editor is closed'))
     const id = String(++this.sequence)
     return new Promise<T>((resolve, reject) => {
-      const timer = window.setTimeout(() => {
+      const timer = timeoutMs === null ? null : window.setTimeout(() => {
         this.requests.delete(id)
         reject(new Error(`Circuit editor request timed out: ${type}`))
-      }, CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS)
+      }, timeoutMs)
       this.requests.set(id, { resolve: resolve as (value: unknown) => void, reject, timer })
       this.iframe.contentWindow!.postMessage({ channel: CHANNEL, type, id, ...payload }, this.postOrigin)
     })
@@ -192,7 +196,10 @@ export class CircuitEditorBridge {
 
   async load(document: unknown): Promise<void> {
     await this.ready
-    const result = await this.post<{ loaded: boolean }>('editor:load', { document })
+    // The editor answers only after every component model in the document has loaded. That
+    // download can legitimately take minutes on a slow connection, so the short request deadline
+    // does not apply; close()/iframe errors still reject the request.
+    const result = await this.post<{ loaded: boolean }>('editor:load', { document }, null)
     if (!result?.loaded) throw new Error('Circuit editor did not load the document')
   }
 
@@ -209,7 +216,7 @@ export class CircuitEditorBridge {
     this.progressListeners.clear()
     window.removeEventListener('message', this.onMessage)
     for (const request of this.requests.values()) {
-      window.clearTimeout(request.timer)
+      if (request.timer !== null) window.clearTimeout(request.timer)
       request.reject(new Error('Circuit editor closed'))
     }
     this.requests.clear()
@@ -271,7 +278,7 @@ export class CircuitEditorBridge {
       const request = this.requests.get(message.id)
       if (!request) return
       this.requests.delete(message.id)
-      window.clearTimeout(request.timer)
+      if (request.timer !== null) window.clearTimeout(request.timer)
       if (message.error) request.reject(new Error(typeof message.error === 'string' ? message.error : 'Circuit editor request failed'))
       else request.resolve(message.result)
     }
