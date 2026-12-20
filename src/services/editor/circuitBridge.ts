@@ -244,6 +244,10 @@ export class CircuitEditorBridge {
       window.dispatchEvent(new CustomEvent('plweb2:circuit-ready'))
       return
     }
+    if (message.type === 'editor:export') {
+      window.dispatchEvent(new CustomEvent('plweb2:circuit-export', { detail: this }))
+      return
+    }
     if (message.type === 'editor:back') {
       window.dispatchEvent(new CustomEvent('plweb2:circuit-back'))
       return
