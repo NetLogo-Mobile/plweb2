@@ -24,7 +24,8 @@ export type CircuitProgress = {
   error?: CircuitDiagnostic
 }
 
-const STARTUP_STAGES = new Set(['bootstrap', 'catalog', 'scene', 'engine-js', 'wasm', 'editor-ready'])
+const STARTUP_ORDER: CircuitStartupStage[] = ['bootstrap', 'catalog', 'scene', 'engine-js', 'wasm', 'editor-ready']
+const STARTUP_STAGES = new Set<string>(STARTUP_ORDER)
 const ERROR_CATEGORIES = new Set(['network', 'http', 'mime', 'parse', 'runtime', 'unknown'])
 
 function parseProgress(value: unknown): CircuitProgress | null {
@@ -163,6 +164,9 @@ export class CircuitEditorBridge {
       if (progress.revision <= previous.revision) return false
       if (progress.scope === 'startup' && (this.initialization !== 'pending'
         || previous.state === 'failed' || (previous.stage === 'editor-ready' && previous.state === 'ready'))) return false
+      // A completed stage within the same startup cannot be re-entered by a later revision.
+      if (progress.scope === 'startup' && previous.state === 'ready'
+        && STARTUP_ORDER.indexOf(progress.stage as CircuitStartupStage) <= STARTUP_ORDER.indexOf(previous.stage as CircuitStartupStage)) return false
     }
     if (progress.scope === 'startup') this.startupProgress = progress
     else this.resourceProgress = progress

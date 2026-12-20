@@ -216,3 +216,24 @@ test('resource errors cannot settle readiness before the startup signal', async 
   await state.bridge.ready
   state.bridge.close()
 })
+
+test('a completed stage is not re-entered by an out-of-order higher revision', async () => {
+  const state = setup()
+  const seen = []
+  state.bridge.subscribeProgress(event => seen.push(event))
+  send(state, progress('catalog', 'ready', 2))
+  send(state, progress('engine-js', 'loading', 3))
+  send(state, progress('wasm', 'ready', 4))
+  // engine-js already completed: a stale loading state with a higher revision is dropped.
+  send(state, progress('engine-js', 'loading', 5))
+  send(state, progress('catalog', 'loading', 6))
+  // advancing to the next stage is still accepted
+  send(state, progress('editor-ready', 'loading', 7))
+  assert.deepEqual(seen.map(event => `${event.stage}/${event.state}`), [
+    'catalog/ready', 'engine-js/loading', 'wasm/ready', 'editor-ready/loading',
+  ])
+  assert.equal(state.bridge.lastStartupProgress.stage, 'editor-ready')
+  state.ready()
+  await state.bridge.ready
+  state.bridge.close()
+})
