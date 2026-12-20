@@ -4,6 +4,9 @@ const CHANNEL = 'plweb2:phy-engine-web:v1'
 const EDITOR_PATH = 'circuit-editor/embed.html?portal=1'
 export const CIRCUIT_EDITOR_INITIALIZATION_TIMEOUT_MS = 60_000
 export const CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS = 30_000
+// Importing a document waits for every component model download, which can take minutes on a
+// slow connection. Keep a finite bound so a stuck iframe still fails with a retryable error.
+export const CIRCUIT_EDITOR_IMPORT_TIMEOUT_MS = 600_000
 const API_PATHS = new Set<ApiPath>([
   '/Contents/GetExperiment',
   '/Contents/QueryExperiments',
@@ -84,7 +87,7 @@ type EditorMessage = {
   thumbnail?: string | null
 }
 
-type Pending<T = unknown> = { resolve: (value: T) => void; reject: (error: Error) => void; timer: number | null }
+type Pending<T = unknown> = { resolve: (value: T) => void; reject: (error: Error) => void; timer: number }
 
 export class CircuitEditorBridge {
   readonly iframe: HTMLIFrameElement
@@ -180,12 +183,12 @@ export class CircuitEditorBridge {
   private post<T>(
     type: string,
     payload: Record<string, unknown> = {},
-    timeoutMs: number | null = CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS,
+    timeoutMs: number = CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS,
   ): Promise<T> {
     if (this.closed || !this.iframe.contentWindow) return Promise.reject(new Error('Circuit editor is closed'))
     const id = String(++this.sequence)
     return new Promise<T>((resolve, reject) => {
-      const timer = timeoutMs === null ? null : window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
         this.requests.delete(id)
         reject(new Error(`Circuit editor request timed out: ${type}`))
       }, timeoutMs)
@@ -198,8 +201,8 @@ export class CircuitEditorBridge {
     await this.ready
     // The editor answers only after every component model in the document has loaded. That
     // download can legitimately take minutes on a slow connection, so the short request deadline
-    // does not apply; close()/iframe errors still reject the request.
-    const result = await this.post<{ loaded: boolean }>('editor:load', { document }, null)
+    // does not apply, but a stuck import still fails and can be retried.
+    const result = await this.post<{ loaded: boolean }>('editor:load', { document }, CIRCUIT_EDITOR_IMPORT_TIMEOUT_MS)
     if (!result?.loaded) throw new Error('Circuit editor did not load the document')
   }
 
@@ -216,7 +219,7 @@ export class CircuitEditorBridge {
     this.progressListeners.clear()
     window.removeEventListener('message', this.onMessage)
     for (const request of this.requests.values()) {
-      if (request.timer !== null) window.clearTimeout(request.timer)
+      window.clearTimeout(request.timer)
       request.reject(new Error('Circuit editor closed'))
     }
     this.requests.clear()
@@ -278,7 +281,7 @@ export class CircuitEditorBridge {
       const request = this.requests.get(message.id)
       if (!request) return
       this.requests.delete(message.id)
-      if (request.timer !== null) window.clearTimeout(request.timer)
+      window.clearTimeout(request.timer)
       if (message.error) request.reject(new Error(typeof message.error === 'string' ? message.error : 'Circuit editor request failed'))
       else request.resolve(message.result)
     }

@@ -4,6 +4,7 @@ import { CircuitEditorBridge, CircuitInitializationError } from '../src/services
 
 function setup(base = 'https://portal.example/') {
   const timers = new Map()
+  const delays = new Map()
   const listeners = new Map()
   const sent = []
   let sequence = 0
@@ -13,8 +14,8 @@ function setup(base = 'https://portal.example/') {
     remove() {},
   }
   globalThis.window = {
-    setTimeout: fn => { timers.set(++sequence, fn); return sequence },
-    clearTimeout: id => timers.delete(id),
+    setTimeout: (fn, ms) => { const id = ++sequence; timers.set(id, fn); delays.set(id, ms); return id },
+    clearTimeout: id => { timers.delete(id); delays.delete(id) },
     addEventListener: (type, listener) => listeners.set(type, listener),
     removeEventListener: type => listeners.delete(type),
     dispatchEvent() {},
@@ -22,7 +23,7 @@ function setup(base = 'https://portal.example/') {
   globalThis.document = { createElement: () => frame }
   const bridge = new CircuitEditorBridge({ replaceChildren() {} }, base, 'Circuit experiment editor')
   return {
-    bridge, frame, timers, sent, listeners,
+    bridge, frame, timers, delays, sent, listeners,
     ready: () => listeners.get('message')({ origin: new URL(base).origin, source: frame.contentWindow, data: { channel: 'plweb2:phy-engine-web:v1', type: 'editor:ready' } }),
   }
 }
@@ -238,7 +239,7 @@ test('a completed stage is not re-entered by an out-of-order higher revision', a
   state.bridge.close()
 })
 
-test('editor import waits for slow component downloads while snapshots keep their deadline', async () => {
+test('editor import keeps a long deadline for slow component downloads while snapshots use 30 seconds', async () => {
   const state = setup()
   state.ready()
   await state.bridge.ready
@@ -248,29 +249,44 @@ test('editor import waits for slow component downloads while snapshots keep thei
   await new Promise(resolve => setImmediate(resolve))
   const loadRequest = state.sent.at(-1)[0]
   assert.equal(loadRequest.type, 'editor:load')
-  assert.equal(state.timers.size, 0)
-  // A slow component download may take minutes; the import only settles on the editor response.
+  assert.deepEqual([...state.delays.values()], [600_000])
+  // A slow component download may take minutes; the short request deadline no longer applies.
   send(state, { type: 'editor:response', id: loadRequest.id, result: { loaded: true } })
   await loading
+  assert.equal(state.timers.size, 0)
 
   const snapshot = state.bridge.snapshot()
   const snapshotRejected = assert.rejects(snapshot, /timed out: editor:snapshot/)
   await new Promise(resolve => setImmediate(resolve))
   const snapshotRequest = state.sent.at(-1)[0]
   assert.equal(snapshotRequest.type, 'editor:snapshot')
-  assert.equal(state.timers.size, 1)
+  assert.deepEqual([...state.delays.values()], [30_000])
   state.timers.values().next().value()
   await snapshotRejected
   state.bridge.close()
 })
 
-test('closing rejects a pending editor import when no request timer exists', async () => {
+test('a stuck import still times out with the retryable request error after its long budget', async () => {
+  const state = setup()
+  state.ready()
+  await state.bridge.ready
+  const loading = state.bridge.load({ Type: 0 })
+  const timedOut = assert.rejects(loading, /request timed out: editor:load/)
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual([...state.delays.values()], [600_000])
+  state.timers.values().next().value()
+  await timedOut
+  state.bridge.close()
+})
+
+test('closing rejects a pending editor import and clears its timer', async () => {
   const state = setup()
   state.ready()
   await state.bridge.ready
   const loading = state.bridge.load({ Type: 0 })
   const closed = assert.rejects(loading, /Circuit editor closed/)
   await new Promise(resolve => setImmediate(resolve))
+  assert.equal(state.timers.size, 1)
   state.bridge.close()
   await closed
   assert.equal(state.timers.size, 0)
