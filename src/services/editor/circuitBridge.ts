@@ -2,6 +2,8 @@ import type { ApiPath, APIParam, APIResult } from '@api/types'
 
 const CHANNEL = 'plweb2:phy-engine-web:v1'
 const EDITOR_PATH = 'circuit-editor/embed.html?portal=1'
+export const CIRCUIT_EDITOR_INITIALIZATION_TIMEOUT_MS = 60_000
+export const CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS = 30_000
 const API_PATHS = new Set<ApiPath>([
   '/Contents/GetExperiment',
   '/Contents/QueryExperiments',
@@ -46,7 +48,7 @@ export class CircuitEditorBridge {
     this.postOrigin = editorUrl.protocol === 'file:' ? '*' : editorUrl.origin
     this.initializationTimer = window.setTimeout(() => {
       this.readyReject(new Error('Circuit editor initialization timed out'))
-    }, 60000)
+    }, CIRCUIT_EDITOR_INITIALIZATION_TIMEOUT_MS)
     this.iframe = document.createElement('iframe')
     this.iframe.title = iframeTitle
     this.iframe.className = 'circuit-editor-frame'
@@ -69,7 +71,7 @@ export class CircuitEditorBridge {
       const timer = window.setTimeout(() => {
         this.requests.delete(id)
         reject(new Error(`Circuit editor request timed out: ${type}`))
-      }, 30000)
+      }, CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS)
       this.requests.set(id, { resolve: resolve as (value: unknown) => void, reject, timer })
       this.iframe.contentWindow!.postMessage({ channel: CHANNEL, type, id, ...payload }, this.postOrigin)
     })
