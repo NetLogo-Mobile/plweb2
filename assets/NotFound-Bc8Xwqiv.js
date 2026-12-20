@@ -1,1 +1,0 @@
-import{Cr as e,f as t,wr as n,z as r}from"./index-CZYktixB.js";var i=n({name:`NotFound`,setup(){let{t:n}=r();return()=>e(`div`,{style:{textAlign:`center`,marginTop:`50px`}},[e(`h1`,null,[n(`notfound.title`)]),e(`img`,{src:t(`/@base/assets/messages/Message-Default.png`)},null)])}});export{i as default};
