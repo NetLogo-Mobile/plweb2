@@ -41,12 +41,14 @@ async function stubCircuitEditor(
       let initCount = 0
       let loadCount = 0
       let snapshotCount = 0
+      let initialized = false
       let draft = 'initial draft'
       const draftEditor = document.getElementById('draft-editor')
       draftEditor?.addEventListener('input', () => { draft = draftEditor.value })
       window.addEventListener('message', event => {
         if (event.data?.channel !== channel) return
-        if (event.data.type === 'portal:init') {
+        if (event.data.type === 'portal:init' && !initialized) {
+          initialized = true
           initCount = (parent.__circuitInitCount || 0) + 1
           parent.__circuitInitCount = initCount
           if (initCount <= ${startupErrorCount}) {
