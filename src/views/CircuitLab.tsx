@@ -7,6 +7,7 @@ import { isRequestInterruptedError } from '@api/requestInterruption.ts'
 import Emitter from '@services/eventEmitter'
 import { isLoggedIn, isLoginRequired } from '@services/session'
 import {
+  CIRCUIT_EDITOR_IMPORT_TIMEOUT_MS,
   CIRCUIT_EDITOR_INITIALIZATION_TIMEOUT_MS,
   CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS,
   CircuitEditorBridge,
@@ -147,7 +148,7 @@ export default defineComponent({
       return new CircuitLoadError(stage, detail, info.retryable)
     }
 
-    function thrownFailure(stage: CircuitFailureStage, cause: unknown) {
+    function thrownFailure(stage: CircuitFailureStage, cause: unknown, requestTimeoutMs?: number) {
       if (stage === 'startup' && cause instanceof CircuitInitializationError && cause.progress) {
         const progress = cause.progress
         const stageLabel = t(`circuitLab.startupStages.${progress.stage}`)
@@ -163,11 +164,11 @@ export default defineComponent({
       }
       const raw = cause instanceof Error ? cause.message : String(cause ?? '')
       if (/timed?\s*out|timeout/i.test(raw)) {
-        const timeoutMs = stage === 'startup'
+        const timeoutMs = requestTimeoutMs ?? (stage === 'startup'
           ? CIRCUIT_EDITOR_INITIALIZATION_TIMEOUT_MS
           : stage === 'import'
-            ? CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS
-            : getApiRequestTimeoutMs(stage === 'summary' ? '/Contents/GetSummary' : '/Contents/GetExperiment')
+            ? CIRCUIT_EDITOR_IMPORT_TIMEOUT_MS
+            : getApiRequestTimeoutMs(stage === 'summary' ? '/Contents/GetSummary' : '/Contents/GetExperiment'))
         return new CircuitLoadError(stage, t('circuitLab.failureTimedOut', { seconds: Math.ceil(timeoutMs / 1000) }), true)
       }
       const httpStatus = raw.match(/\b(?:HTTP(?:\s+status)?\s*|status(?:\s+code)?\s*[:=]?\s*)([45]\d{2})\b/i)
@@ -192,7 +193,8 @@ export default defineComponent({
     }
 
     function presentExportFailure(cause: unknown) {
-      const issue = thrownFailure('import', cause)
+      // Snapshot export keeps its short local deadline, unlike the slow model-download import.
+      const issue = thrownFailure('import', cause, CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS)
       exportFailure.value = {
         detail: issue.message,
         retryable: true,

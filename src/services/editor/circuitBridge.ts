@@ -4,6 +4,9 @@ const CHANNEL = 'plweb2:phy-engine-web:v1'
 const EDITOR_PATH = 'circuit-editor/embed.html?portal=1'
 export const CIRCUIT_EDITOR_INITIALIZATION_TIMEOUT_MS = 60_000
 export const CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS = 30_000
+// Importing a document waits for every component model download, which can take minutes on a
+// slow connection. Keep a finite bound so a stuck iframe still fails with a retryable error.
+export const CIRCUIT_EDITOR_IMPORT_TIMEOUT_MS = 600_000
 const API_PATHS = new Set<ApiPath>([
   '/Contents/GetExperiment',
   '/Contents/QueryExperiments',
@@ -177,14 +180,18 @@ export class CircuitEditorBridge {
     return true
   }
 
-  private post<T>(type: string, payload: Record<string, unknown> = {}): Promise<T> {
+  private post<T>(
+    type: string,
+    payload: Record<string, unknown> = {},
+    timeoutMs: number = CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS,
+  ): Promise<T> {
     if (this.closed || !this.iframe.contentWindow) return Promise.reject(new Error('Circuit editor is closed'))
     const id = String(++this.sequence)
     return new Promise<T>((resolve, reject) => {
       const timer = window.setTimeout(() => {
         this.requests.delete(id)
         reject(new Error(`Circuit editor request timed out: ${type}`))
-      }, CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS)
+      }, timeoutMs)
       this.requests.set(id, { resolve: resolve as (value: unknown) => void, reject, timer })
       this.iframe.contentWindow!.postMessage({ channel: CHANNEL, type, id, ...payload }, this.postOrigin)
     })
@@ -192,7 +199,10 @@ export class CircuitEditorBridge {
 
   async load(document: unknown): Promise<void> {
     await this.ready
-    const result = await this.post<{ loaded: boolean }>('editor:load', { document })
+    // The editor answers only after every component model in the document has loaded. That
+    // download can legitimately take minutes on a slow connection, so the short request deadline
+    // does not apply, but a stuck import still fails and can be retried.
+    const result = await this.post<{ loaded: boolean }>('editor:load', { document }, CIRCUIT_EDITOR_IMPORT_TIMEOUT_MS)
     if (!result?.loaded) throw new Error('Circuit editor did not load the document')
   }
 
