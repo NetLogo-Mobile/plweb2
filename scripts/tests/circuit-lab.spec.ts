@@ -40,8 +40,10 @@ async function stubCircuitEditor(
   const snapshotDelayMs = options.snapshotDelayMs ?? 0
   await page.route('**/circuit-editor/embed.html**', route => route.fulfill({
     contentType: 'text/html',
-    body: `${draftInput}<script>
+    body: `${draftInput}<button id="fixture-export">Export</button><script>
       const channel = 'plweb2:phy-engine-web:v1'
+      document.getElementById('fixture-export').onclick = () =>
+        parent.postMessage({ channel, type: 'editor:export' }, location.origin)
       let initCount = 0
       let loadCount = 0
       let snapshotCount = 0
@@ -120,9 +122,11 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
 
   await expect(frame.getByRole('tab', { name: '基础电路' })).toBeVisible()
   await expect(frame.locator('#btn-ar')).toHaveCount(0)
-  const exportButton = page.getByTestId('circuit-export')
+  await expect(page.getByTestId('circuit-export')).toHaveCount(0)
+  await frame.locator('#btn-more').click()
+  await frame.locator('#more-menu [data-act="io"]').click()
   const downloadPromise = page.waitForEvent('download')
-  await exportButton.click()
+  await frame.locator('#io-menu [data-act="export"]').click()
   expect((await downloadPromise).suggestedFilename()).toBe('circuit.plsave')
 })
 
@@ -150,12 +154,14 @@ test('community export waits for the requested save and preserves standalone aut
   })
   await page.goto('/#/lab?id=summary-id&category=Experiment')
   await requestSeen
-  const exportButton = page.getByTestId('circuit-export')
-  await expect(exportButton).toBeDisabled()
+  await expect(page.getByTestId('circuit-startup-progress')).toBeVisible()
   release()
-  await expect(exportButton).toBeEnabled({ timeout: 60_000 })
+  await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
+  const frame = page.frameLocator('iframe')
+  await frame.locator('#btn-more').click()
+  await frame.locator('#more-menu [data-act="io"]').click()
   const downloadPromise = page.waitForEvent('download')
-  await exportButton.click()
+  await frame.locator('#io-menu [data-act="export"]').click()
   const path = await (await downloadPromise).path()
   const saved = JSON.parse(await readFile(path!, 'utf8'))
   expect(JSON.parse(saved.Experiment.StatusSave).Elements[0].Identifier).toBe('portal-test-r')
@@ -186,8 +192,6 @@ test('a login-required community save prompts login and retries after login', as
   } }))
   await page.goto('/#/lab?id=private-summary')
   await expect(page.locator('input[type="password"]').first()).toBeVisible({ timeout: 60_000 })
-  const exportButton = page.getByTestId('circuit-export')
-  await expect(exportButton).toBeDisabled()
   signedIn = true
   await page.evaluate(async () => {
     const sessionPath = '/src/services/session.ts'
@@ -197,7 +201,7 @@ test('a login-required community save prompts login and retries after login', as
     saveSession('test-token', 'test-auth', { ID: 'test-user', Nickname: 'TestUser' })
     emitter.emit('userLogin', { Status: 200, Data: {} })
   })
-  await expect(exportButton).toBeEnabled({ timeout: 60_000 })
+  await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
 })
 
 test('mobile circuit summaries open the full-screen lab and load the cloud save', async ({ page }) => {
@@ -238,7 +242,7 @@ test('mobile circuit summaries open the full-screen lab and load the cloud save'
   await enterButton.click()
 
   await expect(page).toHaveURL(/\/lab/)
-  await expect(page.getByTestId('circuit-export')).toBeVisible()
+  await expect(page.locator('iframe')).toBeVisible()
   await expect.poll(() => downloadedContentId).toBe('cloud-save-id')
   await expect(page.getByTestId('circuit-lab-page').locator('.header-container')).toHaveCount(0)
   const layout = await page.getByTestId('circuit-lab-page').evaluate(element => ({
@@ -384,7 +388,7 @@ test.describe('circuit load retry regressions', () => {
     await page.goto('/#/lab')
     await expect(page.getByTestId('circuit-error-stage')).toHaveText('Editor startup')
     await page.getByTestId('circuit-retry').click()
-    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+    await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
     expect(await page.evaluate(() => (window as Window & { __circuitInitCount?: number }).__circuitInitCount)).toBe(2)
   })
 
@@ -404,7 +408,7 @@ test.describe('circuit load retry regressions', () => {
     await page.goto('/#/lab?id=summary-retry')
     await expect(page.getByTestId('circuit-error-stage')).toHaveText('Community summary request')
     await page.getByTestId('circuit-retry').click()
-    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+    await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
     expect(summaryCount).toBe(2)
   })
 
@@ -420,7 +424,7 @@ test.describe('circuit load retry regressions', () => {
     await page.goto('/#/lab?id=import-retry')
     await expect(page.getByTestId('circuit-error-stage')).toHaveText('Editor import')
     await page.getByTestId('circuit-retry').click()
-    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+    await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
     expect(await page.evaluate(() => (window as Window & { __circuitLoadCount?: number }).__circuitLoadCount)).toBe(2)
   })
 })
@@ -443,7 +447,7 @@ test.describe('circuit export diagnostics', () => {
     })
     await page.goto('/#/lab')
     const iframe = page.locator('iframe')
-    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
+    await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
     const iframeToken = await iframe.evaluate(element => {
       const token = `editor-${Date.now()}-${Math.random()}`
       element.setAttribute('data-test-editor-token', token)
@@ -451,7 +455,7 @@ test.describe('circuit export diagnostics', () => {
     })
     await page.frameLocator('iframe').locator('#draft-editor').fill('draft-edited-by-user')
 
-    await page.getByTestId('circuit-export').click()
+    await page.frameLocator('iframe').locator('#fixture-export').click()
     await expect(page.getByTestId('circuit-export-error')).toBeVisible()
     await expect(page.getByTestId('circuit-export-error-stage')).toHaveText('Export snapshot')
     await expect(page.getByTestId('circuit-export-retry')).toHaveText('Retry')
@@ -479,8 +483,8 @@ test.describe('circuit export diagnostics', () => {
     let downloadSeen = false
     page.on('download', () => { downloadSeen = true })
     await page.goto('/#/lab')
-    await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
-    await page.getByTestId('circuit-export').click()
+    await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
+    await page.frameLocator('iframe').locator('#fixture-export').click()
     await page.waitForFunction(() => (window as Window & { __circuitSnapshotCount?: number }).__circuitSnapshotCount === 1)
     await page.goto('/#/')
     await new Promise(resolve => setTimeout(resolve, 350))
@@ -492,8 +496,8 @@ test.describe('circuit export diagnostics', () => {
       await setCircuitLanguage(page, locale.language)
       await stubCircuitEditor(page, { snapshotErrors: 1 })
       await page.goto('/#/lab')
-      await expect(page.getByTestId('circuit-export')).toBeEnabled({ timeout: 60_000 })
-      await page.getByTestId('circuit-export').click()
+      await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
+      await page.frameLocator('iframe').locator('#fixture-export').click()
 
       await expect(page.getByTestId('circuit-export-error-stage')).toHaveText(locale.stage)
       await expect(page.getByTestId('circuit-export-retry')).toHaveText(locale.retry)
@@ -524,7 +528,6 @@ test.describe('structured circuit startup diagnostics', () => {
     await page.frameLocator('iframe').locator('body').evaluate(() => {
       parent.postMessage({ channel: 'plweb2:phy-engine-web:v1', type: 'editor:ready' }, location.origin)
     })
-    await expect(page.getByTestId('circuit-export')).toBeEnabled()
     await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0)
   })
 
@@ -543,7 +546,7 @@ test.describe('structured circuit startup diagnostics', () => {
     await expect(page.getByTestId('circuit-error-detail')).toContainText('Engine JavaScript')
     await expect(page.getByTestId('circuit-error-detail')).toContainText('HTTP 503')
     await expect(page.getByTestId('circuit-load-error')).not.toContainText('private-secret')
-    await expect(page.getByTestId('circuit-export')).toBeDisabled()
+    await expect(page.getByTestId('circuit-export')).toHaveCount(0)
   })
 
   test('a startup timeout retains the last stage without calling it a network failure', async ({ page }) => {

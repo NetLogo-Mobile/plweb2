@@ -38,31 +38,6 @@
   border: 0;
   background: #594b38;
 }
-.export {
-  position: absolute;
-  z-index: 2;
-  top: max(12px, env(safe-area-inset-top));
-  right: max(12px, env(safe-area-inset-right));
-  display: inline-flex;
-  min-height: 38px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px solid #1477b6;
-  border-radius: 12px;
-  padding: 0 16px;
-  background: linear-gradient(180deg, #319dde, #187dbd);
-  box-shadow: 0 3px 8px rgb(25 126 187 / 20%);
-  color: #fff;
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
-}
-.export:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 5px 12px rgb(25 126 187 / 28%); }
-.export:disabled { opacity: 0.58; cursor: wait; }
-.exportIcon { font-size: 19px; line-height: 1; }
 .status,
 .error {
   position: absolute;
@@ -116,10 +91,6 @@
 }
 .retry:disabled { opacity: 0.55; cursor: wait; }
 @keyframes spin { to { transform: rotate(360deg); } }
-
-@media (max-width: 600px) {
-  .export { min-height: 36px; gap: 5px; padding: 0 11px; font-size: 12px; }
-}
 
 .portraitFallback {
   top: 0;

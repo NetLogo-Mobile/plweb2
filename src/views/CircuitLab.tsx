@@ -294,8 +294,13 @@ export default defineComponent({
       const handleBack = () => { void router.back() }
       window.addEventListener('plweb2:circuit-back', handleBack)
       removeBack = () => window.removeEventListener('plweb2:circuit-back', handleBack)
+      window.addEventListener('plweb2:circuit-export', handleEditorExport)
       void startLab()
     })
+
+    function handleEditorExport(event: Event) {
+      if ((event as CustomEvent).detail === bridge) void exportDocument()
+    }
 
     async function exportDocument() {
       const editor = bridge
@@ -328,6 +333,7 @@ export default defineComponent({
       mounted = false
       Emitter.off('userLogin', handleUserLogin)
       removeBack?.()
+      window.removeEventListener('plweb2:circuit-export', handleEditorExport)
       removeProgress?.()
       removeProgress = null
       bridge?.close()
@@ -343,17 +349,6 @@ export default defineComponent({
       >
         <main class={styles.stage}>
           <div class={styles.frameHost} ref={frameHost} />
-          <button
-            data-testid="circuit-export"
-            class={styles.export}
-            type="button"
-            disabled={!editorReady.value || loading.value || !!failure.value || !!message.value || !!exportFailure.value || exporting.value}
-            onClick={() => void exportDocument()}
-            aria-label={t('circuitLab.export')}
-          >
-            <span class={styles.exportIcon} aria-hidden="true">↧</span>
-            {editorReady.value ? t('circuitLab.export') : t('circuitLab.starting')}
-          </button>
           {loading.value && (
             <div class={styles.status} role="status" data-testid="circuit-startup-progress">
               {!editorReady.value && startupProgress.value
