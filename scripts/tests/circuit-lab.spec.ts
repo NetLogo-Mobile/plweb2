@@ -20,6 +20,7 @@ async function stubCircuitEditor(
     loadErrorCount?: number
     snapshotErrors?: number
     snapshotDocument?: unknown
+    snapshotUsesDraft?: boolean
     snapshotDelayMs?: number
   } = {},
 ) {
@@ -28,19 +29,25 @@ async function stubCircuitEditor(
   const startupError = JSON.stringify(options.startupError ?? 'editor startup failed')
   const loadError = JSON.stringify(options.loadError ?? 'editor rejected document')
   const snapshotDocument = JSON.stringify(options.snapshotDocument ?? { Elements: [], Wires: [] })
+  const snapshotUsesDraft = options.snapshotUsesDraft ?? false
+  const draftInput = snapshotUsesDraft ? '<input id="draft-editor" value="initial draft">' : ''
+  const snapshotResult = snapshotUsesDraft ? `{ ...${snapshotDocument}, Draft: draft }` : snapshotDocument
   const snapshotErrors = options.snapshotErrors ?? 0
   const snapshotDelayMs = options.snapshotDelayMs ?? 0
   await page.route('**/circuit-editor/embed.html**', route => route.fulfill({
     contentType: 'text/html',
-    body: `<script>
+    body: `${draftInput}<script>
       const channel = 'plweb2:phy-engine-web:v1'
       let initCount = 0
       let loadCount = 0
       let snapshotCount = 0
+      let draft = 'initial draft'
+      const draftEditor = document.getElementById('draft-editor')
+      draftEditor?.addEventListener('input', () => { draft = draftEditor.value })
       window.addEventListener('message', event => {
         if (event.data?.channel !== channel) return
         if (event.data.type === 'portal:init') {
-          initCount += 1
+          initCount = (parent.__circuitInitCount || 0) + 1
           parent.__circuitInitCount = initCount
           if (initCount <= ${startupErrorCount}) {
             parent.postMessage({ channel, type: 'editor:error', error: ${startupError} }, location.origin)
@@ -49,7 +56,7 @@ async function stubCircuitEditor(
           }
         }
         if (event.data.type === 'editor:load') {
-          loadCount += 1
+          loadCount = (parent.__circuitLoadCount || 0) + 1
           parent.__circuitLoadCount = loadCount
           if (loadCount <= ${loadErrorCount}) {
             parent.postMessage({ channel, type: 'editor:response', id: event.data.id, error: ${loadError} }, location.origin)
@@ -58,11 +65,11 @@ async function stubCircuitEditor(
           }
         }
         if (event.data.type === 'editor:snapshot') {
-          snapshotCount += 1
+          snapshotCount = (parent.__circuitSnapshotCount || 0) + 1
           parent.__circuitSnapshotCount = snapshotCount
           const response = snapshotCount <= ${snapshotErrors}
             ? { channel, type: 'editor:response', id: event.data.id, error: 'snapshot failed' }
-            : { channel, type: 'editor:response', id: event.data.id, result: { document: ${snapshotDocument}, thumbnail: null } }
+            : { channel, type: 'editor:response', id: event.data.id, result: { document: ${snapshotResult}, thumbnail: null } }
           window.setTimeout(() => parent.postMessage(response, location.origin), ${snapshotDelayMs})
         }
       })
@@ -423,7 +430,8 @@ test.describe('circuit export diagnostics', () => {
     await setCircuitLanguage(page, 'en')
     await stubCircuitEditor(page, {
       snapshotErrors: 1,
-      snapshotDocument: { UnsavedMarker: 'draft-change', Elements: [], Wires: [] },
+      snapshotUsesDraft: true,
+      snapshotDocument: { Elements: [], Wires: [] },
     })
     await page.goto('/#/lab')
     const iframe = page.locator('iframe')
@@ -433,6 +441,7 @@ test.describe('circuit export diagnostics', () => {
       element.setAttribute('data-test-editor-token', token)
       return token
     })
+    await page.frameLocator('iframe').locator('#draft-editor').fill('draft-edited-by-user')
 
     await page.getByTestId('circuit-export').click()
     await expect(page.getByTestId('circuit-export-error')).toBeVisible()
@@ -445,7 +454,7 @@ test.describe('circuit export diagnostics', () => {
     await page.getByTestId('circuit-export-retry').click()
     const savedPath = await (await downloadPromise).path()
     const saved = JSON.parse(await readFile(savedPath!, 'utf8'))
-    expect(saved.UnsavedMarker).toBe('draft-change')
+    expect(saved.Draft).toBe('draft-edited-by-user')
     expect(await iframe.evaluate(element => ({ connected: element.isConnected, token: element.getAttribute('data-test-editor-token') })))
       .toEqual({ connected: true, token: iframeToken })
     expect(await page.evaluate(() => ({
