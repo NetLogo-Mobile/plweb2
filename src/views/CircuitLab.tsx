@@ -10,6 +10,8 @@ import {
   CIRCUIT_EDITOR_INITIALIZATION_TIMEOUT_MS,
   CIRCUIT_EDITOR_REQUEST_TIMEOUT_MS,
   CircuitEditorBridge,
+  CircuitInitializationError,
+  type CircuitProgress,
 } from '@services/editor/circuitBridge'
 import type { ApiPath } from '@api/types'
 import type { Result } from '../pl-serve-type-main/type/main'
@@ -84,10 +86,12 @@ export default defineComponent({
     const exportFailure = ref<CircuitExportFailure | null>(null)
     const message = ref('')
     const editorReady = ref(false)
+    const startupProgress = ref<CircuitProgress | null>(null)
     const exporting = ref(false)
     const forcePortraitFallback = ref(false)
     let bridge: CircuitEditorBridge | null = null
     let removeBack: (() => void) | null = null
+    let removeProgress: (() => void) | null = null
     let awaitingLogin = false
     let orientationLocked = false
     let mounted = true
@@ -144,6 +148,19 @@ export default defineComponent({
     }
 
     function thrownFailure(stage: CircuitFailureStage, cause: unknown) {
+      if (stage === 'startup' && cause instanceof CircuitInitializationError && cause.progress) {
+        const progress = cause.progress
+        const stageLabel = t(`circuitLab.startupStages.${progress.stage}`)
+        let detail = t('circuitLab.failureUnknown')
+        if (cause.timedOut) {
+          detail = t('circuitLab.failureTimedOut', { seconds: CIRCUIT_EDITOR_INITIALIZATION_TIMEOUT_MS / 1000 })
+        } else if (progress.error?.status !== undefined) {
+          detail = t('circuitLab.failureResourceStatus', { status: progress.error.status })
+        } else if (progress.error) {
+          detail = t(`circuitLab.startupErrors.${progress.error.category}`)
+        }
+        return new CircuitLoadError(stage, `${t('circuitLab.startupLastStage', { stage: stageLabel })} ${detail}`, true)
+      }
       const raw = cause instanceof Error ? cause.message : String(cause ?? '')
       if (/timed?\s*out|timeout/i.test(raw)) {
         const timeoutMs = stage === 'startup'
@@ -233,10 +250,14 @@ export default defineComponent({
 
     async function startLab() {
       const host = frameHost.value
-      if (!host) return
+      if (!host || !mounted) return
+      removeProgress?.()
+      removeProgress = null
       bridge?.close()
       bridge = null
       editorReady.value = false
+      startupProgress.value = null
+      exporting.value = false
       failure.value = null
       exportFailure.value = null
       message.value = ''
@@ -248,14 +269,18 @@ export default defineComponent({
         editor = new CircuitEditorBridge(host, base, t('circuitLab.iframeTitle'))
         bridge = editor
         editor.iframe.className = styles.frame
+        const activeEditor = editor
+        removeProgress = editor.subscribeProgress(progress => {
+          if (mounted && bridge === activeEditor && progress.scope === 'startup') startupProgress.value = progress
+        })
         await editor.ready
-        if (bridge !== editor) return
+        if (!mounted || bridge !== editor) return
         editorReady.value = true
         await openCommunityExperiment(editor)
       } catch (cause) {
-        if (!editor || bridge === editor) presentFailure(cause, editorReady.value ? 'import' : 'startup')
+        if (mounted && (!editor || bridge === editor)) presentFailure(cause, editorReady.value ? 'import' : 'startup')
       } finally {
-        if (!editor || bridge === editor) loading.value = false
+        if (mounted && (!editor || bridge === editor)) loading.value = false
       }
     }
 
@@ -301,6 +326,8 @@ export default defineComponent({
       mounted = false
       Emitter.off('userLogin', handleUserLogin)
       removeBack?.()
+      removeProgress?.()
+      removeProgress = null
       bridge?.close()
       bridge = null
       window.removeEventListener('resize', updatePortraitFallback)
@@ -325,7 +352,16 @@ export default defineComponent({
             <span class={styles.exportIcon} aria-hidden="true">↧</span>
             {editorReady.value ? t('circuitLab.export') : t('circuitLab.starting')}
           </button>
-          {loading.value && <div class={styles.status} role="status">{t('circuitLab.loading')}</div>}
+          {loading.value && (
+            <div class={styles.status} role="status" data-testid="circuit-startup-progress">
+              {!editorReady.value && startupProgress.value
+                ? t('circuitLab.startupProgress', {
+                    stage: t(`circuitLab.startupStages.${startupProgress.value.stage}`),
+                    state: t(`circuitLab.startupStates.${startupProgress.value.state}`),
+                  })
+                : t('circuitLab.loading')}
+            </div>
+          )}
           {message.value && <div class={styles.error} role="alert">{message.value}</div>}
           {failure.value && (
             <div class={styles.error} role="alert" data-testid="circuit-load-error">

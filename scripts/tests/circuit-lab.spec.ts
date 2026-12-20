@@ -22,6 +22,8 @@ async function stubCircuitEditor(
     snapshotDocument?: unknown
     snapshotUsesDraft?: boolean
     snapshotDelayMs?: number
+    progressMessages?: Record<string, unknown>[]
+    holdReady?: boolean
   } = {},
 ) {
   const startupErrorCount = options.startupErrorCount ?? (options.startupError ? 1 : 0)
@@ -32,6 +34,8 @@ async function stubCircuitEditor(
   const snapshotUsesDraft = options.snapshotUsesDraft ?? false
   const draftInput = snapshotUsesDraft ? '<input id="draft-editor" value="initial draft">' : ''
   const snapshotResult = snapshotUsesDraft ? `{ ...${snapshotDocument}, Draft: draft }` : snapshotDocument
+  const progressMessages = JSON.stringify(options.progressMessages ?? [])
+  const holdReady = options.holdReady ?? false
   const snapshotErrors = options.snapshotErrors ?? 0
   const snapshotDelayMs = options.snapshotDelayMs ?? 0
   await page.route('**/circuit-editor/embed.html**', route => route.fulfill({
@@ -51,6 +55,8 @@ async function stubCircuitEditor(
           initialized = true
           initCount = (parent.__circuitInitCount || 0) + 1
           parent.__circuitInitCount = initCount
+          for (const message of ${progressMessages}) parent.postMessage({ channel, ...message }, location.origin)
+          if (${holdReady}) return
           if (initCount <= ${startupErrorCount}) {
             parent.postMessage({ channel, type: 'editor:error', error: ${startupError} }, location.origin)
           } else {
@@ -492,6 +498,79 @@ test.describe('circuit export diagnostics', () => {
       await expect(page.getByTestId('circuit-export-error-stage')).toHaveText(locale.stage)
       await expect(page.getByTestId('circuit-export-retry')).toHaveText(locale.retry)
       await expect(page.getByTestId('circuit-export-dismiss')).toHaveText(locale.continueEditing)
+    })
+  }
+})
+
+
+test.describe('structured circuit startup diagnostics', () => {
+  const progress = (stage: string, state: string, revision: number, extra: Record<string, unknown> = {}) => ({
+    type: 'editor:progress', scope: 'startup', generation: 1, stage, state, revision, ...extra,
+  })
+
+  test('shows the actual startup stage and keeps it when a resource event arrives', async ({ page }) => {
+    await setCircuitLanguage(page, 'en')
+    await stubCircuitEditor(page, {
+      holdReady: true,
+      progressMessages: [
+        progress('wasm', 'loading', 4),
+        progress('component', 'failed', 5, { scope: 'resource', error: { category: 'network' } }),
+        progress('catalog', 'loading', 2, { replay: true }),
+      ],
+    })
+    await page.goto('/#/lab')
+    await expect(page.getByTestId('circuit-startup-progress')).toHaveText('Editor startup: WASM initialization (in progress)')
+    await expect(page.getByTestId('circuit-load-error')).toHaveCount(0)
+    await page.frameLocator('iframe').locator('body').evaluate(() => {
+      parent.postMessage({ channel: 'plweb2:phy-engine-web:v1', type: 'editor:ready' }, location.origin)
+    })
+    await expect(page.getByTestId('circuit-export')).toBeEnabled()
+    await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0)
+  })
+
+  test('displays a sanitized typed failure instead of an untrusted error string', async ({ page }) => {
+    await setCircuitLanguage(page, 'en')
+    await stubCircuitEditor(page, {
+      holdReady: true,
+      progressMessages: [{
+        type: 'editor:error', scope: 'startup', generation: 1, revision: 3,
+        stage: 'engine-js', diagnostic: { category: 'http', status: 503, message: 'private-secret' },
+        error: 'https://private.example/?token=private-secret', replay: true,
+      }],
+    })
+    await page.goto('/#/lab')
+    await expect(page.getByTestId('circuit-error-stage')).toHaveText('Editor startup')
+    await expect(page.getByTestId('circuit-error-detail')).toContainText('Engine JavaScript')
+    await expect(page.getByTestId('circuit-error-detail')).toContainText('HTTP 503')
+    await expect(page.getByTestId('circuit-load-error')).not.toContainText('private-secret')
+    await expect(page.getByTestId('circuit-export')).toBeDisabled()
+  })
+
+  test('a startup timeout retains the last stage without calling it a network failure', async ({ page }) => {
+    await setCircuitLanguage(page, 'en')
+    await page.clock.install()
+    await stubCircuitEditor(page, { holdReady: true, progressMessages: [progress('scene', 'loading', 2)] })
+    await page.goto('/#/lab')
+    await expect(page.getByTestId('circuit-startup-progress')).toContainText('Scene resources')
+    await page.clock.fastForward(60_001)
+    await expect(page.getByTestId('circuit-error-detail')).toContainText('Scene resources')
+    await expect(page.getByTestId('circuit-error-detail')).toContainText('60 seconds')
+    await expect(page.getByTestId('circuit-error-detail')).not.toContainText('network')
+  })
+
+  for (const [language, stage] of [
+    ['zh', '首帧渲染'], ['en', 'First frame'], ['de', 'Erstes Bild'],
+    ['fr', 'Première image'], ['ja', '最初のフレーム'],
+  ]) {
+    test(`renders the first-frame failure stage in ${language}`, async ({ page }) => {
+      await setCircuitLanguage(page, language)
+      await stubCircuitEditor(page, {
+        holdReady: true,
+        progressMessages: [progress('editor-ready', 'failed', 8, { error: { category: 'runtime' } })],
+      })
+      await page.goto('/#/lab')
+      await expect(page.getByTestId('circuit-error-detail')).toContainText(stage)
+      await expect(page.getByTestId('circuit-load-error')).not.toContainText('circuitLab.')
     })
   }
 })
