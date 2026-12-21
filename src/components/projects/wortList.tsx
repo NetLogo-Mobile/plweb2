@@ -71,15 +71,18 @@ export default defineComponent({
           return
         }
         if (getProjectsRes.Status !== 200) {
+          // A required login is a navigation state, not an API failure: guide the user
+          // to sign in instead of an inline retry block or an error dialog.
+          if (isLoginRequired(getProjectsRes)) {
+            Emitter.emit('loginRequired')
+            awaitingLogin = true
+            return
+          }
           if (props.preview) {
             previewError.value = describeApiError(getProjectsRes).message
             return
           }
           showApiError(getProjectsRes, handleLoad)
-          if (isLoginRequired(getProjectsRes)) {
-            awaitingLogin = true
-            return
-          }
           const _req = removeToken(request)
           const _res = removeToken(getProjectsRes)
           window.$ErrorLogger.captureApiError(
