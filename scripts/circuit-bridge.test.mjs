@@ -260,6 +260,7 @@ test('editor import keeps a long deadline for slow component downloads while sna
   await new Promise(resolve => setImmediate(resolve))
   const snapshotRequest = state.sent.at(-1)[0]
   assert.equal(snapshotRequest.type, 'editor:snapshot')
+  assert.equal(snapshotRequest.includeThumbnail, false)
   assert.deepEqual([...state.delays.values()], [30_000])
   state.timers.values().next().value()
   await snapshotRejected

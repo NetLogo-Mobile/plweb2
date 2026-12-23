@@ -208,7 +208,7 @@ export class CircuitEditorBridge {
 
   async snapshot(): Promise<{ document: unknown; thumbnail: string | null }> {
     await this.ready
-    return this.post('editor:snapshot')
+    return this.post('editor:snapshot', { includeThumbnail: false })
   }
 
   close(): void {
