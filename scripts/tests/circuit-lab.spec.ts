@@ -139,11 +139,10 @@ test('community export waits for the requested save and preserves standalone aut
   } }))
   let release!: () => void
   const gate = new Promise<void>(resolve => { release = resolve })
-  let requested!: () => void
-  const requestSeen = new Promise<void>(resolve => { requested = resolve })
+  let requested = false
   await page.route('**/api/Contents/GetExperiment', async route => {
     expect(route.request().postDataJSON().ContentID).toBe('save-id')
-    requested()
+    requested = true
     await gate
     await route.fulfill({ json: { Status: 200, Data: {
       Type: 0,
@@ -153,9 +152,16 @@ test('community export waits for the requested save and preserves standalone aut
     } } })
   })
   await page.goto('/#/lab?id=summary-id&category=Experiment')
-  await requestSeen
-  await expect(page.getByTestId('circuit-startup-progress')).toBeVisible()
-  release()
+  try {
+    await expect.poll(async () => {
+      const failure = page.getByTestId('circuit-load-error')
+      if (await failure.isVisible()) return await failure.innerText()
+      return requested ? 'requested' : 'waiting for editor readiness'
+    }, { timeout: 70_000 }).toBe('requested')
+    await expect(page.getByTestId('circuit-startup-progress')).toBeVisible()
+  } finally {
+    release()
+  }
   await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
   const frame = page.frameLocator('iframe')
   await frame.locator('#btn-more').click({ timeout: 60_000 })
