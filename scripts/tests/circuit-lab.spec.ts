@@ -125,9 +125,11 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
   await expect(page.getByTestId('circuit-export')).toHaveCount(0)
   await frame.locator('#btn-more').click({ timeout: 60_000 })
   await frame.locator('#more-menu [data-act="io"]').click({ timeout: 60_000 })
-  const downloadPromise = page.waitForEvent('download')
-  await frame.locator('#io-menu [data-act="export"]').click({ timeout: 60_000 })
-  expect((await downloadPromise).suggestedFilename()).toBe('circuit.plsave')
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 90_000 }),
+    frame.locator('#io-menu [data-act="export"]').click({ timeout: 60_000 }),
+  ])
+  expect(download.suggestedFilename()).toBe('circuit.plsave')
 })
 
 test('community export waits for the requested save and preserves standalone autosave', async ({ page, browserName }) => {
@@ -166,9 +168,11 @@ test('community export waits for the requested save and preserves standalone aut
   const frame = page.frameLocator('iframe')
   await frame.locator('#btn-more').click({ timeout: 60_000 })
   await frame.locator('#more-menu [data-act="io"]').click({ timeout: 60_000 })
-  const downloadPromise = page.waitForEvent('download')
-  await frame.locator('#io-menu [data-act="export"]').click({ timeout: 60_000 })
-  const path = await (await downloadPromise).path()
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 90_000 }),
+    frame.locator('#io-menu [data-act="export"]').click({ timeout: 60_000 }),
+  ])
+  const path = await download.path()
   const saved = JSON.parse(await readFile(path!, 'utf8'))
   expect(JSON.parse(saved.Experiment.StatusSave).Elements[0].Identifier).toBe('portal-test-r')
   expect(await page.evaluate(() => localStorage.getItem('phyweb.autosave.v1'))).toBe('standalone-recovery')
