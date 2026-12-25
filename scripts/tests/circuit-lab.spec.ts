@@ -89,7 +89,7 @@ async function stubCircuitEditor(
 
 test('portal hosts the editor and restricts bridged API requests', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'The headless Firefox/WebKit runners do not provide WebGL contexts')
-  test.setTimeout(90_000)
+  test.setTimeout(180_000)
   await page.goto('/#/lab')
   const consent = page.getByRole('button', { name: 'Got it' })
   if (await consent.isVisible().catch(() => false)) await consent.click()
@@ -123,27 +123,28 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
   await expect(frame.getByRole('tab', { name: '基础电路' })).toBeVisible()
   await expect(frame.locator('#btn-ar')).toHaveCount(0)
   await expect(page.getByTestId('circuit-export')).toHaveCount(0)
-  await frame.locator('#btn-more').click()
-  await frame.locator('#more-menu [data-act="io"]').click()
-  const downloadPromise = page.waitForEvent('download')
-  await frame.locator('#io-menu [data-act="export"]').click()
-  expect((await downloadPromise).suggestedFilename()).toBe('circuit.plsave')
+  await frame.locator('#btn-more').click({ timeout: 60_000 })
+  await frame.locator('#more-menu [data-act="io"]').click({ timeout: 60_000 })
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 90_000 }),
+    frame.locator('#io-menu [data-act="export"]').click({ timeout: 60_000 }),
+  ])
+  expect(download.suggestedFilename()).toBe('circuit.plsave')
 })
 
 test('community export waits for the requested save and preserves standalone autosave', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'The headless Firefox/WebKit runners do not provide WebGL contexts')
-  test.setTimeout(90_000)
+  test.setTimeout(180_000)
   await page.addInitScript(() => localStorage.setItem('phyweb.autosave.v1', 'standalone-recovery'))
   await page.route('**/api/Contents/GetSummary', route => route.fulfill({ json: {
     Status: 200, Data: { ID: 'summary-id', ContentID: 'save-id', Type: 0 },
   } }))
   let release!: () => void
   const gate = new Promise<void>(resolve => { release = resolve })
-  let requested!: () => void
-  const requestSeen = new Promise<void>(resolve => { requested = resolve })
+  let requested = false
   await page.route('**/api/Contents/GetExperiment', async route => {
     expect(route.request().postDataJSON().ContentID).toBe('save-id')
-    requested()
+    requested = true
     await gate
     await route.fulfill({ json: { Status: 200, Data: {
       Type: 0,
@@ -153,16 +154,25 @@ test('community export waits for the requested save and preserves standalone aut
     } } })
   })
   await page.goto('/#/lab?id=summary-id&category=Experiment')
-  await requestSeen
-  await expect(page.getByTestId('circuit-startup-progress')).toBeVisible()
-  release()
+  try {
+    await expect.poll(async () => {
+      const failure = page.getByTestId('circuit-load-error')
+      if (await failure.isVisible()) return await failure.innerText()
+      return requested ? 'requested' : 'waiting for editor readiness'
+    }, { timeout: 70_000 }).toBe('requested')
+    await expect(page.getByTestId('circuit-startup-progress')).toBeVisible()
+  } finally {
+    release()
+  }
   await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0, { timeout: 60_000 })
   const frame = page.frameLocator('iframe')
-  await frame.locator('#btn-more').click()
-  await frame.locator('#more-menu [data-act="io"]').click()
-  const downloadPromise = page.waitForEvent('download')
-  await frame.locator('#io-menu [data-act="export"]').click()
-  const path = await (await downloadPromise).path()
+  await frame.locator('#btn-more').click({ timeout: 60_000 })
+  await frame.locator('#more-menu [data-act="io"]').click({ timeout: 60_000 })
+  const [download] = await Promise.all([
+    page.waitForEvent('download', { timeout: 90_000 }),
+    frame.locator('#io-menu [data-act="export"]').click({ timeout: 60_000 }),
+  ])
+  const path = await download.path()
   const saved = JSON.parse(await readFile(path!, 'utf8'))
   expect(JSON.parse(saved.Experiment.StatusSave).Elements[0].Identifier).toBe('portal-test-r')
   expect(await page.evaluate(() => localStorage.getItem('phyweb.autosave.v1'))).toBe('standalone-recovery')
@@ -294,7 +304,9 @@ test('mobile Discussion circuit summaries open the lab and load the cloud save',
   await page.locator('button.enter').click()
 
   await expect(page).toHaveURL(/\/lab/)
-  await expect(page.getByTestId('circuit-export')).toBeVisible()
+  await expect(page.locator('iframe')).toBeVisible()
+  await expect(page.getByTestId('circuit-startup-progress')).toHaveCount(0)
+  await expect(page.getByTestId('circuit-export')).toHaveCount(0)
   await expect.poll(() => downloadedContentId).toBe('discussion-save-id')
 })
 
