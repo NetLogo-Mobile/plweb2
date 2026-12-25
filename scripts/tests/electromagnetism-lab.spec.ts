@@ -119,4 +119,19 @@ test('electromagnetism lab loads the Phy Engine Web page when available', async 
   const viewport = await page.getByTestId('electromagnetism-lab-page').boundingBox()
   expect(viewport?.width).toBeCloseTo(390, 0)
   expect(viewport?.height).toBeCloseTo(844, 0)
+
+  const consent = page.getByRole('button', { name: 'Got it' })
+  if (await consent.isVisible()) await consent.click()
+  const engineDir = 'circuit-editor/wasm/electromagnetism/'
+  expect(existsSync(resolve(process.cwd(), 'public', `${engineDir}.gitignore`))).toBe(false)
+  const [moduleResponse, wasmResponse] = await Promise.all([
+    page.waitForResponse((response) => response.url().endsWith(`${engineDir}electromagnetism_engine.js`)),
+    page.waitForResponse((response) => response.url().endsWith(`${engineDir}electromagnetism_engine_bg.wasm`)),
+    frame.getByRole('button', { name: '更多实验操作' }).click().then(() =>
+      frame.getByRole('button', { name: '打开场线与运动示例' }).click(),
+    ),
+  ])
+  expect(moduleResponse.ok()).toBe(true)
+  expect(wasmResponse.ok()).toBe(true)
+  await expect(frame.locator('#laboratory')).toHaveAttribute('data-engine', 'ready')
 })
