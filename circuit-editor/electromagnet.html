@@ -1,113 +1,84 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="基于独立 Rust WASM 引擎的二维电磁场实验：电荷、试探电荷、场线与洛伦兹力。" />
-    <title>电磁场 · Phy Engine Web</title>
-    <script type="module" crossorigin src="./assets/electromagnetism-CHyOulM-.js"></script>
-    <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-B5Qt9EMX.js">
-    <link rel="stylesheet" crossorigin href="./assets/electromagnetism-9IfnQXRF.css">
-  </head>
-  <body>
-    <header class="page-header">
-      <div><p class="eyebrow">PHY ENGINE / ELECTROMAGNETISM</p><h1>电磁场实验</h1></div>
-      <a class="circuit-link" href="./index.html">打开电路模式 ↗</a>
-    </header>
-    <main class="workspace">
-      <aside class="controls" aria-label="实验设置">
-        <section class="panel intro">
-          <h2>独立 Rust 引擎</h2>
-          <p>创建正/负电荷、点偶极条形磁铁与指南针，拖动观察 E/B 场、受力和力矩。首次启动时才下载电磁 WASM。</p>
-          <button id="start-engine" class="primary" type="button">启动电磁实验</button>
-          <p id="status" role="status" aria-live="polite">引擎尚未加载；可以先布置电荷。</p>
-        </section>
-        <section class="panel">
-          <h2>放置工具</h2>
-          <div class="tools" role="group" aria-label="放置工具">
-            <button type="button" data-tool="select" aria-pressed="true">选择 / 取样</button>
-            <button type="button" data-tool="positive" aria-pressed="false">＋ 正电荷</button>
-            <button type="button" data-tool="negative" aria-pressed="false">− 负电荷</button>
-            <button type="button" data-tool="positive-test" aria-pressed="false">＋ 试探</button>
-            <button type="button" data-tool="negative-test" aria-pressed="false">− 试探</button>
-            <button type="button" data-tool="magnet" aria-pressed="false">N / S 磁铁</button>
-            <button type="button" data-tool="compass" aria-pressed="false">指南针</button>
-          </div>
-          <p class="hint">选工具后点空白处创建；拖动已有对象。选择工具点空白处移动取样点。最多16个对象、4个磁铁。</p>
-          <button id="focus-canvas" type="button">键盘操作画布</button>
-          <div class="button-row"><button id="reset-scene" type="button">恢复电磁示例</button><button id="clear-scene" type="button">清空</button></div>
-        </section>
-        <section class="panel">
-          <h2>所选电磁对象</h2>
-          <label>选择对象<select id="object-list"><option value="">未选择</option></select></label>
-          <p id="charge-description" class="hint">选择对象查看 SI 数值和引擎计算结果。</p>
-          <form id="charge-form">
-            <fieldset id="charge-fields" disabled>
-              <div class="two-columns" id="position-editor">
-                <label>X / m<input id="charge-x" type="number" min="-1.5" max="1.5" step="any" required /></label>
-                <label>Z / m<input id="charge-z" type="number" min="-1" max="1" step="any" required /></label>
-              </div>
-              <div class="two-columns" id="charge-editor">
-                <label>vₓ / (m/s)<input id="velocity-x" type="number" min="-1000" max="1000" step="any" required /></label>
-                <label>v_z / (m/s)<input id="velocity-z" type="number" min="-1000" max="1000" step="any" required /></label>
-              </div>
-              <div class="two-columns" id="magnet-editor" hidden>
-                <label>轴角 θ / °<input id="magnet-angle" type="number" min="-360" max="360" step="any" value="90" required /></label>
-                <label>长度 / m<input id="magnet-length" type="number" min="0.1" max="1.2" step="any" value="0.45" required /></label>
-                <label>总磁矩 / (A·m²)<input id="magnet-strength" type="number" min="0" max="10" step="any" value="1" required /></label>
-                <span class="hint">N 端沿轴角方向；引擎以 4 个点偶极采样。</span>
-              </div>
-              <div class="two-columns" id="compass-editor" hidden>
-                <label>针向角 θ / °<input id="compass-angle" type="number" min="-360" max="360" step="any" value="0" required /></label>
-                <label>磁矩 / (A·m²)<input id="compass-strength" type="number" min="0" max="10" step="any" value="0.1" required /></label>
-              </div>
-              <div class="button-row"><button type="submit">应用参数</button><button id="delete-object" type="button">删除对象</button></div>
-            </fieldset>
-          </form>
-          <p class="hint">速度用于电荷的洛伦兹力；磁铁/指南针角度从 +Z 起顺时针为正。最多16个对象、4个磁铁。</p>
-        </section>
-        <section class="panel">
-          <h2>均匀场</h2>
-          <label class="toggle"><input id="uniform-e" type="checkbox" />启用 uniform E</label>
-          <fieldset id="uniform-e-fields" disabled class="two-columns">
-            <label>E / (V/m)<input id="electric-strength" type="number" min="0" max="1000000" step="any" value="200" required /></label>
-            <label>方向角 / °<input id="electric-angle" type="number" min="-360" max="360" step="any" value="90" required /></label>
-          </fieldset>
-          <p class="hint">0° → +Z；90° → +X。E = (E sin θ, 0, E cos θ)。</p>
-          <label class="toggle"><input id="uniform-b" type="checkbox" />启用 uniform B</label>
-          <fieldset id="uniform-b-fields" disabled class="two-columns">
-            <label>B / T<input id="magnetic-strength" type="number" min="0" max="1000" step="any" value="0.1" required /></label>
-            <label>法向<select id="magnetic-direction"><option value="1">−Y / ⊙ 出屏</option><option value="-1">+Y / ⊗ 入屏</option></select></label>
-          </fieldset>
-        </section>
-        <section class="panel">
-          <h2>采样与显示</h2>
-          <div class="two-columns">
-            <label>采样粒度<select id="quality"><option value="low">低 · 9 × 7</option><option value="medium">中 · 15 × 11</option><option value="high">高 · 21 × 15</option></select></label>
-            <label>场线积分<select id="integrator"><option value="euler">Euler</option><option value="midpoint" selected>Midpoint</option><option value="rk4">RK4</option></select></label>
-          </div>
-          <label class="toggle"><input id="show-electric" type="checkbox" checked />E 场方向箭头</label>
-          <label class="toggle"><input id="show-magnetic" type="checkbox" checked />B 矢量 / 法向符号</label>
-          <label class="toggle"><input id="show-lines" type="checkbox" checked />引擎场线</label>
-          <label class="toggle"><input id="show-forces" type="checkbox" checked />试探 / 选中对象受力和指南针力矩</label>
-          <p class="hint">箭头作方向示意，长度不按 SI 比例；场线疏密不代表精确通量。uniform B 垂直此平面，三维场线投影为 ⊙/⊗。编辑后延迟 120 ms 计算。</p>
-        </section>
-      </aside>
-      <section class="experiment" aria-label="二维电磁场">
-        <div class="canvas-card">
-          <div class="canvas-header"><span>XZ 平面 · Y = 0</span><span>宽 3 m × 高 2 m</span></div>
-          <canvas id="field-canvas" tabindex="0" aria-describedby="canvas-help" aria-label="电磁实验画布。"></canvas>
-          <p id="canvas-help" class="canvas-help" role="note">键盘：先用 Tab 选择放置工具，点「键盘操作画布」把焦点移到画布。聚焦后按 Enter / 空格在黄色取样点放置所选对象；Escape 取消放置。Shift + 方向键移动取样点；方向键移动所选对象（未选对象时移动取样点）；Delete 删除所选对象。</p>
-          <div class="legend"><span class="electric">→ E / 场线</span><span class="magnetic">⊙ B 出屏 / ⊗ 入屏</span><span class="force">→ F</span><span>◇ 取样点</span></div>
-        </div>
-        <div class="readouts">
-          <section class="panel"><h2>取样点 <span id="probe-position" aria-live="polite"></span></h2><dl id="probe-readout"><dt>E / (V/m)</dt><dd>启动后显示</dd><dt>B / T</dt><dd>启动后显示</dd></dl></section>
-          <section class="panel"><h2>所选对象 · 外场 / 受力 / 力矩</h2><dl id="selected-readout"><dt>F / N</dt><dd>选择电荷后显示</dd></dl></section>
-        </div>
-        <p class="experiment-note">坐标与返回向量均按 (X, Y, Z) 的 SI 单位显示；屏幕向右为 +X、向上为 +Z，−Y 指向屏幕外。点源在 0.01 m 内软化。试探电荷 ±10⁻¹² C 不作为电场源。</p>
-        <p class="experiment-note">此页采用独立电磁 JSON 请求协议；保存与嵌入协议留待后续。电路模式继续使用原 C++ runtime。</p>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="电磁实验：电荷、磁铁、场线与运动数据。" />
+  <title>电磁实验 · Physics Lab</title>
+  <script type="module" crossorigin src="./assets/electromagnetism-CzTbgdHu.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-B5Qt9EMX.js">
+  <link rel="stylesheet" crossorigin href="./assets/electromagnetism-QDrKRdCc.css">
+</head>
+<body>
+  <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-back" viewBox="0 0 64 64"><path d="M43 9 18 32l25 23"/></symbol>
+    <symbol id="i-ar" viewBox="0 0 64 64"><path d="m32 3 27 13v32L32 62 5 48V16L32 3M5 16l27 15 27-15M32 43v19"/><text x="32" y="40" text-anchor="middle" stroke="none" fill="currentColor" font-size="23" font-family="sans-serif" font-weight="700">AR</text></symbol>
+    <symbol id="i-pause" viewBox="0 0 64 64"><path d="M20 14v36M44 14v36" stroke-width="7"/></symbol>
+    <symbol id="i-play" viewBox="0 0 64 64"><path d="m23 12 28 20-28 20Z" fill="currentColor" stroke-width="3"/></symbol>
+    <symbol id="i-speed" viewBox="0 0 64 64"><path d="M10 49a27 27 0 1 1 44 0M32 7v5M13 16l4 4M7 32h5M51 16l-4 4M57 32h-5M32 32l16 9M32 32l-5-5"/><circle cx="32" cy="32" r="2" fill="currentColor"/></symbol>
+    <symbol id="i-more" viewBox="0 0 64 64"><g fill="currentColor" stroke="none"><circle cx="15" cy="32" r="3.5"/><circle cx="32" cy="32" r="3.5"/><circle cx="49" cy="32" r="3.5"/></g></symbol>
+    <symbol id="i-add" viewBox="0 0 64 64"><path d="M32 12v40M12 32h40"/></symbol>
+    <symbol id="i-close" viewBox="0 0 64 64"><path d="m16 16 32 32M48 16 16 48"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 64 64"><path d="m16 43 24-26 7 7-25 26-10 4 4-11m26-29 4-4 8 7-4 5" fill="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 64 64"><path d="M18 18h28v38H18z" fill="currentColor" stroke-width="2"/><path d="M12 12h40M25 7h14" stroke-width="5"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 48 48"><path d="M7 8v32h34M13 29l9-13 9 7 10-16" stroke-width="3"/></symbol>
+    <symbol id="i-motion" viewBox="0 0 48 48"><path d="M14 5H7v36h34v-8M30 6h8a6 6 0 0 1 0 12h-8M26 18h-8a5 5 0 1 0 0 10h16"/><circle cx="25" cy="10" r="4"/><circle cx="30" cy="31" r="3"/></symbol>
+    <symbol id="i-charge" viewBox="0 0 48 48"><path d="M17 6H7v35h34V30M15 18c0 8 6 14 14 14M12 25l11 11M25 11l11 11M23 20l11-11a6 6 0 0 1 8 8L31 28Z"/></symbol>
+    <symbol id="i-unlock" viewBox="0 0 64 64"><path d="M14 30h32v29H14z" fill="currentColor" stroke-width="2"/><path d="M26 30V17a12 12 0 0 1 24 0v9" stroke-width="5"/><circle cx="30" cy="42" r="3" fill="#563442" stroke="none"/><path d="M30 42v7" stroke="#563442" stroke-width="3"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 64 64"><path d="M14 30h36v29H14z" fill="currentColor"/><path d="M21 30V18a11 11 0 0 1 22 0v12" stroke-width="5"/></symbol>
+  </defs></svg>
+  <main id="laboratory" class="laboratory" aria-label="电磁实验">
+    <section id="scene" class="scene" aria-label="实验场景">
+      <canvas id="field-canvas" tabindex="0" aria-describedby="canvas-help" aria-label="电磁实验画布"></canvas>
+      <nav class="scene-navigation" aria-label="实验导航">
+        <a class="square-button" href="./index.html" aria-label="返回电路实验" title="返回电路实验"><svg><use href="#i-back"/></svg></a>
+        <button id="ar-button" class="square-button" type="button" aria-label="增强现实能力说明" title="增强现实"><svg><use href="#i-ar"/></svg></button>
+      </nav>
+      <nav class="simulation-controls" aria-label="模拟控制">
+        <button id="pause-button" class="square-button" type="button" aria-label="暂停模拟" aria-pressed="false"><svg><use href="#i-pause"/></svg></button>
+        <button id="speed-button" class="square-button speed-button" type="button" aria-label="模拟速度，当前 1 秒每秒" aria-haspopup="true" aria-expanded="false"><svg><use href="#i-speed"/></svg><span id="speed-label">1s/s</span></button>
+        <button id="menu-button" class="square-button" type="button" aria-label="更多实验操作" aria-haspopup="true" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
+        <button id="add-button" class="square-button add-button" type="button" aria-label="展开元件工具架" aria-expanded="true"><svg><use href="#i-add"/></svg></button>
+      </nav>
+      <section id="speed-menu" class="floating-menu speed-menu" aria-label="模拟速度" hidden><label for="simulation-rate">模拟速度 <output id="simulation-rate-label">1s/s</output></label><input id="simulation-rate" type="range" min="0.01" max="1" step="0.01" value="1" /></section>
+      <section id="experiment-menu" class="floating-menu experiment-menu" aria-label="更多实验操作" hidden>
+        <button id="example-button" type="button">打开场线与运动示例</button><button id="clear-scene" type="button">清空实验</button>
+        <button id="focus-canvas" type="button">键盘操作画布</button><button id="measure-button" type="button">场与受力读数</button>
+        <button id="about-button" type="button">实验说明与浏览器能力</button>
+        <label class="check-option"><input id="show-lines" type="checkbox" checked />显示场线</label><label class="check-option"><input id="show-forces" type="checkbox" checked />显示速度与受力箭头</label>
       </section>
-    </main>
-    <noscript>请启用 JavaScript 以运行电磁场实验。</noscript>
-  </body>
+      <section id="tool-tray" class="tool-tray" aria-label="添加电磁元件">
+        <div class="category-tabs" role="tablist" aria-label="电磁元件分类"><button id="electrostatic-tab" role="tab" aria-selected="true" aria-controls="electrostatic-tools" tabindex="0">静电场</button><button id="magnetostatic-tab" role="tab" aria-selected="false" aria-controls="magnetostatic-tools" tabindex="-1">静磁场</button></div>
+        <div class="tool-scroll-hint" aria-hidden="true">左右滑动查看更多</div>
+        <div id="electrostatic-tools" class="tool-cards" role="tabpanel" aria-label="静电场元件，可横向浏览全部 5 种工具" aria-labelledby="electrostatic-tab">
+          <button class="tool-card" type="button" data-tool="negative" aria-pressed="false"><span class="charge-preview negative-preview" aria-hidden="true"></span><span>负电荷</span></button>
+          <button class="tool-card" type="button" data-tool="negative-test" aria-pressed="false"><span class="charge-preview negative-preview test-preview" aria-hidden="true"></span><span>负试验电荷</span></button>
+          <button class="tool-card" type="button" data-tool="positive" aria-pressed="false"><span class="charge-preview positive-preview" aria-hidden="true"></span><span>正电荷</span></button>
+          <button class="tool-card" type="button" data-tool="positive-test" aria-pressed="false"><span class="charge-preview positive-preview test-preview" aria-hidden="true"></span><span>正试验电荷</span></button>
+          <button class="tool-card" type="button" data-tool="uniform-electric" aria-pressed="false"><span class="uniform-electric-preview" aria-hidden="true"><i>↓</i><i>↓</i><i>↓</i></span><span>匀强电场</span></button>
+        </div>
+        <div id="magnetostatic-tools" class="tool-cards" role="tabpanel" aria-label="静磁场元件，可横向浏览全部 3 种工具" aria-labelledby="magnetostatic-tab" hidden>
+          <button class="tool-card" type="button" data-tool="magnet" aria-pressed="false"><span class="magnet-preview" aria-hidden="true"><i>S</i><i>N</i></span><span>条形磁铁</span></button>
+          <button class="tool-card" type="button" data-tool="compass" aria-pressed="false"><span class="compass-preview" aria-hidden="true"><i></i></span><span>指南针</span></button>
+          <button class="tool-card" type="button" data-tool="uniform-magnetic" aria-pressed="false"><span class="uniform-magnetic-preview" aria-hidden="true">⊗ ⊗<br/>⊗ ⊗</span><span>匀强磁场</span></button>
+        </div>
+      </section>
+      <button id="lock-button" class="lock-button" type="button" aria-label="锁定所选对象" aria-pressed="false" hidden><svg><use href="#i-unlock"/></svg></button>
+      <section id="plot-panel" class="plot-panel" aria-label="运动数据图" hidden>
+        <div class="plot-tabs"><button id="plot-kind" type="button">速度-时间</button><button id="plot-series" class="active" type="button">速度-时间</button></div>
+        <div class="plot-actions"><button id="plot-edit" type="button" aria-label="编辑图表"><svg><use href="#i-edit"/></svg></button><button id="plot-close" type="button" aria-label="关闭图表"><svg><use href="#i-close"/></svg></button></div>
+        <svg id="motion-plot" class="motion-plot" viewBox="0 0 1360 420" preserveAspectRatio="none" role="img" aria-label="速度随模拟时间的实测曲线"></svg>
+      </section>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+    <aside id="property-panel" class="property-panel" aria-label="所选元件属性" hidden>
+      <header class="property-header"><h1 id="selected-name">负试验电荷</h1><button id="delete-object" type="button" aria-label="删除所选元件"><svg><use href="#i-trash"/></svg></button></header>
+      <div class="property-content" id="property-content"></div>
+      <button id="close-inspector" class="sr-only" type="button">关闭属性面板</button>
+    </aside>
+  </main>
+  <dialog id="info-dialog"><form method="dialog"><header><h2 id="dialog-title">实验说明</h2><button aria-label="关闭说明"><svg><use href="#i-close"/></svg></button></header><div id="dialog-content"></div></form></dialog>
+  <p id="canvas-help" class="sr-only">选择工具后点画布放置。键盘：Tab 选择工具；Enter 或空格在取样点放置。Shift + 方向键移动取样点；方向键移动所选对象；Delete 删除；Escape 取消放置或关闭属性。</p>
+  <noscript>请启用 JavaScript 以运行电磁实验。</noscript>
+</body>
 </html>
