@@ -44,8 +44,6 @@ const rootUrl = `${baseUrl}/#`
 let coverImgSuffix = getCoverImgSuffix()
 let avatarImgSuffix = getAvatarImgSuffix()
 
-
-
 function getCoverImgSuffix() {
   const connection =
     (navigator as any).connection ||
@@ -299,7 +297,19 @@ export function decodeHrefToQueryObj(base64Input: string) {
  * @returns A localized date or relative-time string.
  * @see i18n.ts
  */
- 
+
+/**
+ * Parses a timestamp that the API may deliver as anything, returning null when the
+ * value cannot represent a real instant. `toISOString` and `Intl` formatting throw
+ * on an invalid date, and `new Date(null)` silently means 1970, so both are rejected.
+ */
+export function parseTimestamp(value: unknown): Date | null {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value !== 'number' && typeof value !== 'string') return null
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? null : date
+}
+
 export function formatDate(id: string, showRelative?: boolean, type?: string): string {
   // Parse the first eight hexadecimal characters as Unix seconds.
   const hexTimestamp = id.substring(0, 8)

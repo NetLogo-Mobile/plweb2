@@ -171,4 +171,59 @@ test.describe('notification date grouping regressions', () => {
     })
     await expect(headings).toHaveText(englishLabels)
   })
+
+  test('无效 Timestamp 不阻止渲染，合法值仍写入 datetime', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    await page.addInitScript(() => {
+      ;(window as any).__DISABLE_REQUEST_THROTTLE__ = true
+    })
+    await page.route(
+      (url) => url.pathname.startsWith('/api/'),
+      (route) => route.fulfill({ json: { Status: 200, Data: { $values: [] } } }),
+    )
+    const message = (id: string, timestamp: unknown) => ({
+      ID: id,
+      Timestamp: timestamp,
+      TimestampInitial: 0,
+      TemplateID: 'missing',
+      CategoryID: 1,
+      Users: [],
+      UserNames: [],
+      Fields: { Content: `Notification ${id}` },
+      Numbers: {},
+    })
+    await page.route('**/api/Messages/GetMessages', (route) =>
+      route.fulfill({
+        json: {
+          Status: 200,
+          Data: {
+            Templates: [],
+            Messages: [
+              message('null-timestamp', null),
+              message('invalid-timestamp', 'not-a-timestamp'),
+              // JSON drops the key, so this row arrives without a Timestamp field.
+              message('missing-timestamp', undefined),
+              message('valid-timestamp', Date.parse('2026-12-11T16:01:00Z')),
+            ],
+          },
+        },
+      }),
+    )
+    await page.goto('/#/n')
+
+    const item = (id: string) =>
+      page.locator('.notification_container').filter({ hasText: `Notification ${id}` })
+    // A malformed timestamp must not throw during render and hide the other items.
+    for (const id of ['null-timestamp', 'invalid-timestamp', 'missing-timestamp']) {
+      await expect(item(id)).toBeVisible()
+      await expect(item(id).locator('time')).not.toHaveAttribute('datetime')
+      await expect(item(id).locator('time')).toHaveText('')
+    }
+    await expect(item('valid-timestamp').locator('time')).toHaveAttribute(
+      'datetime',
+      '2026-12-11T16:01:00.000Z',
+    )
+    // Only the usable row gets a day heading.
+    await expect(page.locator('[class*="dateHeading"]')).toHaveCount(1)
+  })
 })
