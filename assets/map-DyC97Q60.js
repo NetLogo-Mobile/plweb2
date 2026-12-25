@@ -1,0 +1,1 @@
+import{Vt as e,an as t,on as n}from"./index-BS4s1Pqw.js";import{r,t as i}from"./_baseEach-DI5p5Xi8.js";function a(t,n){var r=-1,a=e(t)?Array(t.length):[];return i(t,function(e,t,i){a[++r]=n(e,t,i)}),a}function o(e,i){return(t(e)?n:a)(e,r(i,3))}export{a as n,o as t};
