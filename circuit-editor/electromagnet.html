@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="电磁实验：电荷、磁铁、场线与运动数据。" />
   <title>电磁实验 · Physics Lab</title>
-  <script type="module" crossorigin src="./assets/electromagnetism-CzTbgdHu.js"></script>
+  <script type="module" crossorigin src="./assets/electromagnetism-D_VpM9yB.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/modulepreload-polyfill-B5Qt9EMX.js">
-  <link rel="stylesheet" crossorigin href="./assets/electromagnetism-QDrKRdCc.css">
+  <link rel="stylesheet" crossorigin href="./assets/electromagnetism-BQPbZ8fT.css">
 </head>
 <body>
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -21,6 +21,7 @@
     <symbol id="i-close" viewBox="0 0 64 64"><path d="m16 16 32 32M48 16 16 48"/></symbol>
     <symbol id="i-edit" viewBox="0 0 64 64"><path d="m16 43 24-26 7 7-25 26-10 4 4-11m26-29 4-4 8 7-4 5" fill="currentColor" stroke-width="2"/></symbol>
     <symbol id="i-trash" viewBox="0 0 64 64"><path d="M18 18h28v38H18z" fill="currentColor" stroke-width="2"/><path d="M12 12h40M25 7h14" stroke-width="5"/></symbol>
+    <symbol id="i-summary" viewBox="0 0 48 48"><path d="M8 39V28m10 11V22m11 17V25m11 14V17M7 22l12-10 10 4 12-9" stroke-width="3.8"/></symbol>
     <symbol id="i-graph" viewBox="0 0 48 48"><path d="M7 8v32h34M13 29l9-13 9 7 10-16" stroke-width="3"/></symbol>
     <symbol id="i-motion" viewBox="0 0 48 48"><path d="M14 5H7v36h34v-8M30 6h8a6 6 0 0 1 0 12h-8M26 18h-8a5 5 0 1 0 0 10h16"/><circle cx="25" cy="10" r="4"/><circle cx="30" cy="31" r="3"/></symbol>
     <symbol id="i-charge" viewBox="0 0 48 48"><path d="M17 6H7v35h34V30M15 18c0 8 6 14 14 14M12 25l11 11M25 11l11 11M23 20l11-11a6 6 0 0 1 8 8L31 28Z"/></symbol>
@@ -30,6 +31,7 @@
   <main id="laboratory" class="laboratory" aria-label="电磁实验">
     <section id="scene" class="scene" aria-label="实验场景">
       <canvas id="field-canvas" tabindex="0" aria-describedby="canvas-help" aria-label="电磁实验画布"></canvas>
+      <button id="selection-summary" type="button" aria-controls="property-panel" aria-expanded="false" aria-label="展开所选元件属性" hidden><span id="selection-label"></span><svg aria-hidden="true"><use href="#i-summary"/></svg></button>
       <nav class="scene-navigation" aria-label="实验导航">
         <a class="square-button" href="./index.html" aria-label="返回电路实验" title="返回电路实验"><svg><use href="#i-back"/></svg></a>
         <button id="ar-button" class="square-button" type="button" aria-label="增强现实能力说明" title="增强现实"><svg><use href="#i-ar"/></svg></button>
@@ -42,6 +44,10 @@
       </nav>
       <section id="speed-menu" class="floating-menu speed-menu" aria-label="模拟速度" hidden><label for="simulation-rate">模拟速度 <output id="simulation-rate-label">1s/s</output></label><input id="simulation-rate" type="range" min="0.01" max="1" step="0.01" value="1" /></section>
       <section id="experiment-menu" class="floating-menu experiment-menu" aria-label="更多实验操作" hidden>
+        <div class="experiment-file-actions" role="group" aria-label="本地实验">
+          <button id="save-experiment" type="button">保存实验</button><button id="open-experiment" type="button">读取实验</button>
+          <input id="experiment-file" type="file" accept=".emlab,application/json" hidden />
+        </div>
         <button id="example-button" type="button">打开场线与运动示例</button><button id="clear-scene" type="button">清空实验</button>
         <button id="focus-canvas" type="button">键盘操作画布</button><button id="measure-button" type="button">场与受力读数</button>
         <button id="about-button" type="button">实验说明与浏览器能力</button>
