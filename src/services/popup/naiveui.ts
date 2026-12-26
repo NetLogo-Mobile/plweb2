@@ -1,4 +1,4 @@
-// Some popup services using NaiveUI
+// Discrete Naive UI APIs shared by popup services.
 // https://www.naiveui.com/en-US/os-theme/components/discrete#basic.vue
 
 import { createDiscreteApi } from 'naive-ui'

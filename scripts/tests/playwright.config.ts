@@ -1,20 +1,29 @@
 import { defineConfig, devices } from '@playwright/test'
+import { readFileSync } from 'node:fs'
+
+const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8'))
+const devServerUrl = `http://127.0.0.1:${pkg.config.devPort}`
 
 export default defineConfig({
   testDir: '.',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
-  retries: 0,
+  // These specs call the live community API; a couple of retries absorb transient
+  // network timeouts without masking a deterministic failure (it fails all attempts).
+  retries: process.env.CI ? 2 : 0,
+  // The backend bans an IP that exceeds ~5 requests/second. Parallel workers share the
+  // runner's egress IP, so run one at a time in CI to stay under the threshold.
+  workers: process.env.CI ? 1 : undefined,
   reporter: [
     ['list'],
     ['html', { outputFolder: 'scripts/tests/reports/playwright-report', open: 'never' }],
     ['json', { outputFile: 'scripts/tests/reports/playwright-results.json' }],
   ],
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL: devServerUrl,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
+    video: 'off',
     actionTimeout: 15000,
     navigationTimeout: 30000,
   },
@@ -22,7 +31,12 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
+      use: {
+        ...devices['Desktop Chrome'],
+        ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
+          ? { launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } }
+          : {}),
+      },
     },
     {
       name: 'firefox',
@@ -34,8 +48,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:5173',
+    command: 'npm run dev -- --host 127.0.0.1',
+    url: devServerUrl,
     reuseExistingServer: true,
     timeout: 60000,
   },

@@ -1,4 +1,4 @@
-/** 形状 */
+/** Data model interfaces. */
 export type {
   User,
   UserInfo,

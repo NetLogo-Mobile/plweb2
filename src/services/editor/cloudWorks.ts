@@ -1,6 +1,9 @@
 import i18n from '@i18n/index'
+import { describeApiError } from '@i18n/apiErrorText.ts'
 import { getData } from '@services/api/getData.ts'
 import storageManager from '@storage/index.ts'
+import Emitter from '@services/eventEmitter.ts'
+import { isLoginRequired } from '@services/session.ts'
 import type {
   Category,
   ExperimentQuery,
@@ -85,7 +88,7 @@ async function fetchSummary(category: Category, id: string): Promise<Summary> {
     Category: category,
   })
   if (res.Status !== 200 || !res.Data) {
-    throw new Error(res.Message || t('mdEditor.readSummaryFailed', { status: res.Status }))
+    throw new Error(describeApiError(res).message)
   }
   return res.Data
 }
@@ -117,7 +120,7 @@ async function queryCategory(
 
   const res = await getData('/Contents/QueryExperiments', { Query: query })
   if (res.Status !== 200) {
-    throw new Error(res.Message || t('mdEditor.fetchWorksFailed', { status: res.Status }))
+    throw new Error(describeApiError(res).message)
   }
 
   const summaries: Summary[] = res.Data?.$values || []
@@ -172,7 +175,7 @@ export async function fetchWorkspace(work: EditorWork): Promise<Workspace | null
     Language: work.language || 'Chinese',
   })
   if (res.Status !== 200) {
-    throw new Error(res.Message || t('mdEditor.readWorkspaceFailed', { status: res.Status }))
+    throw new Error(describeApiError(res).message)
   }
   return res.Data || null
 }
@@ -207,7 +210,10 @@ export async function publishEditorWork(
     requestBody as any,
   )) as unknown as Result<Summary>
   if (response.Status !== 200) {
-    throw new Error(response.Message || t('mdEditor.saveWorkFailed', { status: response.Status }))
+    // A session that ended mid-edit asks for a login instead of a save failure.
+    const loginRequired = isLoginRequired(response)
+    if (loginRequired) Emitter.emit('loginRequired')
+    throw new Error(loginRequired ? t('login.loginRequired') : describeApiError(response).message)
   }
 
   const updatedWork: EditorWork = {

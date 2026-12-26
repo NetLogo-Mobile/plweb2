@@ -1,5 +1,4 @@
-// 这就是一个主流的正常的发布订阅模式
-//  publish-subscribe pattern
+// Minimal typed publish/subscribe event emitter.
 
 import type { ContentTag, ResultOf, Users } from '../pl-serve-type-main/type/main'
 
@@ -9,6 +8,7 @@ type Events =
   | 'updateUserConfig'
   | 'notificationUnreadChanged'
   | 'userLogin'
+  | 'userLogout'
 
 type EventHandlerMap = {
   loginRequired: () => void
@@ -16,6 +16,7 @@ type EventHandlerMap = {
   updateUserConfig: (data: Record<string, unknown>) => void
   notificationUnreadChanged: (hasUnread: boolean) => void
   userLogin: (res: ResultOf<Users['Authenticate']>) => void
+  userLogout: () => void
 }
 
 class EventEmitter {

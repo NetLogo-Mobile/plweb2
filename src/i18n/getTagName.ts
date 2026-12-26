@@ -730,7 +730,7 @@ let tagConfig = [
   },
 ]
 
-// The tag config will be returned from the server during a null-null login
+// Replace the bundled tag configuration with the server's anonymous-login configuration.
 Emitter.on('updateTagConfig', (data) => {
   if (!data) return
   tagConfig = data
@@ -740,11 +740,7 @@ export default function (tag: string): string {
   if (tag.startsWith('C-')) return tag
   const tagObj = tagConfig.find((t) => t.Identifier === tag)
   if (!tagObj) {
-    // showMessage("error", i18n.global.t("errors.tagNotFound", { tag }), {
-    //   duration: 5000,
-    // });
-    // some tag does not contains translations? Like数学
-    // I donnot know whether it is a bug or not
+    // The server may return tags absent from the configuration; preserve their identifiers.
     return tag
   }
   const locale = i18n.global.locale.value as keyof typeof tagObj.Subject

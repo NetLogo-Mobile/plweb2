@@ -1,0 +1,11 @@
+:global(html),
+:global(body) {
+  height: 100dvh !important;
+  overflow: hidden;
+}
+
+:global(#app).app {
+  height: 100dvh !important;
+  touch-action: manipulation;
+  overflow: hidden;
+}

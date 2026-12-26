@@ -1,0 +1,102 @@
+.page {
+  --lab-ink: #292820;
+  --lab-paper: #f2eee5;
+  --lab-blue: #258ed0;
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--lab-paper);
+  color: var(--lab-ink);
+}
+.stage {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+  background: #534633;
+}
+.frameHost {
+  position: absolute;
+  inset: 0;
+  min-width: 0;
+  min-height: 0;
+}
+.frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border: 0;
+  background: #594b38;
+}
+.status,
+.error {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 14px;
+  padding: 14px 20px;
+  background: rgb(250 248 243 / 94%);
+  box-shadow: 0 12px 34px rgb(24 19 12 / 28%);
+  color: #343127;
+  font-size: 14px;
+  font-weight: 550;
+  backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+.status::before {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #c7dce9;
+  border-top-color: var(--lab-blue);
+  border-radius: 50%;
+  content: '';
+  animation: spin 750ms linear infinite;
+}
+.error {
+  max-width: min(520px, calc(100vw - 32px));
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border-color: #f0c5b9;
+  background: rgb(255 248 245 / 96%);
+  color: #982f22;
+  pointer-events: auto;
+}
+.retry {
+  align-self: flex-end;
+  border: 1px solid #a63e30;
+  border-radius: 8px;
+  padding: 7px 12px;
+  background: #fff;
+  color: #8e3025;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.retry:disabled { opacity: 0.55; cursor: wait; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.portraitFallback {
+  top: 0;
+  left: 100vw;
+  width: 100dvh;
+  height: 100vw;
+  transform: rotate(90deg);
+  transform-origin: top left;
+}

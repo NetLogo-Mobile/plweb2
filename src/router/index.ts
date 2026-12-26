@@ -1,5 +1,5 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
-import Home from '../views/Home.vue'
+import Home from '../views/Home.tsx'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -11,60 +11,72 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/b',
     name: 'BlackHole',
-    component: () => import('../views/BlackHole.vue'),
+    component: () => import('../views/BlackHole.tsx'),
     meta: { keepAlive: true },
   },
   {
     path: '/n',
     name: 'notifications',
-    component: () => import('../views/Notifications.vue'),
+    component: () => import('../views/Notifications.tsx'),
     meta: { keepAlive: true },
   },
   {
     path: '/p/:category/:id',
     name: 'ExperimentSummary',
-    component: () => import('../views/ExperimentSummary.vue'),
+    component: () => import('../views/ExperimentSummary.tsx'),
     meta: { keepAlive: true },
+  },
+  {
+    path: '/lab',
+    name: 'CircuitLab',
+    component: () => import('../views/CircuitLab.tsx'),
+    meta: { keepAlive: false },
+  },
+  {
+    path: '/lab/electromagnetism',
+    name: 'ElectromagnetismLab',
+    component: () => import('../views/ElectromagnetismLab.tsx'),
+    meta: { keepAlive: false },
   },
   {
     path: '/c/:category/:id/:name',
     name: 'Comments',
-    component: () => import('../views/Comments.vue'),
+    component: () => import('../views/Comments.tsx'),
     meta: { keepAlive: true },
   },
   {
     path: '/u/:id',
     name: 'profile',
-    component: () => import('../views/Profile.vue'),
+    component: () => import('../views/Profile.tsx'),
     meta: { keepAlive: true },
   },
   {
     path: '/f',
     name: 'friends',
-    component: () => import('../views/Friends.vue'),
+    component: () => import('../views/Friends.tsx'),
     meta: { keepAlive: true },
   },
   {
     path: '/l/:config',
     name: 'list',
-    component: () => import('../views/WorkList.vue'),
+    component: () => import('../views/WorkList.tsx'),
     meta: { keepAlive: true },
   },
   {
     path: '/s',
     name: 'settings',
-    component: () => import('../views/Settings.vue'),
+    component: () => import('../views/Settings.tsx'),
     meta: { keepAlive: false },
   },
 
-  // To maintain compatibility with old versions, we add some redirects for old paths
+  // Preserve links that use legacy route paths.
   { path: '/black-hole', redirect: '/b' },
   { path: '/notifications', redirect: '/n' },
 
   {
     path: '/e/:category?/:id?',
     name: 'Editor',
-    component: () => import('../views/Editor.vue'),
+    component: () => import('../views/Editor.tsx'),
     meta: { keepAlive: false },
   },
   {
@@ -105,12 +117,12 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/about',
     name: 'about',
-    component: () => import('../views/About.vue'),
+    component: () => import('../views/About.tsx'),
     meta: { keepAlive: true },
   },
   {
     path: '/:catchAll(.*)',
-    component: () => import('../views/NotFound.vue'),
+    component: () => import('../views/NotFound.tsx'),
     meta: { keepAlive: true },
   },
 ]

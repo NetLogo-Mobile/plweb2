@@ -1,0 +1,58 @@
+.container {
+  padding: 0px 10px;
+}
+
+.user-item {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  border-radius: 8px;
+  transition: background 0.2s;
+  cursor: pointer;
+  background-color: white;
+  margin: 10px 0 10px 15px;
+}
+
+.avatar {
+  width: 63px;
+  height: 63px;
+  border-radius: 50%;
+  margin-right: 12px;
+  margin-left: -15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+.info {
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.username {
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signature {
+  font-size: 12px;
+  color: #666;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.icon {
+  height: 25px;
+  width: 25px;
+  margin-right: 20px;
+}
+
+.icon > img {
+  width: 100%;
+}

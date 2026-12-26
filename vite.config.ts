@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite'
-import vue from '@vitejs/plugin-vue'
+import vueJsx from '@vitejs/plugin-vue-jsx'
 import { VitePWA } from 'vite-plugin-pwa'
 import { execSync } from 'child_process'
 import { readFileSync } from 'fs'
@@ -12,12 +12,14 @@ let buildHash = 'unknown'
 try {
   buildHash = execSync('git rev-parse --short HEAD').toString().trim()
 } catch {
-  // not a git repository or git not available
+  // Keep the fallback hash when Git metadata is unavailable.
 }
 
-// https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const isElectron = mode === 'electron' || mode === 'electron-build'
+  // Keep app defaults on China; Playwright CI can point only its dev proxy at Global.
+  const apiTarget = process.env.API_TARGET || 'https://physics-api-cn.turtlesim.com'
+  const staticTarget = process.env.STATIC_TARGET || 'https://physics-static-cn.turtlesim.com'
 
   return {
     base: './',
@@ -27,7 +29,7 @@ export default defineConfig(({ mode }) => {
       ...(isElectron ? { __ELECTRON__: 'true' } : {}),
     },
     plugins: [
-      vue(),
+      vueJsx(),
       VitePWA({
         strategies: 'injectManifest',
         srcDir: 'src',
@@ -78,10 +80,10 @@ export default defineConfig(({ mode }) => {
         injectManifest: {
           // Include wasm so the rich-text parser remains available when the app is offline.
           globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,wasm}'],
-          globIgnores: ['assets/icons/logo-192.png', 'assets/icons/logo-512.png'],
+          globIgnores: ['assets/icons/logo-192.png', 'assets/icons/logo-512.png', 'circuit-editor/**'],
         },
       }),
-      // Electron plugin — only active when --mode electron is set
+      // The Electron plugin is enabled in development and packaged-build modes.
       ...(isElectron
         ? [
             electron([
@@ -126,13 +128,14 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: '0.0.0.0',
+      port: pkg.config.devPort,
+      strictPort: true,
       watch: {
         ignored: ['**/out/**', '**/dist_electron/**'],
       },
       proxy: {
-        // Proxy for Aliyun OSS
         '/static': {
-          target: 'https://physics-static-cn.turtlesim.com',
+          target: staticTarget,
           changeOrigin: true,
           rewrite: (path) => {
             return path.replace('/static', '')
@@ -140,10 +143,10 @@ export default defineConfig(({ mode }) => {
           headers: {
             Referer: 'https://www.turtlesim.com/',
           },
-          secure: false, // Disable TLS verification
+          secure: false, // Do not verify the proxy target's TLS certificate.
         },
         '/api': {
-          target: 'https://physics-api-cn.turtlesim.com',
+          target: apiTarget,
           changeOrigin: true,
           rewrite: (path) => {
             console.log(path.replace('/api', ''))
@@ -155,8 +158,7 @@ export default defineConfig(({ mode }) => {
         },
       },
     },
-    // `vite preview` reads preview.allowedHosts (not server.allowedHosts) —
-    // this unblocks preview deployments on *.monkeycode-ai.online.
+    // Vite preview has a separate host allowlist for *.monkeycode-ai.online deployments.
     preview: {
       allowedHosts: ['.monkeycode-ai.online'],
     },
@@ -173,6 +175,3 @@ export default defineConfig(({ mode }) => {
     },
   }
 })
-
-
-

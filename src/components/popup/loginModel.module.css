@@ -1,0 +1,39 @@
+.container {
+  position: fixed;
+  z-index: 8000;
+  left: 0;
+  top: 0;
+  height: 100dvh;
+  width: 100%;
+  background-color: rgba(0, 0, 0, 0.2);
+}
+
+.card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 330px;
+}
+
+.input-area {
+  margin: 1%;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.terms {
+  margin-bottom: 20px;
+}
+
+.signup-title {
+  align-self: center;
+}
+
+.login-button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: none;
+  border-radius: 10px;
+}

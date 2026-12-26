@@ -6,19 +6,15 @@ const NOISE_KEYWORDS = [
   'service-worker',
   'sw.ts',
   '404',
-  // The real static CDN occasionally answers a missing image with 424 instead
-  // of 404 (observed in CI: the same URL returned 404 on direct retry). The
-  // app is unaffected — same class of real-data noise as the 404 entry above.
-  // Match the full console phrase, NOT bare '424': a bare substring would
-  // also swallow the app's own upload failures ("Avatar upload returned 424").
+  // The static CDN can return 424 for missing images. Match the browser's
+  // resource error phrase so application failures such as
+  // "Avatar upload returned 424" are still reported.
   'status of 424',
   'Failed Dependency',
   'CORS',
   'oss-cn-hongkong.aliyuncs.com',
   'ERR_ABORTED',
-  // Browsers abort in-flight requests when another navigation/fuzzing operation
-  // runs before the request completes. Those interruptions surface as benign
-  // console/page errors and must not fail the tests.
+  // Navigation can abort in-flight requests; ignore the resulting browser console errors.
   //   WebKit:  TypeError: Load failed / AbortError: Fetch is aborted
   //   Firefox: The operation was aborted. / NetworkError when attempting...
   //   Safari:  NSURLErrorDomain cancelled / "The operation couldn't be..."
@@ -32,8 +28,7 @@ const NOISE_KEYWORDS = [
 ]
 
 export const test = base.extend<{ autoCollectErrors: void; suppressErrorCollection: boolean }>({
-  // 可在每个 spec / test 中通过 test.use({ suppressErrorCollection: true }) 关闭
-  // 用于错误处理类测试：它们本身就预期触发控制台错误
+  // Tests that expect console errors can opt out with test.use({ suppressErrorCollection: true }).
   suppressErrorCollection: [false, { option: true }],
 
   autoCollectErrors: [

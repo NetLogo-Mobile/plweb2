@@ -8,6 +8,7 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+.pixi/
 dist
 dist-ssr
 dev-dist
@@ -33,7 +34,7 @@ dist_electron
 **/*.xz
 **/*.zstd
 
-# debugs
+# Local development files
 *.http
 temp
 phyEngine/
@@ -55,7 +56,9 @@ src/composables/useDragAndDrop.ts
 .claude/
 dist-electron/
 
-# Playwright run output (reports + test artifacts); a nested run from
-# scripts/tests repeats the same tree, ignore that copy as well
+# Playwright reports and artifacts, including output nested by runs from scripts/tests
 scripts/tests/reports/
 scripts/tests/scripts/
+
+# Generated from the pinned Phy-Engine-Web submodule by prebuild.
+/public/circuit-editor/

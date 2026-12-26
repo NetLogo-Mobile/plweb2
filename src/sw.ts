@@ -94,7 +94,7 @@ registerRoute(
         await putInCache(request, response)
         return response
       }
-      // Opaque responses may hide 404s from cross-originimages.
+      // Opaque cross-origin responses hide HTTP errors, including 404s.
       if (response.type === 'opaque') {
         return response
       }
@@ -109,7 +109,7 @@ registerRoute(
   },
 )
 
-// Catches all other image requests not handled by the avatar/cover route above.
+// Keep this catch-all route after the avatar and cover route so their fallbacks take precedence.
 registerRoute(
   ({ request }) => request.destination === 'image',
   new CacheFirst({

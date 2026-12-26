@@ -1,0 +1,52 @@
+.user {
+  display: flex;
+  align-items: center;
+}
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+.user-info {
+  flex-grow: 1;
+  padding-left: 10px;
+}
+
+.username {
+  white-space: nowrap;
+  text-align: center;
+}
+
+.level {
+  color: #777;
+  white-space: nowrap;
+}
+
+.resources {
+  display: flex;
+  align-items: center;
+}
+
+.resource {
+  display: flex;
+  align-items: center;
+  margin-left: 10px;
+}
+
+.icon {
+  width: 20px;
+  height: 20px;
+  margin-right: 5px;
+  margin-left: 5px;
+}
+
+.gems {
+  height: 28px;
+  width: 28px;
+}
+
+.block {
+  height: 100%;
+}

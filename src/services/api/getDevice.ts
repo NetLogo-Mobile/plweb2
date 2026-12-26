@@ -16,8 +16,7 @@ export async function getVisitorId() {
   return re.visitorId
 }
 
-/**
- * 获取增浏览器和设备信息 / Get browser & device info*/
+/** Collects browser, device, display, and timezone details for API requests. */
 export function getDeviceInfo(): Device {
   const nav = navigator as ExtendedNavigator
   return {

@@ -1,0 +1,32 @@
+.list {
+  padding: 10px;
+  box-sizing: border-box;
+  background-color: #ccc3;
+  scrollbar-width: none;
+  position: fixed;
+  top: 50px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.title-detailed {
+  display: none;
+}
+
+.title-generic {
+  display: inline;
+}
+
+@media (min-width: 640px) {
+  .title-detailed {
+    display: inline;
+  }
+
+  .title-generic {
+    display: none;
+  }
+}

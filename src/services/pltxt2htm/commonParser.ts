@@ -1,5 +1,6 @@
 import { getWasmInstance } from './wasmLoader'
 import { getDeallocator } from './deallocator'
+import { escapePlainText, splitIntoSafeChunks } from './sizeGuard'
 
 async function commonParser(text: string): Promise<string> {
   const wasmInstance = await getWasmInstance()
@@ -16,7 +17,20 @@ async function commonParser(text: string): Promise<string> {
 }
 
 async function parse(source: string) {
-  return commonParser(source)
+  if (!source) return ''
+  // 与 advancedParser 相同：WASM 对超大输入会越界崩溃，分片送入并在
+  // 单片崩溃时降级为转义纯文本。
+  const chunks = splitIntoSafeChunks(source)
+  let result = ''
+  for (const chunk of chunks) {
+    try {
+      result += await commonParser(chunk)
+    } catch (error) {
+      console.warn('[pltxt2htm] common parser failed on a chunk; rendering it as escaped plain text', error)
+      result += escapePlainText(chunk)
+    }
+  }
+  return result
 }
 
 export default parse

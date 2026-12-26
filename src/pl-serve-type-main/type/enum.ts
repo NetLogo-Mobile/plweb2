@@ -1,4 +1,4 @@
-/** 枚举值的类型 */
+/** Enum-related types. */
 export type {
   Category,
   Verification,

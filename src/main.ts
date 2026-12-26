@@ -1,11 +1,12 @@
 import { createApp, watch } from 'vue'
-import App from './App.vue'
+import App from './App.tsx'
 import router from './router/index'
 import i18n from '@i18n/index'
 import ErrorLogger from './services/errorLogger.ts'
 import { LogManager } from '@api/logWriter.ts'
 import { getPath, registerNetworkListener } from '@services/utils'
 import storageManager from '@storage/index'
+import { isLoggedIn } from '@services/session.ts'
 import { showMessage } from '@popup/naiveui'
 import type { DirectiveBinding } from 'vue'
 import 'highlight.js/styles/github.css'
@@ -41,9 +42,7 @@ if (typeof __ELECTRON__ === 'undefined') {
   })
 }
 
-// Skip reload on the very first controller (initial SW installation).
-// Only reload on subsequent controller changes (actual SW updates).
-// Module-level variable resets on HMR, so the guard works correctly.
+// Skip the initial controllerchange after service-worker installation; reload on subsequent updates.
 let swControllerChanged = false
 navigator.serviceWorker?.addEventListener('controllerchange', () => {
   if (!swControllerChanged) {
@@ -90,11 +89,8 @@ app.mount('#app')
 window.$ErrorLogger = new ErrorLogger(app)
 window.$Logger = LogManager
 
-// No-cors responses for cross-origin images:
-// the browser wraps a 404 from the source site as opaque,
-// and the service worker cannot see the actual status code.
-// The current code treats opaque as a successful response and caches it,
-// so broken avatars do not enter the default avatar branch.
+// Opaque image responses hide HTTP errors from the service worker.
+// Handle image decoding failures here by switching to the appropriate fallback.
 document.addEventListener(
   'error',
   (event) => {
@@ -134,7 +130,6 @@ function parseCopiedRouteTarget(input: string): { path: string; needLogin: boole
   const userTag = text.match(/<user=([a-f0-9]{24})>/i)
   if (userTag?.[1]) return { path: `/u/${userTag[1]}`, needLogin: true }
 
-  // Match direct /p/Discussion/ or /p/Experiment/ or /u/ paths
   const directPath = text.match(/\/p\/(Discussion|Experiment)\/([a-f0-9]{24})/i)
   if (directPath?.[1] && directPath[2]) {
     return { path: `/p/${directPath[1]}/${directPath[2]}`, needLogin: false }
@@ -149,7 +144,7 @@ function parseCopiedRouteTarget(input: string): { path: string; needLogin: boole
 let lastCheckedClipboard = ''
 
 async function navigateToTarget(target: { path: string; needLogin: boolean }) {
-  if (target.needLogin && !storageManager.getObj('userInfo').value?.ID) {
+  if (target.needLogin && !isLoggedIn()) {
     showMessage('warning', i18n.global.t('ui.messages.loginRequiredFirst'), { duration: 2000 })
     return false
   }
@@ -195,7 +190,7 @@ async function checkClipboardForAutoOpen() {
 
     await navigateToTarget(target)
   } catch {
-    // Permission denied or unavailable - expected if user denies the prompt
+    // Clipboard reads may fail when permission is denied or the document is not eligible.
   }
 }
 

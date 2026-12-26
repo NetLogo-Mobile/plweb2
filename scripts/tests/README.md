@@ -2,6 +2,26 @@
 
 使用 Playwright 进行端到端测试，**直连真实后端 API**。
 
+## 运行
+
+先按[项目 README](../../README.md#set-up-an-environment)准备依赖，以下命令均从仓库根目录执行。
+
+首次运行时安装要使用的浏览器，例如 Chromium（Linux 上需要同时安装系统依赖时加 `--with-deps`）：
+
+```sh
+pixi run npx playwright install chromium
+```
+
+迭代时选择与改动相关的 spec，例如路由变更：
+
+```sh
+pixi run npx playwright test --config scripts/tests/playwright.config.ts --project=chromium scripts/tests/navigation.spec.ts
+```
+
+测试配置会自动启动开发服务器，或复用已运行的服务器。测试需要能访问真实后端；排查失败时区分后端可用性与应用回归。
+
+省略 spec 路径可运行该浏览器的完整测试。需要运行所有浏览器时，先用 `pixi run npx playwright install` 安装全部浏览器，再省略 `--project=chromium`。浏览器项目和服务器配置以 [playwright.config.ts](./playwright.config.ts) 为准。
+
 ## 文件说明
 
 ### 测试 Spec

@@ -1,0 +1,18 @@
+.scroll-container {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.observer-element {
+  height: 10px;
+  visibility: hidden;
+  background-color: red;
+  margin-top: -100px;
+}
+
+.status-text {
+  text-align: center;
+  padding: 12px;
+  color: #666;
+  font-size: 0.9em;
+}

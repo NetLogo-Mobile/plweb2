@@ -1,13 +1,3 @@
-/**
- * 导航与路由测试
- *
- * 测试内容：
- * - 所有路由页面可访问性
- * - 路由切换不白屏
- * - 404 页面
- * - 重定向规则
- * - 浏览器前进/后退
- */
 
 import { test, expect } from './fixtures'
 import {
@@ -45,7 +35,6 @@ test.describe('路由与导航', () => {
     await page.goto('/#/nonexistent-page-12345')
     await waitForPageReady(page)
 
-    // 应该显示 NotFound 组件
     await assertNoWhiteScreen(page)
   })
 
@@ -65,19 +54,15 @@ test.describe('路由与导航', () => {
   })
 
   test('浏览器后退应正常工作', async ({ page }) => {
-    // 导航到首页
     await page.goto('/#/')
     await waitForPageReady(page)
 
-    // 导航到设置页
     await page.goto('/#/s')
     await waitForPageReady(page)
 
-    // 后退
     await page.goBack()
     await page.waitForTimeout(1000)
 
-    // 应回到首页
     await assertNoWhiteScreen(page)
   })
 

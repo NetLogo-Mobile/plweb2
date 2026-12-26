@@ -6,28 +6,26 @@ import storageManager from './storage'
 import type { AvatarCache } from './storage'
 import type { ResultOf, Users } from '../pl-serve-type-main/type/main'
 
-/**
- * 头像索引缓存有效期（72 小时）。
- * Avatar index cache TTL (72 hours).
- */
+/** Avatar index cache lifetime in milliseconds (72 hours). */
 const AVATAR_CACHE_TTL_MS = 72 * 60 * 60 * 1000
 
+// Expired indices stay in the map; reads and map persistence do not refresh their timestamps.
 let cache: AvatarCache = (() => {
   const result = storageManager.getObj('userIDAndAvatarIDMap')
   return result.status === 'success' && result.value ? result.value : {}
 })()
 
 /**
- * 根据ID获取用户头像，默认缓存，三秒超时，调用本操作后，请等待全部异步结束之后调用saveCache()
- * @param {string} 用户ID
- * @param {boolean} useCache=true
- * @returns {string} url
+ * Resolves a user's avatar URL, reusing cached indices for up to 72 hours.
+ * A lookup without a reusable index races GetUser against a 30-second timeout.
+ * GetUser may use its separate response cache. Lookup errors and missing or zero
+ * avatar indices return the default avatar URL.
+ * @param useCache - Reuses unexpired indices by default; false bypasses only this index cache.
  */
 
 export async function getAvatarUrl(ID: string, useCache = true) {
   let avatarIndex = 0
-  // 缓存 72 小时（AVATAR_CACHE_TTL_MS）；任何 getUser 请求都会刷新本缓存
-  // Cached for the TTL; any getUser request refreshes this cache
+  // Reuse an unexpired cached index when caching is enabled, including a stored zero.
   if (
     useCache &&
     cache[ID] &&
@@ -38,10 +36,9 @@ export async function getAvatarUrl(ID: string, useCache = true) {
     avatarIndex = cache[ID][0]
   } else {
     try {
-      // Promise用于超时
-      // Promise is used for timeout
+      // The 30-second race does not abort GetUser or clear the timer when GetUser wins.
       const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('Request timed out')), 30000) // 30秒 30s
+        setTimeout(() => reject(new Error('Request timed out')), 30000)
       })
       const response = (await Promise.race([
         getData('/Users/GetUser', { ID }),
@@ -54,9 +51,9 @@ export async function getAvatarUrl(ID: string, useCache = true) {
       cache[ID] = [avatarIndex, Date.now()]
       storageManager.setObj('userIDAndAvatarIDMap', cache, AVATAR_CACHE_TTL_MS)
     } catch (error) {
-      // A request interrupted by a navigation / another operation is benign
-      // (WebKit surfaces it as `TypeError: Load failed` / `AbortError`); do not
-      // log it as an error. Just fall back to the default avatar.
+      // Likely interruptions include WebKit "Load failed" and abort errors.
+      // Suppress error logging for likely interruptions; log other failures.
+      // All lookup failures fall back to the default avatar.
       if (!isRequestInterruptedError(error)) {
         console.error('Getting avatar error', error)
       }
@@ -67,13 +64,13 @@ export async function getAvatarUrl(ID: string, useCache = true) {
   return getUserUrl(user)
 }
 
+/** Persists the map for 72 hours without refreshing individual index timestamps. */
 export function saveCache() {
   storageManager.setObj('userIDAndAvatarIDMap', cache, AVATAR_CACHE_TTL_MS)
 }
 
 /**
- * 主动写入某用户的头像索引，用于更换头像后立即刷新缓存。
- * Write a user's avatar index explicitly so the cache is refreshed right after an avatar change.
+ * Stores an avatar index with a fresh timestamp and persists the cache for 72 hours.
  */
 export function setAvatarCache(ID: string, avatarIndex: number) {
   cache[ID] = [avatarIndex, Date.now()]

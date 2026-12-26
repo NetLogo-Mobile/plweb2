@@ -19,6 +19,76 @@ test.describe('通知中心 (Notifications)', () => {
     await expect(tabs).toBeVisible({ timeout: 10000 })
   })
 
+  test('缓存首屏先显示，源响应到达后替换', async ({ page }) => {
+    await page.addInitScript(() => {
+      ;(window as any).__DISABLE_REQUEST_THROTTLE__ = true
+    })
+    let releaseFreshResponse!: () => void
+    const freshGate = new Promise<void>((resolve) => {
+      releaseFreshResponse = resolve
+    })
+    let categoryZeroRequests = 0
+
+    // Other tabs would also be cached first and keep the list busy.
+    await page.route('**/api/Messages/GetMessages', async (route) => {
+      const { CategoryID } = route.request().postDataJSON() as { CategoryID: number }
+      if (CategoryID !== 0) {
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ Status: 200, Message: '', Data: { Messages: [], Templates: [] } }),
+        })
+        return
+      }
+      categoryZeroRequests += 1
+      // Only the second request blocks, so the first can seed the cache.
+      if (categoryZeroRequests === 2) await freshGate
+      const content = categoryZeroRequests === 1 ? 'Cached notice' : 'Fresh notice'
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          Status: 200,
+          Message: '',
+          Data: {
+            Messages: [
+              {
+                ID: `notification-${categoryZeroRequests}`,
+                CategoryID: 1,
+                Fields: { Content: content },
+                Handled: 0,
+                Numbers: {},
+                TargetID: '',
+                TemplateID: 'unknown-template',
+                Timestamp: 0,
+                TimestampInitial: 0,
+                Unread: 1,
+                UserAvatar: 0,
+                UserNames: [],
+                Users: [],
+              },
+            ],
+            Templates: [],
+          },
+        }),
+      })
+    })
+
+    await page.goto('/#/n')
+    await waitForPageReady(page)
+    await expect(page.getByText('Cached notice')).toBeVisible()
+    // Reloading remounts the list, which loads the first page again while the
+    // second source response is still blocked.
+    await page.reload()
+
+    await expect(page.getByText('Cached notice')).toBeVisible()
+    releaseFreshResponse()
+    await expect(page.getByText('Fresh notice')).toBeVisible()
+    // The source page replaces the cached one instead of appending to it.
+    await expect(page.getByText('Cached notice')).toHaveCount(0)
+    expect(categoryZeroRequests).toBe(2)
+  })
+
   test('默认显示全部通知标签', async ({ page }) => {
     await page.goto('/#/n')
     await waitForPageReady(page)

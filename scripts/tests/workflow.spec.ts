@@ -10,8 +10,91 @@ import {
 } from './test-helpers'
 
 test.describe('用户操作流程 (Workflows)', () => {
-
   test('完整浏览流程: 首页 → 作品 → 返回', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.startsWith('/api/'),
+      async (route) => {
+        const path = new URL(route.request().url()).pathname
+        const data = path.endsWith('/Users/Authenticate')
+          ? {
+              Token: 'workflow-token',
+              AuthCode: 'workflow-auth-code',
+              Data: {
+                User: {
+                  ID: TEST_USER_ID,
+                  Nickname: 'WorkflowUser',
+                  Avatar: 1,
+                  Verification: 'user',
+                  Gold: 0,
+                  Diamond: 0,
+                  Level: 1,
+                },
+                Library: {
+                  Blocks: [
+                    {
+                      $type: 'Quantum.Models.Contents.ListBlock, Quantum Models',
+                      DefaultLink: null,
+                      DefaultText: null,
+                      FetchAmount: 1,
+                      FetchConfiguration: null,
+                      FetchSource: '',
+                      Header: 'Workflow',
+                      Locations: null,
+                      Permission: null,
+                      Summaries: [
+                        {
+                          ID: TEST_EXPERIMENT_ID,
+                          Category: TEST_CATEGORY,
+                          Subject: 'Workflow Test Topic',
+                          Tags: [],
+                          Image: 0,
+                          ImageRegion: 0,
+                          User: {
+                            ID: TEST_USER_ID,
+                            Nickname: 'WorkflowUser',
+                            Avatar: 0,
+                            Verification: 'user',
+                          },
+                        },
+                      ],
+                      TargetLink: '',
+                      Type: 0,
+                    },
+                  ],
+                },
+                ContentTags: [],
+              },
+            }
+          : path.endsWith('/Contents/GetSummary')
+            ? {
+                Data: {
+                  ID: TEST_EXPERIMENT_ID,
+                  ContentID: TEST_EXPERIMENT_ID,
+                  Category: TEST_CATEGORY,
+                  Subject: 'Workflow Test Topic',
+                  Description: ['Test'],
+                  Tags: [],
+                  Image: 0,
+                  Language: 'Chinese',
+                  Comments: 0,
+                  Visibility: 0,
+                  User: {
+                    ID: TEST_USER_ID,
+                    Nickname: 'WorkflowUser',
+                    Avatar: 0,
+                    Verification: 'user',
+                  },
+                  Coauthors: [],
+                },
+              }
+            : { Data: null }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ Status: 200, Message: '', ...data }),
+        })
+      },
+    )
     await injectLoginState(page)
     await page.goto('/')
     await waitForPageReady(page)
@@ -20,12 +103,10 @@ test.describe('用户操作流程 (Workflows)', () => {
     const blockContainer = page.locator('.block-container')
     await expect(blockContainer).toBeVisible({ timeout: 10000 })
 
-    // 首页项目链接：TopicBlock 内 brief.vue 渲染为 <router-link>（<a>）
-    // 直接匹配指向 /p/ 的链接
-    const firstWork = page.locator('.block-container a[href*="/p/"]').first()
+    const firstWork = page.locator('.block-container').getByText('Workflow Test Topic')
     await expect(firstWork).toBeVisible({ timeout: 10000 })
     await firstWork.click()
-    await page.waitForTimeout(2000)
+    await page.waitForURL(`**/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
 
     const currentUrl = page.url()
     expect(currentUrl).toContain('/p/')
@@ -57,12 +138,48 @@ test.describe('用户操作流程 (Workflows)', () => {
       expect(url).toContain('/s')
       await assertNoWhiteScreen(page)
 
-      const pageTitle = page.locator('.page-title')
+      const pageTitle = page.getByRole('heading', { level: 1 })
       await expect(pageTitle).toBeVisible({ timeout: 5000 })
     }
   })
 
   test('底部导航切换所有标签页', async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.startsWith('/api/'),
+      async (route) => {
+        const path = new URL(route.request().url()).pathname
+        const response = path.endsWith('/Users/Authenticate')
+          ? {
+              Token: 'workflow-token',
+              AuthCode: 'workflow-auth-code',
+              Data: {
+                User: {
+                  ID: TEST_USER_ID,
+                  Nickname: 'WorkflowUser',
+                  Avatar: 1,
+                  Verification: 'user',
+                  Gold: 0,
+                  Diamond: 0,
+                  Level: 1,
+                },
+                Library: { Blocks: [] },
+                ContentTags: [],
+              },
+            }
+          : path.endsWith('/Users/GetRelations')
+            ? { Data: { $values: [] } }
+            : path.endsWith('/Contents/GetLibrary')
+              ? { Data: { Blocks: [] } }
+              : path.endsWith('/Messages/GetMessages')
+                ? { Data: { Messages: [], Templates: [] } }
+                : { Data: null }
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ Status: 200, Message: '', ...response }),
+        })
+      },
+    )
     await injectLoginState(page)
     await page.goto('/')
     await waitForPageReady(page)
@@ -96,16 +213,16 @@ test.describe('用户操作流程 (Workflows)', () => {
     await userArea.click()
     await page.waitForTimeout(1000)
 
-    const loginCard = page.locator('.container .card').first()
-    await expect(loginCard).toBeVisible({ timeout: 5000 })
+    const loginDialog = page.getByRole('dialog')
+    await expect(loginDialog).toBeVisible({ timeout: 5000 })
 
-    const emailInput = page.locator('.inputArea input').first()
+    const emailInput = loginDialog.locator('input[name="username"]')
     await emailInput.fill(fakeEmail)
 
-    const passwordInput = page.locator('.inputArea input[type="password"]').first()
+    const passwordInput = loginDialog.locator('input[name="password"]')
     await passwordInput.fill(fakePassword)
 
-    const loginButton = page.locator('.loginButton').first()
+    const loginButton = loginDialog.getByTestId('login-submit')
     await expect(loginButton).toBeVisible()
     await loginButton.click()
     await page.waitForTimeout(2000)
@@ -160,7 +277,7 @@ test.describe('用户操作流程 (Workflows)', () => {
     const blockContainer = page.locator('.block-container')
     await expect(blockContainer).toBeVisible({ timeout: 15000 })
 
-    const headerTitle = page.locator('.header-container h1')
+    const headerTitle = page.locator('#blackhole').getByRole('heading', { level: 1 }).first()
     await expect(headerTitle).toBeVisible()
   })
 

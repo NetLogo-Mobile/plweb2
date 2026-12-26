@@ -63,7 +63,7 @@ export var Upstream = class Upstream {
     Object.entries(APIRouterCategories).forEach(({ 0: route, 1: method }) => {
       this.prototype[method] = this.bindRouter(`${route}/${method}`)
     })
-    // @ts-expect-error setting HomePage
+    // @ts-expect-error HomePage is not declared on the class.
     this.prototype.HomePage = this.bindRouter('Users/')
     delete this.bindRouter
     delete this.init

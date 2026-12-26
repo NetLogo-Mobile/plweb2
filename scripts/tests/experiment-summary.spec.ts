@@ -1,16 +1,3 @@
-/**
- * 作品详情页测试 - ExperimentSummary.vue
- *
- * 测试内容：
- * - 作品详情页加载
- * - 作品信息展示（标题、标签、描述）
- * - 评论标签页
- * - 导航返回
- * - API 覆盖（/Contents/GetSummary, /Messages/GetComments）
- *
- * 测试路径: /p/Discussion/66a84559744ed757b46f8917
- */
-
 import { test, expect } from './fixtures'
 import {
   injectLoginState,
@@ -23,7 +10,6 @@ import {
 } from './test-helpers'
 
 test.describe('作品详情页 (ExperimentSummary)', () => {
-
   test('应正常加载作品详情页', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
@@ -31,19 +17,40 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
 
     await assertNoWhiteScreen(page)
 
-    // 验证页面非白屏且加载了内容
     const cover = page.locator('.cover')
     await expect(cover).toBeVisible({ timeout: 10000 })
   })
 
   test('应显示作品标题', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
+    await page.route('**/api/Contents/GetSummary', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          Status: 200,
+          Message: '',
+          Data: {
+            ID: TEST_EXPERIMENT_ID,
+            ContentID: TEST_EXPERIMENT_ID,
+            Category: TEST_CATEGORY,
+            Subject: 'Deterministic Test Title',
+            Description: ['Test description'],
+            Tags: [],
+            Image: 0,
+            Language: 'Chinese',
+            Comments: 0,
+            Visibility: 0,
+            User: { ID: TEST_USER_ID, Nickname: 'TestUser', Avatar: 0, Verification: 'user' },
+            Coauthors: [],
+          },
+        }),
+      })
+    })
     await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
     await waitForPageReady(page)
 
-    // 验证标题区域存在 - 使用更精确的选择器避免匹配多个 .title
-    const title = page.locator('.cover .title').first()
-    await expect(title).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('.cover .title').first()).toHaveText('Deterministic Test Title')
   })
 
   test('应显示标签', async ({ page }) => {
@@ -52,7 +59,6 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
     await waitForPageReady(page)
     await page.waitForTimeout(2000)
 
-    // 验证标签容器存在
     const tagContainer = page.locator('.tagContainer')
     await expect(tagContainer).toBeVisible({ timeout: 10000 })
   })
@@ -63,27 +69,23 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
     await waitForPageReady(page)
     await page.waitForTimeout(2000)
 
-    // 验证评论标签页或评论区域
     const context = page.locator('.context')
     await expect(context).toBeVisible({ timeout: 10000 })
   })
 
   test('点击返回按钮应导航回上一页', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
-    // 先导航到首页
+    // Establish a previous page for the return button.
     await page.goto('/')
     await waitForPageReady(page)
 
-    // 再导航到详情页
     await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
     await waitForPageReady(page)
 
-    // 点击返回
     const returnBtn = page.locator('.return').first()
     if (await returnBtn.isVisible()) {
       await returnBtn.click()
       await page.waitForTimeout(1000)
-      // 应该回到首页
       const url = page.url()
       expect(url).not.toContain(`/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
     }
@@ -102,8 +104,7 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
         body: JSON.stringify({
           Status: 200,
           Message: 'OK',
-          // Data 本身就是 Summary 对象，不要嵌套在 Data.Summary 里
-          // See: ExperimentSummary.vue fetchSummary() → data.value = res.Data
+          // GetSummary returns the summary directly in Data; the view reads res.Data.
           Data: {
             $type: 'Quantum.Models.Contents.Summary, Quantum Models',
             Type: 0,
@@ -170,7 +171,77 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
     await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
     await waitForPageReady(page)
 
-    // 页面不应白屏，应有错误提示或 NotFound
     await assertNoWhiteScreen(page)
+  })
+
+  test('KeepAlive 切换作品后登录只重试当前路由', async ({ page }) => {
+    const secondExperimentId = '77a84559744ed757b46f8918'
+    const requestedIds: string[] = []
+    const callsPerId = new Map<string, number>()
+    await page.route('**/api/Contents/GetSummary', async (route) => {
+      const body = (route.request().postDataJSON() || {}) as { ContentID?: string }
+      const id = body.ContentID || ''
+      requestedIds.push(id)
+      const count = (callsPerId.get(id) || 0) + 1
+      callsPerId.set(id, count)
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          count === 1
+            ? { Status: 403, Message: 'Login.Required', Data: null }
+            : {
+                Status: 200,
+                Message: '',
+                Data: {
+                  ID: id,
+                  ContentID: id,
+                  Category: TEST_CATEGORY,
+                  Subject: id === secondExperimentId ? 'Second Summary' : 'First Summary',
+                  Description: ['Test'],
+                  Tags: [],
+                  Image: 0,
+                  Language: 'Chinese',
+                  Comments: 0,
+                  Visibility: 0,
+                  User: { ID: TEST_USER_ID, Nickname: 'TestUser', Avatar: 0, Verification: 'user' },
+                  Coauthors: [],
+                },
+              },
+        ),
+      })
+    })
+    await page.route('**/api/Users/Authenticate', async (route) => {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          Status: 200,
+          Message: '',
+          Token: 'mock-summary-token',
+          AuthCode: 'mock-summary-auth-code',
+          Data: {
+            User: { ID: TEST_USER_ID, Nickname: 'TestUser', Avatar: 1, Verification: 'user' },
+          },
+        }),
+      })
+    })
+
+    await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
+    await waitForPageReady(page)
+    await expect(page.getByTestId('login-dialog')).toBeVisible()
+
+    await page.goto(`/#/p/${TEST_CATEGORY}/${secondExperimentId}`)
+    await waitForPageReady(page)
+    await expect.poll(() => requestedIds.filter((id) => id === secondExperimentId)).toHaveLength(1)
+
+    const dialog = page.getByTestId('login-dialog')
+    await dialog.locator('input[name="username"]').fill('retry@example.test')
+    await dialog.locator('input[name="password"]').fill('mock-password')
+    await dialog.getByTestId('login-submit').click()
+
+    await expect.poll(() => requestedIds.filter((id) => id === TEST_EXPERIMENT_ID)).toHaveLength(1)
+    await expect.poll(() => requestedIds.filter((id) => id === secondExperimentId)).toHaveLength(2)
+    await expect(page.locator('.cover .title').first()).toHaveText('Second Summary')
   })
 })

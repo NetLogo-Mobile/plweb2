@@ -1,14 +1,10 @@
+import { describeApiError } from './apiErrorText'
+
 /**
- * 将服务器响应Data.Message字段翻译为中文，是一个暂未实现的中间层
- * @param error 错误信息
- * @returns 中文
+ * Returns a localized explanation for a backend message key or a `Code|detail`
+ * variant. Prefer `describeApiError` when the envelope is available so it can use
+ * the real status and structured data for interpolation.
  */
-export default function (error: string): string {
-  switch (error) {
-    case 'Login.Invalid':
-      return '用户名或密码错误'
-    case 'Login.Password.Invalid':
-      return '用户名已被注册'
-  }
-  return error
+export default function translateErrorMessage(error: string): string {
+  return describeApiError({ Status: 500, Message: error }).message
 }

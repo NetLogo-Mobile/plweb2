@@ -7,6 +7,7 @@ import {
 } from 'date-fns'
 import i18n from '@i18n/index'
 import storageManager from './storage'
+import { isLoggedIn } from '@services/session.ts'
 import { showDialog } from '@popup/naiveui'
 import router from '../router/index'
 import type { ExperimentQuery } from '../pl-serve-type-main/type/main'
@@ -15,8 +16,7 @@ type PUser = {
   ID: string
   Avatar: number
   Verification?: string
-  // 封禁用户直接返回默认头像 ，在getUserCurentAvatarByID.ts中不会传入Verification。所以可选
-  // If the user is banned, return the default avatar directly. It will not be passed in Verification in getUserCurentAvatarByID.ts. So it's optional.
+  // Some avatar lookups provide only ID and Avatar, so verification status is optional.
 }
 
 type PProjects = {
@@ -86,35 +86,32 @@ export function registerNetworkListener() {
     (navigator as NavigatorWithConnection).connection ||
     (navigator as NavigatorWithConnection).mozConnection ||
     (navigator as NavigatorWithConnection).webkitConnection
-  if (connection) {
-    connection.addEventListener('change', () => {
-      coverImgSuffix = getCoverImgSuffix()
-      avatarImgSuffix = getAvatarImgSuffix()
-      if(connection.saveData || ['2g', '3g'].includes(connection.effectiveType)) {
-        showDialog('warning', {
-          title: i18n.global.t('networkStatus.poor.title'),
-          content: i18n.global.t('networkStatus.poor.message')
-        })
-      }
-    })
-    window.addEventListener('offline', () => {
-      showDialog('warning', {
-        title: i18n.global.t('networkStatus.offline.title'),
-        content: i18n.global.t('networkStatus.offline.message')
-      })
-    })
+  if (!connection) return
 
-  }
+  // Recompute image variants when connection quality or Data Saver changes.
+  connection.addEventListener('change', () => {
+    coverImgSuffix = getCoverImgSuffix()
+    avatarImgSuffix = getAvatarImgSuffix()
+  })
+
+  let offlineShown = false
+  window.addEventListener('offline', () => {
+    if (offlineShown) return
+    offlineShown = true
+    showDialog('warning', {
+      title: i18n.global.t('networkStatus.offline.title'),
+      content: i18n.global.t('networkStatus.offline.message'),
+    })
+  })
+  window.addEventListener('online', () => {
+    offlineShown = false
+  })
 }
 
 /**
- * 替换路径中的预设标记为配置的URL地址,静态资源走@/base，路由走@/root
- *
- * REplace the preset mark in the path with the configured URL address, static resources go to @/base, and routing goes to @/root
- *
- * @param path -  including @/api、@/static、@/root、@/base
- * @returns 替换后的完整URL字符串，所有预设标记已被替换为配置的URL
- *
+ * Replaces supported path markers with configured API/static URLs or app base/root URLs.
+ * @param path - Path containing any of the `/@api`, `/@static`, `/@base`, or `/@root` markers.
+ * @returns The path with all supported markers replaced.
  */
 
 export function getPath(path: string): string {
@@ -142,8 +139,9 @@ export function getUserUrl(user: PUser): string {
 }
 
 /**
- * 为匿名四位数字昵称生成稳定头像（SVG Data URL）。
- * Generate a stable avatar (SVG Data URL) for anonymous 4-digit nicknames.
+ * Creates a deterministic SVG data URL for a four-digit numeric nickname.
+ * Invalid nicknames resolve to the default avatar asset URL.
+ * @param nickname - Four-digit numeric nickname.
  */
 export function getAnonymousAvatarByNickname(nickname: string): string {
   if (!/^\d{4}$/.test(nickname)) {
@@ -172,11 +170,7 @@ export function getCoverUrl(data: PProjects): string {
   return getPath(url)
 }
 
-/**
- * 复制文本到剪贴板，优先使用 Clipboard API，失败时回退到 execCommand。
- *
- * Copy text to clipboard. Prefer Clipboard API and fallback to execCommand.
- */
+/** Copies text with the Clipboard API, falling back to `execCommand` when needed. */
 export async function copyText(text: string): Promise<boolean> {
   if (
     typeof navigator !== 'undefined' &&
@@ -187,7 +181,7 @@ export async function copyText(text: string): Promise<boolean> {
       await navigator.clipboard.writeText(text)
       return true
     } catch {
-      // fallback below
+      // Fall back to the legacy copy command.
     }
   }
 
@@ -210,22 +204,12 @@ export async function copyText(text: string): Promise<boolean> {
 }
 
 /**
- * 将物理实验 API 返回的 targetLink 转换为查询参数对象。
- *
- * 数据流顺序：
- * 1. 收到 API 返回的 targetLink，使用 EncodeAPITargetLink 创建 URL
- * 2. 结果展示界面使用 decodeHrefToQueryObj 解码 URL 中的参数，再发起新的请求
- *
- * Converts the targetLink from physicsLab's API response to a query object.
- * Data flow:
- * 1. Receive API response's targetLink, create URL using EncodeAPITargetLink
- * 2. Result display page uses decodeHrefToQueryObj to decode URL's parameters, then make new request
- *
- * @param {string} input 例如："discussion://Tags/Tag1/Tags/Tag2/ExcludeTags/Tag3"
- * @returns {string} 路由路径局部的 base64-like 字符串（the base64-like string in router path）
+ * Encodes an API targetLink as a base64 JSON query payload for the list route.
+ * `Tags` and `ExcludeTags` become arrays; the output replaces `/` with `DEVIDER`.
+ * @param input - API targetLink, for example `discussion://Tags/Tag1/Tags/Tag2/ExcludeTags/Tag3`.
+ * @returns Base64-encoded JSON query payload.
  * @example
- * // 跳转到列表页
- * router.push(`/list/${EncodeAPITargetLink(input)}`);
+ * router.push(`/list/${EncodeAPITargetLink(input)}`)
  */
 export function EncodeAPITargetLink(input: string) {
   const result: Partial<ExperimentQuery> & {
@@ -238,8 +222,7 @@ export function EncodeAPITargetLink(input: string) {
     Tags: null,
     ExcludeTags: null,
   }
-  // 处理前缀以确定 Category
-  // To handle the prefix to determine Category
+  // The prefix selects the category: inputs beginning with `d` are discussions.
   result.Category = input.startsWith('d') ? 'Discussion' : 'Experiment'
   const segments = input.split('://').slice(1).join('://')
   const parts = segments.split('/')
@@ -259,8 +242,7 @@ export function EncodeAPITargetLink(input: string) {
       result[key] = value
     }
   }
-  // 确保 Tag 和 ExcludeTags 是数组或 null
-  // Ensure that Tag and ExcludeTags are arrays or null
+  // Use null for tag filters with no values.
   if (!Array.isArray(result.Tags) || result.Tags.length === 0) {
     result.Tags = null
   }
@@ -276,9 +258,10 @@ export function EncodeAPITargetLink(input: string) {
 }
 
 /**
- *  解码 router 中的 base64 字符串 decode base64 string in router
- * @param base64Input example router.params.config
- * @returns example {Category: "Discussion", Tags: ["Tag1", "Tag2"], ExcludeTags: ["Tag3"]}
+ * Decodes the router's base64 query payload into an object.
+ * Invalid input or malformed JSON returns an empty object.
+ * @param base64Input - Encoded route parameter.
+ * @returns Decoded query object, or an empty object on failure.
  * @see EncodeAPITargetLink
  */
 export function decodeHrefToQueryObj(base64Input: string) {
@@ -308,57 +291,52 @@ export function decodeHrefToQueryObj(base64Input: string) {
 }
 
 /**
- * 格式化日期文本 format date text
- * @param id 物实ID The id of physicsLab
- * @param showRelative 是否显示相对时间  Whether to show relative time
- * @param type 格式化配置名称 format config
+ * Formats the timestamp encoded in the first eight hexadecimal characters of an ID.
+ * Relative labels are used for today, yesterday, and the day before yesterday when enabled.
+ * @param id - Entity ID whose first eight characters encode Unix time in seconds.
+ * @param showRelative - Whether to use relative labels for recent dates.
+ * @param type - Optional locale date format used for fallback formatting.
+ * @returns A localized date or relative-time string.
  * @see i18n.ts
- * @returns 格式化后的日期文本 Formatted date text
  */
  
 export function formatDate(id: string, showRelative?: boolean, type?: string): string {
-  // 1. 提取并转换16进制时间戳
-  // 1. Extract and convert 16-bit timestamp
+  // Parse the first eight hexadecimal characters as Unix seconds.
   const hexTimestamp = id.substring(0, 8)
   const timestampSeconds = parseInt(hexTimestamp, 16)
   const date = new Date(timestampSeconds * 1000)
   const now = new Date()
 
-  // 2. 处理相对时间 (当 showRelative=true 且日期在3天内)
-  // 2. Handle relative time (when showRelative=true and date is within 3 days)
+  // Use relative labels for today and the previous two calendar days.
   if (showRelative) {
     const diffDays = differenceInCalendarDays(now, date)
 
-    // 当天的时间处理
-    // Time processing for today
+    // Show minute- or hour-based text for the current day.
     if (isSameDay(date, now)) {
       const diffMinutes = differenceInMinutes(now, date)
 
       if (diffMinutes < 1) {
-        return i18n.global.t('date.justNow') as string // "刚刚"
+        return i18n.global.t('date.justNow') as string
       } else if (diffMinutes < 60) {
         return i18n.global.t('date.minutesAgo', {
           minutes: diffMinutes,
-        }) as string // "X分钟前"
+        }) as string
       } else {
         const diffHours = differenceInHours(now, date)
-        return i18n.global.t('date.hoursAgo', { hours: diffHours }) as string // "X小时前"
+        return i18n.global.t('date.hoursAgo', { hours: diffHours }) as string
       }
     }
-    // 昨天
-    // Yesterday
+    // Use a localized label and time for yesterday.
     else if (diffDays === 1) {
       return `${i18n.global.t('date.yesterday') as string} ${i18n.global.d(date, 'time')}`
     }
-    // 前天
-    // Day before yesterday
+    // Use a localized label and time for the day before yesterday.
     else if (diffDays === 2) {
       return `${i18n.global.t('date.dayBeforeYesterday') as string} ${i18n.global.d(date, 'time')}`
     }
   }
 
-  // 3. 常规日期格式化
-  // 3. Regular date formatting
+  // Use the requested format when supplied; otherwise choose by calendar year.
   if (type) {
     return i18n.global.d(date, type)
   } else {
@@ -372,13 +350,7 @@ export function formatDate(id: string, showRelative?: boolean, type?: string): s
   }
 }
 
-/**
- * To remove or mask token/authcode (and upload credentials) in an object.
- * Not clearing it from localStorage
- * @param obj Incoming object which may contain key "token|authCode" or
- *   upload credentials (AccessKey/Authorization/Policy/Signature)
- * @returns any
- */
+// Credential keys matched by removeToken; matching is case-sensitive.
 const SENSITIVE_KEYS = new Set([
   'token',
   'authCode',
@@ -390,6 +362,12 @@ const SENSITIVE_KEYS = new Set([
   'Signature',
 ])
 
+/**
+ * Masks recognized credential strings in place, retaining their first six characters.
+ * Does not update storage; cyclic inputs are not supported.
+ * @param obj - Value whose own and nested object fields should be checked.
+ * @returns The same value, with matching string fields masked.
+ */
 export function removeToken<T>(obj: T): T {
   if (!obj || typeof obj !== 'object') return obj
   const record = obj as Record<string, unknown>
@@ -405,22 +383,20 @@ export function removeToken<T>(obj: T): T {
 }
 
 /**
- * Can user have access to login-restricted features
- * @param showLoginLeader Pupup a dialog to lead user to login
- * @returns
+ * Checks whether an account session is stored and optionally prompts for login.
+ * @param showLoginLeader - Whether to show a login-required warning when no session is stored.
+ * @returns Whether a signed-in user is stored.
  */
 export function checkLogin(showLoginLeader = true): boolean {
-  if (storageManager.getObj('userInfo').value?.Nickname == null) {
-    if (showLoginLeader)
-      showDialog('warning', {
-        title: i18n.global.t('login.loginRequired'),
-        content: i18n.global.t('login.loginContent'),
-        positiveText: i18n.global.t('login.confirm'),
-        onPositiveClick: async () => {
-          router.push({ name: 'Home' })
-        },
-      })
-    return false
-  }
-  return true
+  if (isLoggedIn()) return true
+  if (showLoginLeader)
+    showDialog('warning', {
+      title: i18n.global.t('login.loginRequired'),
+      content: i18n.global.t('login.loginContent'),
+      positiveText: i18n.global.t('login.confirm'),
+      onPositiveClick: async () => {
+        router.push({ name: 'Home' })
+      },
+    })
+  return false
 }
