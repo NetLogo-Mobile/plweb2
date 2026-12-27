@@ -14,9 +14,10 @@ concurrency:
 jobs:
   capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       SCREENSHOT_DIR: ${{ github.workspace }}/pr-images
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -46,12 +47,42 @@ jobs:
         run: |
           npx playwright install --with-deps --only-shell chromium
           sudo apt-get install -y fonts-noto-cjk
-      - name: Render mobile and desktop views
+      - name: Render mobile and desktop views against the live community API
+        # Fork pull requests never receive secrets, so they are captured as a guest.
+        if: steps.plan.outputs.capture == 'true'
+        env:
+          PLWEB_EMAIL: ${{ github.event.pull_request.head.repo.id == github.repository_id && secrets.PLWEB_EMAIL || '' }}
+          PLWEB_PASSWORD: ${{ github.event.pull_request.head.repo.id == github.repository_id && secrets.PLWEB_PASSWORD || '' }}
         run: node scripts/pr-screenshots/capture.mjs
       - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.capture == 'true'
         with:
           name: pr-screenshots-${{ github.event.pull_request.number }}
           path: pr-images/
           if-no-files-found: error
           retention-days: 2
           overwrite: true
+
+  publish:
+    needs: capture
+    # The automatic token is read-only for fork pull requests.
+    if: github.event.pull_request.head.repo.id == github.repository_id
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: pr-screenshots-${{ github.event.pull_request.number }}
+          path: pr-images
+      - name: Attach the screenshots to the PR conversation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCREENSHOT_DIR: ${{ github.workspace }}/pr-images
+        run: python3 -I scripts/pr-screenshots/publish.py
