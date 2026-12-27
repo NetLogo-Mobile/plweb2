@@ -111,7 +111,8 @@ def read_images(directory):
 
 
 def escape(text):
-    return re.sub(r'([*_`])', r'\\\1', text)
+    """Renders an API-supplied nickname as plain text: no HTML, no line breaks, no emphasis."""
+    return re.sub(r'([*_`])', r'\\\1', re.sub(r'[<>\x00-\x1f\x7f]', '', text))
 
 
 def comment(manifest, urls):

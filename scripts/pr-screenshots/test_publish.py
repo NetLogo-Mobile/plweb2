@@ -45,14 +45,15 @@ class PublishTests(unittest.TestCase):
         self.assertEqual(len(images), 5)
 
     def test_comment_lists_first_screens_and_collapses_scrolled_frames(self):
-        manifest = {'sha': SHA, 'account': '小临*BOT6'}
+        manifest = {'sha': SHA, 'account': '小临*BOT6 <b>\nx'}
         urls = {f'{name}-{device}.png': f'https://img/{name}-{device}'
                 for device in publish.DEVICES
                 for name in ['Profile', 'Home', 'Home-p2', 'Home-p3']}
         body = publish.comment(manifest, urls)
         self.assertTrue(body.startswith(publish.MARKER))
         self.assertIn(f'`{SHA[:8]}`', body)
-        self.assertIn('**小临\\*BOT6**', body)
+        self.assertIn('**小临\\*BOT6 bx**', body)
+        self.assertNotIn('<b>', body)
         first, scrolled = body.split('<details>')
         self.assertEqual(first.count('<img '), 4)
         self.assertIn('| `Home` |', first)
