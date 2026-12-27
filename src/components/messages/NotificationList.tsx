@@ -9,6 +9,7 @@ import { NDivider } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import storageManager from '@storage/index.ts'
 import { isLoggedIn, isLoginRequired } from '@services/session.ts'
+import { parseTimestamp } from '@services/utils.ts'
 import type { Message, MessageTemplate } from '@services/../pl-serve-type-main/type/main'
 import styles from './NotificationList.module.css'
 
@@ -27,13 +28,14 @@ const DATE_LOCALE: Record<string, string> = {
   Japanese: 'ja-JP',
 }
 
-function getMessageDate(message: NotificationMessage) {
-  return new Date(message.Timestamp)
+// A malformed Timestamp must not throw: Intl formatting rejects an invalid date.
+function getMessageDate(message: NotificationMessage): Date | null {
+  return parseTimestamp(message.Timestamp)
 }
 
 function getDateKey(message: NotificationMessage) {
   const date = getMessageDate(message)
-  return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`
+  return date ? `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}` : null
 }
 
 export default defineComponent({
@@ -203,7 +205,10 @@ export default defineComponent({
               }
         })
         // The endpoint can return unordered pages. Sort the full merged list, not each page.
-        items.value = [...items.value, ...newItems].sort((a, b) => b.Timestamp - a.Timestamp)
+        // Invalid timestamps would make the comparator return NaN and scatter rows.
+        const sortKey = (message: NotificationMessage) =>
+          getMessageDate(message)?.getTime() ?? -Infinity
+        items.value = [...items.value, ...newItems].sort((a, b) => sortKey(b) - sortKey(a))
         skip.value += 20
         return true
       } catch (error) {
@@ -222,22 +227,33 @@ export default defineComponent({
         initialItems={items.value}
         onLoad={handleLoad}
         v-slots={{
-          default: ({ items: visibleItems }: { items: unknown[] }) =>
-            (visibleItems as NotificationMessage[]).map((item, index, list) => {
-              const previousItem = list[index - 1] as NotificationMessage | undefined
-              const showDate = !previousItem || getDateKey(previousItem) !== getDateKey(item)
+          default: ({ items: visibleItems }: { items: unknown[] }) => {
+            const list = visibleItems as NotificationMessage[]
+            const dates = list.map(getMessageDate)
+            // Compare against the last heading actually rendered, so a malformed row
+            // between two rows of the same day cannot repeat the heading.
+            let lastKey: string | null = null
+            const showHeadings = list.map((item, index) => {
+              if (!dates[index]) return false
+              const key = getDateKey(item)
+              if (key === lastKey) return false
+              lastKey = key
+              return true
+            })
+            return list.map((item, index) => {
+              const date = dates[index]
+              const showDate = showHeadings[index] && date !== null
               return (
                 <div key={item.ID || item.id || index}>
                   {showDate && (
-                    <div class={styles.dateHeading}>
-                      {dateFormatter.value.format(getMessageDate(item))}
-                    </div>
+                    <div class={styles.dateHeading}>{dateFormatter.value.format(date)}</div>
                   )}
                   <Notification notification={item} />
                   <NDivider style={{ margin: 0 }} />
                 </div>
               )
-            }),
+            })
+          },
         }}
       />
     )
