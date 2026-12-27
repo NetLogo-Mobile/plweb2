@@ -94,9 +94,12 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
   const consent = page.getByRole('button', { name: 'Got it' })
   if (await consent.isVisible().catch(() => false)) await consent.click()
   const frame = page.frameLocator('iframe')
-  await frame.waitForFunction(() => !!window.__app, null, { timeout: 60_000 })
-  await frame.evaluate(() => { window.__app.ui.enablePaletteThumbnails = () => {} })
   await expect(frame.locator('#viewport')).toBeVisible({ timeout: 90_000 })
+  const editorFrame = page.frame({ url: /embed\.html/ })
+  if (editorFrame) {
+    await editorFrame.waitForFunction(() => !!(window as any).__app, null, { timeout: 60_000 })
+    await editorFrame.evaluate(() => { (window as any).__app.ui.enablePaletteThumbnails = () => {} })
+  }
   await expect(frame.locator('#loading')).toHaveCount(0, { timeout: 90_000 })
 
   const response = await frame.locator('body').evaluate(async () => {
