@@ -1,0 +1,32 @@
+name: Publish and prune PR screenshots
+
+on:
+  workflow_run:
+    workflows: [PR page screenshots]
+    types: [completed]
+  schedule:
+    - cron: '17 2 * * 1'
+
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Serialize comments for a given source branch, not unrelated PRs.
+    concurrency: pr-images-${{ github.event.workflow_run.head_repository.id }}-${{ github.event.workflow_run.head_branch }}
+    steps:
+      # workflow_run and schedule use the default branch. Never check out the PR here.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Update image snapshot and PR comment, or run weekly cleanup
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -I scripts/pr-screenshots/publish.py

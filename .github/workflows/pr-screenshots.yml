@@ -1,0 +1,57 @@
+name: PR page screenshots
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-page-screenshots-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SCREENSHOT_DIR: ${{ github.workspace }}/pr-images
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: prefix-dev/setup-pixi@v0.9.4
+        with:
+          pixi-version: v0.82.1
+          locked: true
+          activate-environment: true
+      - run: pixi run --locked install
+      - name: Check screenshot selection and publication rules
+        run: |
+          node --test scripts/pr-screenshots/plan.test.mjs
+          python3 -B scripts/pr-screenshots/test_publish.py
+      - name: Build the portal and resolve affected views
+        id: plan
+        run: node scripts/pr-screenshots/plan.mjs
+      - name: Build the embedded editors only for lab previews
+        if: steps.plan.outputs.labs == 'true'
+        run: |
+          GIT_LFS_SKIP_SMUDGE=1 git submodule update --init --recursive --depth 1
+          npm run build:circuit-editor
+          cp -R public/circuit-editor dist/
+      - name: Install Chromium and Chinese fonts
+        if: steps.plan.outputs.capture == 'true'
+        run: |
+          npx playwright install --with-deps --only-shell chromium
+          sudo apt-get install -y fonts-noto-cjk
+      - name: Render mobile and desktop views
+        run: node scripts/pr-screenshots/capture.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pr-screenshots-${{ github.event.pull_request.number }}
+          path: pr-images/
+          if-no-files-found: error
+          retention-days: 2
+          overwrite: true

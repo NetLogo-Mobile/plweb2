@@ -1,0 +1,116 @@
+import io
+import json
+import os
+import struct
+import tempfile
+import unittest
+import zipfile
+from contextlib import chdir
+from datetime import datetime, timedelta, timezone
+from unittest.mock import patch
+
+import publish
+from publish import git, update_branch
+
+
+def archive(views, extra=False):
+    stream = io.BytesIO()
+    with zipfile.ZipFile(stream, 'w') as output:
+        output.writestr('views.json', json.dumps(views))
+        for name in views:
+            for device, size in publish.DEVICES.items():
+                header = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', *size)
+                output.writestr(f'{name}-{device}.png', header + b'IEND\xaeB`\x82')
+        if extra:
+            output.writestr('../unexpected.txt', '')
+    return stream.getvalue()
+
+
+class PreviewTests(unittest.TestCase):
+    def test_archive_and_comment(self):
+        with self.assertRaises(ValueError):
+            publish.read_images(archive(['../Home']))
+        with self.assertRaises(ValueError):
+            publish.read_images(archive(['Home'], extra=True))
+        self.assertEqual(publish.read_images(archive([])), {})
+        images = publish.read_images(archive(['Profile', 'Home']))
+        body = publish.comment(12, 'abc123', images)
+        self.assertTrue(body.startswith(publish.MARKER))
+        self.assertEqual(body.count('!['), 4)
+        for file in images:
+            self.assertIn(f'/pr-12/{file}?v=abc123', body)
+
+    def test_pr_identity_and_stale_runs(self):
+        head = dict(sha='abc', ref='branch', repo={'id': 1})
+        pr = dict(number=12, state='open', head=head)
+        run = dict(head_sha='abc', head_branch='branch', head_repository={'id': 1}, pull_requests=[])
+        self.assertTrue(publish.same_pr(pr, run))
+        for changed in [dict(head_sha='old'), dict(head_repository={'id': 2}),
+                        dict(head_branch='other'), dict(pull_requests=[{'number': 42}])]:
+            self.assertFalse(publish.same_pr(pr, run | changed))
+        self.assertFalse(publish.same_pr(pr | {'state': 'closed'}, run))
+
+    def test_publish_creates_then_updates_only_its_own_comment(self):
+        run = dict(path='.github/workflows/pr-screenshots.yml', event='pull_request',
+                   conclusion='success', id=23, head_sha='abc', head_branch='feature',
+                   head_repository={'id': 5}, pull_requests=[])
+        pr = dict(number=7, state='open', head=dict(sha='abc', ref='feature', repo={'id': 5}))
+        artifact = dict(name='pr-screenshots-7', id=1, size_in_bytes=1024)
+        comments = [dict(id=1, user={'login': 'someone'}, body=publish.MARKER)]
+        writes = []
+
+        def api(path, body=None):
+            if body is not None:
+                writes.append(path)
+                comments.append(dict(id=2, user={'login': 'github-actions[bot]'}, body=body))
+                return
+            return {'actions/runs/23/artifacts': {'artifacts': [artifact]}, 'pulls/7': pr,
+                    'issues/7/comments?per_page=100&page=1': comments}[path]
+
+        with patch('publish.api', api), patch('publish.update_branch'), \
+                patch('publish.subprocess.check_output', return_value=archive(['Home'])):
+            publish.publish(run)
+            publish.publish(run)
+            publish.publish(run | {'head_sha': 'obsolete'})
+        self.assertEqual(writes, ['issues/7/comments', 'issues/comments/2'])
+
+    def test_weekly_retention(self):
+        now = datetime.now(timezone.utc)
+        self.assertFalse(publish.expired({'merged_at': None}, now))
+        for days in (1, 7, 8):
+            merged = (now - timedelta(days=days)).isoformat()
+            self.assertEqual(publish.expired({'merged_at': merged}, now), days > 7)
+
+    def test_snapshot_creation_replacement_race_and_cleanup(self):
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp), patch.dict(os.environ):
+            git('init', '-q', '--bare', 'remote')
+            git('init', '-q', 'runner')
+            os.chdir('runner')
+            git('remote', 'add', 'origin', '../remote')
+            update_branch(lambda _: {1: {'Home-mobile.png': b'old'}})
+            first = git('rev-parse', 'origin/pr-screenshots')
+            count = 0
+
+            def race():
+                nonlocal count
+                count += 1
+                if count == 1:
+                    with patch.dict(os.environ):
+                        update_branch(lambda _: {2: {'About-mobile.png': b'other'}})
+                return True
+
+            with patch('publish.time.sleep'):
+                update_branch(lambda _: {1: {'Profile-mobile.png': b'new'}}, race)
+            self.assertEqual(count, 2)
+            self.assertEqual(git('ls-tree', '-r', '--name-only', 'origin/pr-screenshots').splitlines(),
+                             ['pr-1/Profile-mobile.png', 'pr-2/About-mobile.png'])
+            update_branch(lambda _: {1: {}})
+            self.assertEqual(git('ls-tree', '-r', '--name-only', 'origin/pr-screenshots'), 'pr-2/About-mobile.png')
+            self.assertNotEqual(git('rev-parse', 'origin/pr-screenshots'), first)
+            self.assertNotIn('parent ', git('cat-file', '-p', 'origin/pr-screenshots'))
+            update_branch(lambda _: {2: {}})
+            self.assertEqual(git('ls-tree', 'origin/pr-screenshots'), '')
+
+
+if __name__ == '__main__':
+    unittest.main()

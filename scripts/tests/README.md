@@ -22,6 +22,21 @@ pixi run npx playwright test --config scripts/tests/playwright.config.ts --proje
 
 省略 spec 路径可运行该浏览器的完整测试。需要运行所有浏览器时，先用 `pixi run npx playwright install` 安装全部浏览器，再省略 `--project=chromium`。浏览器项目和服务器配置以 [playwright.config.ts](./playwright.config.ts) 为准。
 
+## PR 页面预览
+
+[截图任务](../../.github/workflows/pr-screenshots.yml)独立于上述真实后端测试。新建、重新打开和更新 PR 时，它对比 GitHub 测试合并提交与其第一父提交，通过 Vite 的反向依赖图选择受影响页面。公共资源、删除的依赖等无法可靠定位的改动按全部页面处理；纯文档改动不发新评论。预览使用 Chromium 和模拟社区数据，展示移动端与桌面端首屏，不代表所有交互状态或真实线上内容。新增路由时，请在[截图样例](../pr-screenshots/fixtures.mjs)中提供可直接打开的地址。
+
+本地复现（已按上文安装 Chromium，参数为相对仓库根目录的改动路径）：
+
+```sh
+pixi run node scripts/pr-screenshots/plan.mjs src/views/Profile.module.css
+pixi run node scripts/pr-screenshots/capture.mjs
+```
+
+输出在 `scripts/tests/reports/pr-screenshots/`。要预览实验室或全站，请在规划前运行 `pixi run npm run build:circuit-editor`，使 Vite 构建包含嵌入页。
+
+[发布任务](../../.github/workflows/publish-pr-screenshots.yml)合入默认分支后生效。它只运行默认分支的代码，校验截图产物和当前 PR 提交，更新同一条机器人评论。专用分支 `pr-screenshots` 首次发布时自动创建，只保留每个 PR 的最新截图；不要手工提交或禁止 Actions 对该分支强推。每周一 02:17 UTC 按 `merged_at` 清理合并**超过 7 天**的 PR，未合并的 PR 不清理。图片分支不保留父提交，以免旧图留在分支历史中；GitHub 实际回收对象的时间由平台决定。
+
 ## 文件说明
 
 ### 测试 Spec
