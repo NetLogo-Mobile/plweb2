@@ -15,18 +15,15 @@
   gap: 12px;
 }
 
-.userAvatar {
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  flex-shrink: 0;
-}
-
-.userAvatarEditable {
-  cursor: pointer;
+.profileRole {
+  display: inline-block;
+  border-radius: 5px;
+  background-color: hsla(0, 6%, 7%, 0.559);
+  color: aquamarine;
+  font-size: 0.8em;
+  font-weight: bold;
+  padding: 0.1em 7px;
+  margin: 0 3px;
 }
 
 .coverHeader {
@@ -163,10 +160,5 @@
   .settingsBtn svg {
     width: 20px;
     height: 20px;
-  }
-
-  .userAvatar {
-    width: 52px;
-    height: 52px;
   }
 }
