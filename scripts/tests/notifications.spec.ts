@@ -15,7 +15,7 @@ test.describe('通知中心 (Notifications)', () => {
     await waitForPageReady(page)
     await assertNoWhiteScreen(page)
 
-    const tabs = page.locator('.n-tabs')
+    const tabs = page.getByRole('tablist')
     await expect(tabs).toBeVisible({ timeout: 10000 })
   })
 
@@ -94,9 +94,10 @@ test.describe('通知中心 (Notifications)', () => {
     await waitForPageReady(page)
     await page.waitForTimeout(2000)
 
-    const tabPanes = page.locator('.n-tab-pane')
-    const firstPane = tabPanes.first()
-    await expect(firstPane).toBeVisible({ timeout: 5000 })
+    const allTab = page.getByRole('tab', { name: '全部' })
+    await expect(allTab).toBeVisible({ timeout: 5000 })
+    await expect(allTab).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('tabpanel')).toBeVisible({ timeout: 5000 })
   })
 
   test('切换通知分类标签不白屏', async ({ page }) => {
@@ -106,18 +107,68 @@ test.describe('通知中心 (Notifications)', () => {
     const tabLabels = ['系统消息', '回复和评论', '关注和粉丝', '作品', '管理通知']
 
     for (const label of tabLabels) {
-      const tab = page.locator('.n-tabs-tab', { hasText: label })
-      if (await tab.isVisible()) {
-        await tab.click()
-        await page.waitForTimeout(1500)
+      const tab = page.getByRole('tab', { name: label })
+      await expect(tab).toBeVisible({ timeout: 5000 })
+      await tab.click()
+      await page.waitForTimeout(1500)
 
-        await assertNoWhiteScreen(page)
-
-        const activeTab = page.locator('.n-tabs-tab--active')
-        const activeText = await activeTab.textContent()
-        expect(activeText).toBeTruthy()
-      }
+      await assertNoWhiteScreen(page)
+      await expect(tab).toHaveAttribute('aria-selected', 'true')
     }
+  })
+
+  test('通知列表按日期插入日期分隔条', async ({ page }) => {
+    const base = new Date(2026, 11, 26, 12).getTime()
+    const oneDay = 24 * 60 * 60 * 1000
+    const message = (id: string, timestamp: number, content: string) => ({
+      ID: id,
+      CategoryID: 1,
+      Fields: { Content: content },
+      Handled: 0,
+      Numbers: {},
+      TargetID: '',
+      TemplateID: 'unknown-template',
+      Timestamp: timestamp,
+      TimestampInitial: timestamp,
+      Unread: 0,
+      UserAvatar: 0,
+      UserNames: [],
+      Users: [],
+    })
+
+    let requestCount = 0
+    await page.route('**/api/Messages/GetMessages', async (route) => {
+      requestCount += 1
+      const { CategoryID } = route.request().postDataJSON() as { CategoryID: number }
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          Status: 200,
+          Message: '',
+          Data: {
+            Messages:
+              CategoryID === 0 && requestCount === 1
+                ? [
+                    message('newer-notice', base, 'Newer notice'),
+                    message('older-notice', base - oneDay, 'Older notice'),
+                  ]
+                : [],
+            Templates: [],
+          },
+        }),
+      })
+    })
+
+    await page.goto('/#/n')
+    await waitForPageReady(page)
+
+    await expect(page.getByText('Newer notice')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByText('Older notice')).toBeVisible()
+
+    const separator = page.getByTestId('notification-date-separator')
+    await expect(separator).toHaveCount(1)
+    await expect(separator).toContainText('12/25')
   })
 
   test('从底部导航进入通知页', async ({ page }) => {

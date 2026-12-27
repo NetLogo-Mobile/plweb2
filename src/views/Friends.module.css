@@ -1,11 +1,37 @@
 .list {
   width: 100%;
+  height: calc(100dvh - 100px - env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  background-color: #ccc3;
 }
 
 .item {
-  position: absolute;
-  width: 100%;
-  height: calc(100% - 160px);
+  height: 100%;
   overflow-x: hidden;
-  background-color: #ccc3;
+}
+
+.filterButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: #f1f1f1;
+  color: #333;
+  font-size: 0.9em;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filterLabel {
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chevron {
+  flex: 0 0 auto;
 }

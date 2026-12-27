@@ -7,7 +7,7 @@ import ActionSheet from '../../components/popup/actionSheet.tsx'
  * @param onSelect - Called with the selected action's index.
  */
 export default function showActionSheet(
-  options: { label: string }[],
+  options: { label: string; color?: string }[],
   onSelect: (idx: number) => void,
 ) {
   const div = document.createElement('div')

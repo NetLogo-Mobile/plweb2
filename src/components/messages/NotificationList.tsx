@@ -12,6 +12,7 @@ import { useI18n } from 'vue-i18n'
 import storageManager from '@storage/index.ts'
 import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import type { Message, MessageTemplate } from '@services/../pl-serve-type-main/type/main'
+import styles from './NotificationList.module.css'
 
 type NotificationMessage = Message & {
   id?: string
@@ -20,13 +21,42 @@ type NotificationMessage = Message & {
   msg_type: number
 }
 
+function toLocalDateKey(timestamp: number) {
+  const date = new Date(timestamp)
+  if (Number.isNaN(date.getTime())) return ''
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`
+}
+
+const INTL_LOCALE_BY_APP_LANGUAGE: Record<string, string> = {
+  Chinese: 'zh-CN',
+  English: 'en-US',
+  German: 'de-DE',
+  Japanese: 'ja-JP',
+  French: 'fr-FR',
+}
+
+function formatSeparatorDate(timestamp: number, appLanguage: string) {
+  const date = new Date(timestamp)
+  if (Number.isNaN(date.getTime())) return ''
+  // main.ts keeps <html lang> synchronized with the app language as a BCP-47 tag.
+  const locale =
+    document.documentElement.lang || INTL_LOCALE_BY_APP_LANGUAGE[appLanguage] || 'en'
+  const dayMonth = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }).format(
+    date,
+  )
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date)
+  return `${dayMonth} ${weekday}`
+}
+
 export default defineComponent({
   name: 'NotificationList',
   props: {
     CategoryID: { type: Number, required: true },
+    active: { type: Boolean, default: true },
   },
   setup(props) {
     onActivated(() => {
+      if (!props.active) return
       window.$Logger.logPageView({
         pageLink: `/Social/Notifications/${props.CategoryID}/`,
         timeStamp: Date.now(),
@@ -239,13 +269,35 @@ export default defineComponent({
         initialItems={items.value}
         onLoad={handleLoad}
         v-slots={{
-          default: ({ items: visibleItems }: { items: unknown[] }) =>
-            (visibleItems as NotificationMessage[]).map((item, index) => (
-              <div key={item.ID || item.id || index}>
-                <Notification notification={item} />
-                <NDivider style={{ margin: 0 }} />
-              </div>
-            )),
+          default: ({ items: visibleItems }: { items: unknown[] }) => {
+            const notifications = visibleItems as NotificationMessage[]
+            let previousDateKey: string | null = null
+            return notifications.map((item, index) => {
+              const dateKey = toLocalDateKey(item.Timestamp)
+              const separatorLabel =
+                previousDateKey !== null && dateKey !== previousDateKey
+                  ? formatSeparatorDate(item.Timestamp, locale.value)
+                  : ''
+              previousDateKey = dateKey
+              const nextItem = notifications[index + 1]
+              const nextDateKey = nextItem ? toLocalDateKey(nextItem.Timestamp) : ''
+              const nextStartsNewDate = nextDateKey !== '' && nextDateKey !== dateKey
+              return (
+                <div key={item.ID || item.id || index}>
+                  {separatorLabel && (
+                    <div
+                      class={styles['date-separator']}
+                      data-testid="notification-date-separator"
+                    >
+                      {separatorLabel}
+                    </div>
+                  )}
+                  <Notification notification={item} />
+                  {!nextStartsNewDate && <NDivider style={{ margin: 0 }} />}
+                </div>
+              )
+            })
+          },
         }}
       />
     )

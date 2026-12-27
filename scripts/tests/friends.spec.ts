@@ -126,35 +126,35 @@ test.describe('好友/社交页 (Friends)', () => {
     await waitForPageReady(page)
     await assertNoWhiteScreen(page)
 
-    const tabs = page.locator('.n-tabs').first()
-    await expect(tabs).toBeVisible({ timeout: 10000 })
+    const filter = page.getByTestId('friends-filter')
+    await expect(filter).toBeVisible({ timeout: 10000 })
   })
 
-  test('切换好友标签不白屏', async ({ page }) => {
+  test('通过右上角筛选按钮切换好友分类不白屏', async ({ page }) => {
     await page.goto('/#/f')
     await waitForPageReady(page)
 
-    const tabLabels = ['follower', 'volunteers', 'editors', 'en', 'baned']
+    const options = [
+      { label: '粉丝', key: 'follower' },
+      { label: '志愿者', key: 'volunteers' },
+      { label: '编辑和管理员', key: 'editors' },
+      { label: '荣休编辑', key: 'retired' },
+      { label: '小黑屋', key: 'baned' },
+    ]
+    const filter = page.getByTestId('friends-filter')
 
-    for (const name of tabLabels) {
-      const tab = page
-        .locator(`.n-tabs-tab[data-name="${name}"], .n-tabs-tab`)
-        .filter({ hasText: new RegExp(name, 'i') })
-      if (await tab.isVisible().catch(() => false)) {
-        await tab.click()
-        await page.waitForTimeout(1500)
-        await assertNoWhiteScreen(page)
-      } else {
-        const allTabs = page.locator('.n-tabs-tab')
-        const count = await allTabs.count()
-        for (let i = 0; i < count; i++) {
-          const t = allTabs.nth(i)
-          await t.click()
-          await page.waitForTimeout(1000)
-          await assertNoWhiteScreen(page)
-        }
-        break
-      }
+    for (const { label, key } of options) {
+      await expect(filter).toBeVisible()
+      await filter.click()
+
+      const dialog = page.getByRole('dialog', { name: new RegExp(label) })
+      await expect(dialog).toBeVisible()
+      await dialog.getByRole('button', { name: label }).click()
+      await page.waitForTimeout(1500)
+
+      await assertNoWhiteScreen(page)
+      await expect(page.getByTestId(`friends-list-${key}`)).toBeVisible()
+      await expect(filter).toContainText(label)
     }
   })
 
