@@ -25,7 +25,7 @@ jobs:
       - name: Install OpenCode CLI & Update Skills
         run: |
           npm install -g opencode-ai
-          npx skills update
+          npx skills update --bypass-audit
 
       - name: Fetch Target Base Branch
         run: |

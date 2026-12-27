@@ -116,6 +116,17 @@ export default {
     specialStar: 'Starifié',
   },
   profile: {
+    roles: {
+      user: 'Utilisateur',
+      Oldtimer: 'Membre de longue date',
+      Volunteer: 'Bénévole',
+      Junior: 'Membre junior',
+      Emeritus: 'Membre émérite',
+      Editor: 'Éditeur',
+      Administrator: 'Administrateur',
+      Banned: 'Banni',
+      Teacher: 'Enseignant',
+    },
     fans: 'C-Abonnés {count}',
     follows: 'C-Abonnements {count}',
     coverTip: "Cliquez pour afficher l'œuvre de couverture",
@@ -577,6 +588,7 @@ export default {
     copyExternalLink: 'Copier le lien de partage',
     changeCover: 'Changer la couverture',
     editWork: "Modifier l'œuvre",
+    unsupportedExperiment: "Cette expérience n'est pas encore prise en charge dans le laboratoire web",
   },
   date: {
     justNow: "À l'instant",

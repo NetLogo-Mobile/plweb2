@@ -111,6 +111,17 @@ export default {
     specialStar: '星标',
   },
   profile: {
+    roles: {
+      user: '用户',
+      Oldtimer: '元老',
+      Volunteer: '志愿者',
+      Junior: '初级成员',
+      Emeritus: '荣休成员',
+      Editor: '编辑',
+      Administrator: '管理员',
+      Banned: '已封禁',
+      Teacher: '教师',
+    },
     fans: 'C-粉丝 {count}', // C- marks an already-localized label for TagLarger.
     follows: 'C-关注 {count}', // TagLarger strips this prefix before display.
     coverTip: '点击进入封面作品',
@@ -550,6 +561,7 @@ export default {
     copyExternalLink: '复制外部链接',
     changeCover: '更换封面',
     editWork: '编辑作品',
+    unsupportedExperiment: '该实验暂不支持在网页端打开',
   },
   date: {
     justNow: '刚刚',

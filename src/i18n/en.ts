@@ -114,6 +114,17 @@ export default {
     specialStar: 'Starred',
   },
   profile: {
+    roles: {
+      user: 'User',
+      Oldtimer: 'Longtime Member',
+      Volunteer: 'Volunteer',
+      Junior: 'Junior Member',
+      Emeritus: 'Emeritus Member',
+      Editor: 'Editor',
+      Administrator: 'Administrator',
+      Banned: 'Banned',
+      Teacher: 'Teacher',
+    },
     fans: 'C-followers {count}', // C- marks an already-localized label for TagLarger.
     follows: 'C-following {count}', // TagLarger strips this prefix before display.
     coverTip: 'Click to enter cover works',
@@ -567,6 +578,7 @@ export default {
     copyExternalLink: 'Copy External Link',
     changeCover: 'Change Cover',
     editWork: 'Edit Work',
+    unsupportedExperiment: 'This experiment is not supported in the web lab yet',
   },
   date: {
     justNow: 'Just now',

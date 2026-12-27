@@ -116,6 +116,17 @@ export default {
     specialStar: 'Markierte',
   },
   profile: {
+    roles: {
+      user: 'Nutzer',
+      Oldtimer: 'Langjähriges Mitglied',
+      Volunteer: 'Freiwilliger',
+      Junior: 'Junior-Mitglied',
+      Emeritus: 'Ehrenmitglied',
+      Editor: 'Redakteur',
+      Administrator: 'Administrator',
+      Banned: 'Gesperrt',
+      Teacher: 'Lehrkraft',
+    },
     fans: 'C-Follower {count}',
     follows: 'C-Folgen {count}',
     coverTip: 'Zum Anzeigen des Cover-Werks klicken',
@@ -584,6 +595,7 @@ export default {
     copyExternalLink: 'Externen Link kopieren',
     changeCover: 'Cover ändern',
     editWork: 'Werk bearbeiten',
+    unsupportedExperiment: 'Dieses Experiment wird im Weblabor noch nicht unterstützt',
   },
   date: {
     justNow: 'Gerade eben',
