@@ -144,8 +144,16 @@ def previous_comment(number):
 
 
 def publish(run):
+    repo = run.get('head_repository') or {}
+    actor = run.get('actor') or {}
+    triggered = run.get('triggering_actor') or actor
     if (run['path'] != '.github/workflows/pr-screenshots.yml' or run['event'] != 'pull_request'
-            or run['conclusion'] != 'success' or not run['head_repository']):
+            or run['conclusion'] != 'success'
+            or repo.get('full_name') not in (None, REPO)
+            or (repo.get('id') is not None and repo['id'] != int(os.environ.get('PROJECT_REPO_ID', 0)))
+            or (actor.get('login') is not None and triggered.get('login') is not None
+                and actor['login'] != triggered['login'])
+            or (run.get('actor') is not None and run.get('run_attempt', 1) != 1)):
         return
     artifacts = api(f"actions/runs/{run['id']}/artifacts")['artifacts']
     artifact, = [item for item in artifacts if item['name'].startswith('pr-screenshots-')]

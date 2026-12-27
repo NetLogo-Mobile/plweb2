@@ -51,10 +51,12 @@ class PreviewTests(unittest.TestCase):
         self.assertFalse(publish.same_pr(pr | {'state': 'closed'}, run))
 
     def test_publish_creates_then_updates_only_its_own_comment(self):
+        repo = dict(full_name='NetLogo-Mobile/plweb2', id=1097564452)
         run = dict(path='.github/workflows/pr-screenshots.yml', event='pull_request',
                    conclusion='success', id=23, head_sha='abc', head_branch='feature',
-                   head_repository={'id': 5}, pull_requests=[])
-        pr = dict(number=7, state='open', head=dict(sha='abc', ref='feature', repo={'id': 5}))
+                   head_repository=repo, pull_requests=[], run_attempt=1,
+                   actor=dict(login='maintainer'), triggering_actor=dict(login='maintainer'))
+        pr = dict(number=7, state='open', head=dict(sha='abc', ref='feature', repo=repo))
         artifact = dict(name='pr-screenshots-7', id=1, size_in_bytes=1024)
         comments = [dict(id=1, user={'login': 'someone'}, body=publish.MARKER)]
         writes = []
@@ -67,11 +69,16 @@ class PreviewTests(unittest.TestCase):
             return {'actions/runs/23/artifacts': {'artifacts': [artifact]}, 'pulls/7': pr,
                     'issues/7/comments?per_page=100&page=1': comments}[path]
 
-        with patch('publish.api', api), patch('publish.update_branch'), \
+        with patch.dict(os.environ, REPO=repo['full_name'], PROJECT_REPO_ID=str(repo['id'])), \
+                patch.object(publish, 'REPO', repo['full_name']), patch('publish.api', api), \
+                patch('publish.update_branch'), \
                 patch('publish.subprocess.check_output', return_value=archive(['Home'])):
             publish.publish(run)
             publish.publish(run)
             publish.publish(run | {'head_sha': 'obsolete'})
+            publish.publish(run | {'run_attempt': 2})
+            publish.publish(run | {'head_repository': dict(id=5, full_name='other/project')})
+            publish.publish(run | {'triggering_actor': dict(login='other')})
         self.assertEqual(writes, ['issues/7/comments', 'issues/comments/2'])
 
     def test_weekly_retention(self):
