@@ -1,148 +1,114 @@
-import io
 import json
 import os
 import struct
 import tempfile
 import unittest
-import zipfile
 from contextlib import chdir
-from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from unittest.mock import patch
 
 import publish
-from publish import git, update_branch
+
+SHA = 'a' * 40
 
 
-def archive(frames, extra=False):
-    manifest = frames if isinstance(frames, dict) else {device: frames for device in publish.DEVICES}
-    stream = io.BytesIO()
-    with zipfile.ZipFile(stream, 'w') as output:
-        output.writestr('views.json', json.dumps(manifest))
-        for device, (width, height) in publish.DEVICES.items():
-            for name in manifest.get(device, []):
-                header = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', width, height + 500)
-                output.writestr(f'{name}-{device}.png', header + b'IEND\xaeB`\x82')
-        if extra:
-            output.writestr('../unexpected.txt', '')
-    return stream.getvalue()
+def directory(frames, account='小临BOT6', extra=None, sha=SHA):
+    """Writes a screenshot directory: frames maps a device to its frame names."""
+    manifest = {'sha': sha, 'account': account}
+    root = Path(tempfile.mkdtemp())
+    for device, (width, height) in publish.DEVICES.items():
+        names = frames.get(device, []) if isinstance(frames, dict) else frames
+        manifest[device] = names
+        for name in names:
+            header = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', width, height)
+            (root / f'{name}-{device}.png').write_bytes(header + b'IEND\xaeB`\x82')
+    (root / 'views.json').write_text(json.dumps(manifest))
+    for name in extra or []:
+        (root / name).write_text('x')
+    return root
 
 
-class PreviewTests(unittest.TestCase):
-    def test_archive_and_comment(self):
-        with self.assertRaises(ValueError):
-            publish.read_images(archive(['../Home']))
-        with self.assertRaises(ValueError):
-            publish.read_images(archive(['Home'], extra=True))
-        with self.assertRaises(ValueError):
-            publish.read_images(archive({'mobile': ['Home']}))
-        self.assertEqual(publish.read_images(archive([])), {})
-        images = publish.read_images(
-            archive({'mobile': ['Profile', 'Home-comments', 'Home-comments-p2'], 'desktop': ['Profile', 'Home-comments']})
-        )
-        body = publish.comment(12, 'abc123', images)
+class PublishTests(unittest.TestCase):
+    def test_only_generated_full_viewport_pngs_are_accepted(self):
+        missing_device = directory(['Home'])
+        manifest = json.loads((missing_device / 'views.json').read_text())
+        del manifest['desktop']
+        (missing_device / 'views.json').write_text(json.dumps(manifest))
+        for bad in [directory(['../Home']), directory(['Home'], extra=['notes.txt']),
+                    missing_device, directory(['Home'], sha='abc'),
+                    directory(['Home'], extra=['Home-p2-desktop.png'])]:
+            with self.assertRaises((ValueError, KeyError, FileNotFoundError)):
+                publish.read_images(bad)
+        manifest, images = publish.read_images(directory(
+            {'mobile': ['Profile', 'Home-p2', 'Home-p3'], 'desktop': ['Profile', 'Home-p2']}))
+        self.assertEqual(manifest['sha'], SHA)
+        self.assertEqual(len(images), 5)
+
+    def test_comment_lists_first_screens_and_collapses_scrolled_frames(self):
+        manifest = {'sha': SHA, 'account': '小临*BOT6'}
+        urls = {f'{name}-{device}.png': f'https://img/{name}-{device}'
+                for device in publish.DEVICES
+                for name in ['Profile', 'Home', 'Home-p2', 'Home-p3']}
+        body = publish.comment(manifest, urls)
         self.assertTrue(body.startswith(publish.MARKER))
-        self.assertEqual(body.count('!['), 5)
-        self.assertIn('`Home-comments`', body)
-        self.assertIn('Home-comments-p2-mobile.png', body)
-        self.assertEqual(body.count('Home-comments-p2-mobile.png'), 2)
-        for file in images:
-            self.assertIn(f'/pr-12/{file}?v=abc123', body)
+        self.assertIn(f'`{SHA[:8]}`', body)
+        self.assertIn('**小临\\*BOT6**', body)
+        first, scrolled = body.split('<details>')
+        self.assertEqual(first.count('<img '), 4)
+        self.assertIn('| `Home` |', first)
+        self.assertNotIn('Home-p2', first)
+        self.assertEqual(scrolled.count('<img '), 4)
+        self.assertIn('滚动续屏（4 张）', scrolled)
+        self.assertNotIn('| `Profile` |', scrolled)
+        self.assertIn('width="260"', body)
+        self.assertIn('width="520"', body)
+        self.assertIn('未配置账号凭据', publish.comment({'sha': SHA, 'account': ''}, urls))
+        self.assertIn('没有需要截图的页面改动', publish.comment({'sha': SHA, 'account': ''}, {}))
 
-    def test_image_must_be_full_height_viewport_width_png(self):
-        def stream(mobile_width=390, mobile_height=844, suffix=b'IEND\xaeB`\x82'):
-            buffer = io.BytesIO()
-            with zipfile.ZipFile(buffer, 'w') as output:
-                output.writestr('views.json', '{"mobile":["Home"],"desktop":["Home"]}')
-                for device, (expected_width, expected_height) in publish.DEVICES.items():
-                    width = mobile_width if device == 'mobile' else expected_width
-                    height = mobile_height if device == 'mobile' else expected_height + 500
-                    payload = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', width, height)
-                    output.writestr(f'Home-{device}.png', payload + suffix)
-            return buffer.getvalue()
-
-        publish.read_images(stream())
-        for width, height, suffix in [(200, 844, b'IEND\xaeB`\x82'), (390, 500, b'IEND\xaeB`\x82'),
-                                      (390, 844, b'not-a-png')]:
-            with self.assertRaises(ValueError):
-                publish.read_images(stream(width, height, suffix))
-
-    def test_pr_identity_and_stale_runs(self):
-        head = dict(sha='abc', ref='branch', repo={'id': 1})
-        pr = dict(number=12, state='open', head=head)
-        run = dict(head_sha='abc', head_branch='branch', head_repository={'id': 1}, pull_requests=[])
-        self.assertTrue(publish.same_pr(pr, run))
-        for changed in [dict(head_sha='old'), dict(head_repository={'id': 2}),
-                        dict(head_branch='other'), dict(pull_requests=[{'number': 42}])]:
-            self.assertFalse(publish.same_pr(pr, run | changed))
-        self.assertFalse(publish.same_pr(pr | {'state': 'closed'}, run))
-
-    def test_publish_creates_then_updates_only_its_own_comment(self):
+    def test_publish_uploads_then_creates_or_updates_its_own_comment(self):
         repo = dict(full_name='NetLogo-Mobile/plweb2', id=1097564452)
-        run = dict(path='.github/workflows/pr-screenshots.yml', event='pull_request',
-                   conclusion='success', id=23, head_sha='abc', head_branch='feature',
-                   head_repository=repo, pull_requests=[], run_attempt=1,
-                   actor=dict(login='maintainer'), triggering_actor=dict(login='maintainer'))
-        pr = dict(number=7, state='open', head=dict(sha='abc', ref='feature', repo=repo))
-        artifact = dict(name='pr-screenshots-7', id=1, size_in_bytes=1024)
-        comments = [dict(id=1, user={'login': 'someone'}, body=publish.MARKER)]
+        event = {'pull_request': dict(number=7, head=dict(sha=SHA))}
+        comments = [dict(id=1, user={'login': 'someone'}, body=publish.MARKER + 'x')]
         writes = []
+        uploaded = []
 
-        def api(path, body=None):
+        def api(path, body=None, method=None):
             if body is not None:
                 writes.append(path)
-                comments.append(dict(id=2, user={'login': 'github-actions[bot]'}, body=body))
+                comments.append(dict(id=2, user={'login': 'github-actions[bot]'}, body=body['body']))
                 return
-            return {'actions/runs/23/artifacts': {'artifacts': [artifact]}, 'pulls/7': pr,
+            return {'': repo, 'pulls/7': {'head': {'sha': SHA}},
                     'issues/7/comments?per_page=100&page=1': comments}[path]
 
-        with patch.dict(os.environ, REPO=repo['full_name'], PROJECT_REPO_ID=str(repo['id'])), \
-                patch.object(publish, 'REPO', repo['full_name']), patch('publish.api', api), \
-                patch('publish.update_branch'), \
-                patch('publish.subprocess.check_output', return_value=archive(['Home'])):
-            publish.publish(run)
-            publish.publish(run)
-            publish.publish(run | {'head_sha': 'obsolete'})
-            publish.publish(run | {'run_attempt': 2})
-            publish.publish(run | {'head_repository': dict(id=5, full_name='other/project')})
-            publish.publish(run | {'triggering_actor': dict(login='other')})
+        def upload(repository_id, name, png):
+            uploaded.append(name)
+            return f'https://img/{name}'
+
+        with patch.object(publish, 'REPO', repo['full_name']), \
+                patch.object(publish, 'api', api), patch.object(publish, 'upload', upload):
+            publish.publish(event, directory(['Home', 'Home-p2']))
+            publish.publish(event, directory(['Home']))
+            publish.publish(event, directory(['Home'], sha='b' * 40))
+        # Two runs upload their frames; the stale head uploads nothing.
+        self.assertEqual(len(uploaded), 6)
         self.assertEqual(writes, ['issues/7/comments', 'issues/comments/2'])
+        self.assertIn('### 页面预览', comments[-1]['body'])
 
-    def test_weekly_retention(self):
-        now = datetime.now(timezone.utc)
-        self.assertFalse(publish.expired({'merged_at': None}, now))
-        for days in (1, 7, 8):
-            merged = (now - timedelta(days=days)).isoformat()
-            self.assertEqual(publish.expired({'merged_at': merged}, now), days > 7)
+    def test_upload_builds_the_attachment_request(self):
+        seen = {}
 
-    def test_snapshot_creation_replacement_race_and_cleanup(self):
-        with tempfile.TemporaryDirectory() as tmp, chdir(tmp), patch.dict(os.environ):
-            git('init', '-q', '--bare', 'remote')
-            git('init', '-q', 'runner')
-            os.chdir('runner')
-            git('remote', 'add', 'origin', '../remote')
-            update_branch(lambda _: {1: {'Home-mobile.png': b'old'}})
-            first = git('rev-parse', 'origin/pr-screenshots')
-            count = 0
+        def request(url, data, headers):
+            seen.update(url=url, data=data, headers=headers)
+            return {'url': 'https://github.com/user-attachments/assets/x'}
 
-            def race():
-                nonlocal count
-                count += 1
-                if count == 1:
-                    with patch.dict(os.environ):
-                        update_branch(lambda _: {2: {'About-mobile.png': b'other'}})
-                return True
-
-            with patch('publish.time.sleep'):
-                update_branch(lambda _: {1: {'Home-comments-p2-mobile.png': b'new'}}, race)
-            self.assertEqual(count, 2)
-            self.assertEqual(git('ls-tree', '-r', '--name-only', 'origin/pr-screenshots').splitlines(),
-                             ['pr-1/Home-comments-p2-mobile.png', 'pr-2/About-mobile.png'])
-            update_branch(lambda _: {1: {}})
-            self.assertEqual(git('ls-tree', '-r', '--name-only', 'origin/pr-screenshots'), 'pr-2/About-mobile.png')
-            self.assertNotEqual(git('rev-parse', 'origin/pr-screenshots'), first)
-            self.assertNotIn('parent ', git('cat-file', '-p', 'origin/pr-screenshots'))
-            update_branch(lambda _: {2: {}})
-            self.assertEqual(git('ls-tree', 'origin/pr-screenshots'), '')
+        with patch.object(publish, 'TOKEN', 't0ken'), patch.object(publish, 'request', request):
+            url = publish.upload(1097564452, 'Home-mobile.png', b'png')
+        self.assertEqual(url, 'https://github.com/user-attachments/assets/x')
+        self.assertTrue(seen['url'].startswith('https://uploads.github.com/user-attachments/assets?'))
+        self.assertIn('repository_id=1097564452', seen['url'])
+        self.assertIn('name=Home-mobile.png', seen['url'])
+        self.assertEqual(seen['data'], b'png')
+        self.assertEqual(seen['headers']['Authorization'], 'Bearer t0ken')
 
 
 if __name__ == '__main__':

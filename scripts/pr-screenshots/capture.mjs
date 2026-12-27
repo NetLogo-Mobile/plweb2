@@ -1,26 +1,36 @@
 import { chromium } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { preview } from 'vite'
-import { prepare, readyText, routes } from './fixtures.mjs'
+import { prepare, resolveRoutes, sampleContent, signIn, waitForApiIdle } from './session.mjs'
 import { screensFor } from './screens.mjs'
 
 const views = JSON.parse(readFileSync('node_modules/.pr-views.json', 'utf8'))
 const shots = views.flatMap(screensFor)
 const output = process.env.SCREENSHOT_DIR || 'scripts/tests/reports/pr-screenshots'
-const MAX_FRAMES_PER_SCREEN = 12
-const manifest = { mobile: [], desktop: [] }
+const MAX_FRAMES_PER_SCREEN = 4
+// The backend bans clients that exceed a handful of requests per second; the app paces its
+// own requests, and pages are opened one at a time with a pause in between.
+const PAUSE_BETWEEN_PAGES_MS = 1500
+const manifest = { sha: process.env.PR_HEAD_SHA ?? '', account: '', mobile: [], desktop: [] }
 mkdirSync(output, { recursive: true })
 if (!shots.length) {
   writeFileSync(`${output}/views.json`, JSON.stringify(manifest))
   process.exit(0)
 }
 
+const session = await signIn()
+if (session) manifest.account = session.user.Nickname || session.user.ID
+const routes = resolveRoutes(await sampleContent(session))
 const sizes = { mobile: { width: 390, height: 844 }, desktop: { width: 1440, height: 900 } }
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const origin = `http://127.0.0.1:${server.httpServer.address().port}`
 
 async function takeFrame(page, shotId, device, frame) {
   const id = frame === 0 ? shotId : `${shotId}-p${frame + 1}`
+  // Loading toasts outlive the request that showed them for up to six seconds.
+  await page
+    .waitForFunction(() => !document.querySelector('.n-message'), null, { timeout: 6500 })
+    .catch(() => {})
   await page.evaluate(async () => {
     await document.fonts.ready
     await Promise.allSettled(Array.from(document.images, (img) => img.decode()))
@@ -80,12 +90,26 @@ async function captureFrames(page, shotId, device) {
     while (frame < MAX_FRAMES_PER_SCREEN) {
       const info = await scrollInfo(page, index, target)
       if (!info || info.top <= lastTop) break
-      await page.waitForTimeout(150)
+      // Scrolling an infinite list fetches its next page; let it render before the shot.
+      await waitForApiIdle(page, 500, 15000).catch(() => {})
       await takeFrame(page, shotId, device, frame++)
       lastTop = info.top
       if (info.top >= info.max - 2) break
       target = info.top + info.step
     }
+  }
+}
+
+async function ready(page, shot) {
+  await page.locator('#app #app > :visible').first().waitFor()
+  const lab = shot.view === 'CircuitLab' || shot.view === 'ElectromagnetismLab'
+  // Requests start after the first render; give them a moment before judging idleness.
+  await page.waitForTimeout(lab ? 0 : 1200)
+  await waitForApiIdle(page, 800, lab ? 60000 : 30000)
+  if (shot.view === 'CircuitLab') {
+    await page.getByTestId('circuit-startup-progress').waitFor({ state: 'hidden' })
+    if (await page.getByTestId('circuit-load-error').isVisible())
+      throw new Error('Editor failed to load')
   }
 }
 
@@ -109,28 +133,29 @@ try {
       try {
         const lab = shot.view === 'CircuitLab' || shot.view === 'ElectromagnetismLab'
         page.setDefaultTimeout(lab ? 60000 : 30000)
-        await prepare(page, origin, shot.id)
+        await prepare(page, session, shot.id)
         if (shot.view === 'About') await page.clock.install()
         await page.goto(`${origin}/#${routes[shot.view]}`, { waitUntil: 'domcontentloaded' })
-        await page.locator('#app #app > :visible').first().waitFor()
-        if (readyText[shot.view]) await page.getByText(readyText[shot.view]).first().waitFor()
+        await ready(page, shot)
         // The About page starts with five dots and reveals its version card after typing.
         if (shot.view === 'About') await page.clock.runFor(90000)
         if (lab) {
           await page.frameLocator('#app iframe').locator('canvas:visible').first().waitFor()
         }
-        if (shot.view === 'CircuitLab') {
-          await page.getByTestId('circuit-startup-progress').waitFor({ state: 'hidden' })
-          if (await page.getByTestId('circuit-load-error').isVisible())
-            throw new Error('Editor failed to load')
+        if (shot.setup) {
+          if ((await shot.setup(page)) === false) {
+            console.log(shot.id, device, 'skipped: nothing to show for this account')
+            continue
+          }
+          await waitForApiIdle(page, 800, 30000)
         }
-        if (shot.setup) await shot.setup(page)
         await captureFrames(page, shot.id, device)
       } catch (error) {
         console.error(shot.id, device, error)
         process.exitCode = 1
       } finally {
         await page.close()
+        await new Promise((resolve) => setTimeout(resolve, PAUSE_BETWEEN_PAGES_MS))
       }
     }
   }

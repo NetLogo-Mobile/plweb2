@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import test from 'node:test'
-import { routes } from './fixtures.mjs'
+import { routes } from './session.mjs'
 import { affectedViews, webChanges } from './plan.mjs'
 import { SCREENS } from './screens.mjs'
 

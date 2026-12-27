@@ -1,7 +1,8 @@
 // Known view states captured for each affected route. Keep this registry in sync
 // with new tabs/dialogs: file changes locate a route, and every known state of that
 // route is rendered so changes outside the first viewport or initial tab are visible.
-// Screenshot ids are `<View>-<state>` (or a standalone popup name).
+// Screenshot ids are `<View>-<state>` (or a standalone popup name). A setup that
+// returns false skips the state when the live account has nothing to show for it.
 
 const clickTab = async (page, index, label) => {
   await page.locator('.n-tabs-tab').nth(index).click()
@@ -74,10 +75,14 @@ export const SCREENS = {
     {
       id: 'Editor-work',
       view: 'Editor',
+      // Opens the account's first work; accounts without works have no work editor to show.
       setup: async (page) => {
         await openEditorSidebar(page)
-        await page.locator('aside').getByText('探索电磁感应', { exact: true }).first().click()
+        const work = page.locator('aside [class*="work-item"]').first()
+        if (!(await work.count())) return false
+        await work.click()
         await page.locator('.md-editor').waitFor()
+        return true
       },
     },
   ],

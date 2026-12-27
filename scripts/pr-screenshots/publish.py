@@ -1,169 +1,174 @@
-"""Publish validated PNGs from a read-only PR run, or expire merged PRs weekly."""
+"""Upload screenshots of the PR head as comment attachments and keep one bot comment current.
 
-import io
+Runs on the pull_request event with the default token only; it never executes PR code.
+"""
+
 import json
 import os
 import re
 import struct
-import subprocess
-import tempfile
-import time
-import zipfile
-from datetime import datetime, timedelta, timezone
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-BRANCH = 'pr-screenshots'
-REF = f'refs/heads/{BRANCH}'
 MARKER = '<!-- plweb-pr-screenshots -->'
 DEVICES = {'mobile': (390, 844), 'desktop': (1440, 900)}
-REPO = os.environ.get('GITHUB_REPOSITORY')
+# Scaled previews keep the table scannable; each image links to the full-size screenshot.
+WIDTH = {'mobile': 260, 'desktop': 520}
+NAME = re.compile(r'[A-Za-z][A-Za-z0-9_-]{0,80}')
+SCROLLED = re.compile(r'-p(\d+)$')
+MAX_IMAGES_BYTES = 64 * 1024**2
+MAX_COMMENT_CHARS = 65000
+UPLOAD_WORKERS = 6
+TOKEN = os.environ.get('GITHUB_TOKEN', '')
+REPO = os.environ.get('GITHUB_REPOSITORY', '')
+API = os.environ.get('GITHUB_API_URL', 'https://api.github.com')
+UPLOADS = 'https://uploads.github.com'
 
 
-def api(path, body=None):
-    args = ['gh', 'api', f'repos/{REPO}/{path}']
-    if body is None:
-        return json.loads(subprocess.check_output(args))
-    method = 'PATCH' if '/comments/' in path else 'POST'
-    subprocess.run(args + ['--method', method, '--input', '-'],
-                   input=json.dumps({'body': body}).encode(), stdout=subprocess.DEVNULL, check=True)
+def request(url, data=None, headers=None, method=None):
+    req = urllib.request.Request(url, data=data, method=method or ('POST' if data is not None else 'GET'))
+    for key, value in (headers or {}).items():
+        req.add_header(key, value)
+    with urllib.request.urlopen(req, timeout=120) as response:
+        raw = response.read()
+    return json.loads(raw) if raw else None
 
 
-def read_images(raw):
-    # Never extract, import or execute anything supplied by the PR. Only generated names
-    # and the two expected PNG sizes can reach Git or the Markdown comment.
-    with zipfile.ZipFile(io.BytesIO(raw)) as archive:
-        if sum(item.file_size for item in archive.infolist()) > 64 * 1024**2:
-            raise ValueError('Screenshot archive too large')
-        manifest = json.loads(archive.read('views.json'))
-        if not isinstance(manifest, dict) or set(manifest) != set(DEVICES):
-            raise ValueError('Invalid screenshot manifest')
-        images = {}
-        for device, (viewport_width, viewport_height) in DEVICES.items():
-            names = manifest[device]
+def api(path, body=None, method=None):
+    headers = {
+        'Authorization': f'Bearer {TOKEN}',
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+    }
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode()
+        headers['Content-Type'] = 'application/json'
+    return request(f'{API}/repos/{REPO}/{path}'.rstrip('/'), data, headers, method)
+
+
+def upload(repository_id, name, png):
+    """Uploads one image the way the comment box does and returns its permanent URL."""
+    query = urllib.parse.urlencode(
+        {'name': name, 'content_type': 'image/png', 'repository_id': repository_id})
+    result = request(
+        f'{UPLOADS}/user-attachments/assets?{query}',
+        png,
+        {
+            'Authorization': f'Bearer {TOKEN}',
+            'Accept': 'application/json',
+            'Content-Type': 'image/png',
+        },
+    )
+    if not isinstance(result.get('url'), str):
+        raise ValueError(f'Attachment upload failed: {name}')
+    return result['url']
+
+
+def read_images(directory):
+    # Only generated names and the two expected PNG sizes reach the comment.
+    directory = Path(directory)
+    files = {entry.name for entry in directory.iterdir() if entry.is_file()}
+    manifest = json.loads((directory / 'views.json').read_text())
+    if (
+        not isinstance(manifest, dict)
+        or set(manifest) != {'sha', 'account', 'mobile', 'desktop'}
+        or not re.fullmatch(r'[0-9a-f]{40}', manifest['sha'] or '')
+        or not isinstance(manifest['account'], str)
+        or len(manifest['account']) > 80
+    ):
+        raise ValueError('Invalid screenshot manifest')
+    images = {}
+    for device, (viewport_width, viewport_height) in DEVICES.items():
+        names = manifest[device]
+        if (
+            not isinstance(names, list)
+            or len(names) > 256
+            or len(set(names)) != len(names)
+            or not all(isinstance(name, str) and NAME.fullmatch(name) for name in names)
+        ):
+            raise ValueError('Invalid view names')
+        for name in names:
+            file = f'{name}-{device}.png'
+            png = (directory / file).read_bytes()
+            # Every frame keeps the viewport width; extra frames show content below the fold.
             if (
-                not isinstance(names, list)
-                or len(names) > 256
-                or len(set(names)) != len(names)
-                or not all(
-                    isinstance(name, str)
-                    and re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,80}', name)
-                    for name in names
-                )
+                not png.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR')
+                or not png.endswith(b'IEND\xaeB`\x82')
             ):
-                raise ValueError('Invalid view names')
-            for name in names:
-                file = f'{name}-{device}.png'
-                png = archive.read(file)
-                # Every frame keeps the viewport width; extra frames show content below the fold.
-                if (
-                    not png.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR')
-                    or not png.endswith(b'IEND\xaeB`\x82')
-                ):
-                    raise ValueError(f'Invalid screenshot: {file}')
-                width, height = struct.unpack('>II', png[16:24])
-                if (
-                    width < viewport_width
-                    or width > 4096
-                    or height < viewport_height
-                    or height > 20000
-                ):
-                    raise ValueError(f'Unexpected screenshot size: {file}')
-                images[file] = png
-        if sorted(archive.namelist()) != sorted(['views.json', *images]):
-            raise ValueError('Unexpected files in screenshot archive')
-        return images
+                raise ValueError(f'Invalid screenshot: {file}')
+            width, height = struct.unpack('>II', png[16:24])
+            if width != viewport_width or not viewport_height <= height <= viewport_height * 4:
+                raise ValueError(f'Unexpected screenshot size: {file}')
+            images[file] = png
+    if files != {'views.json', *images}:
+        raise ValueError('Unexpected files in screenshot directory')
+    if sum(len(png) for png in images.values()) > MAX_IMAGES_BYTES:
+        raise ValueError('Screenshots too large')
+    return manifest, images
 
 
-def same_pr(pr, run):
-    head = pr['head']
-    return (pr['state'] == 'open' and head['sha'] == run['head_sha']
-            and head['ref'] == run['head_branch'] and head['repo'] is not None
-            and head['repo']['id'] == run['head_repository']['id']
-            and (not run['pull_requests'] or any(
-                item['number'] == pr['number'] for item in run['pull_requests'])))
+def escape(text):
+    return re.sub(r'([*_`])', r'\\\1', text)
 
 
-def expired(pr, now):
-    merged = pr['merged_at']
-    return bool(merged) and datetime.fromisoformat(merged) < now - timedelta(days=7)
-
-
-def git(*args, data=None, env=None):
-    return subprocess.check_output(['git', *args], input=data, env=env).decode().strip()
-
-
-def update_branch(replacements, current=lambda: True):
-    # One parentless snapshot: deleting an image must not retain it via branch history.
-    # Use an isolated index and compare-and-swap, not a shared Actions concurrency group
-    # (GitHub can discard pending jobs in such a group when several PRs finish together).
-    with tempfile.TemporaryDirectory() as tmp:
-        index = dict(os.environ, GIT_INDEX_FILE=f'{tmp}/index')
-        for attempt in range(5):
-            old = git('ls-remote', '--refs', 'origin', REF).split('\t')[0]
-            files = {}
-            if old:
-                git('fetch', '-q', '--no-tags', '--depth=1', 'origin', REF)
-                old = git('rev-parse', 'FETCH_HEAD')
-                for line in git('ls-tree', '-r', old).splitlines():
-                    match = re.fullmatch(r'100644 blob (\w+)\tpr-([1-9]\d*)/([A-Za-z][\w-]*-(?:mobile|desktop)\.png)', line)
-                    if not match:
-                        raise ValueError('Refusing to replace unrelated branch contents')
-                    oid, number, name = match.groups()
-                    files.setdefault(int(number), {})[name] = oid
-            changes = replacements(set(files))
-            if not changes or not current():
-                return
-            for number, images in changes.items():
-                files[number] = {name: git('hash-object', '-w', '--stdin', data=png)
-                                 for name, png in images.items()}
-            git('read-tree', '--empty', env=index)
-            entries = ''.join(f'100644 {oid}\tpr-{number}/{file}\n'
-                              for number, group in files.items() for file, oid in group.items())
-            git('update-index', '--index-info', data=entries.encode(), env=index)
-            tree = git('write-tree', env=index)
-            if old and tree == git('rev-parse', f'{old}^{{tree}}'):
-                return
-            commit = git('-c', 'user.name=github-actions[bot]', '-c',
-                         'user.email=41898282+github-actions[bot]@users.noreply.github.com',
-                         'commit-tree', tree, '-m', 'Refresh PR screenshots')
-            pushed = subprocess.run(['git', 'push', f'--force-with-lease={REF}:{old}',
-                                     'origin', f'{commit}:{REF}'])
-            if pushed.returncode == 0:
-                return
-            if git('ls-remote', '--refs', 'origin', REF).split('\t')[0] == old:
-                pushed.check_returncode()
-            time.sleep(2 ** attempt)
-        raise RuntimeError('Screenshot branch kept changing')
-
-
-def comment(number, sha, images):
-    lines = [MARKER, f'### 页面预览 · `{sha[:8]}`', '']
-    if not images:
-        return '\n'.join(lines + ['当前提交没有需要截图的页面改动。'])
-    lines += ['使用示例数据渲染，点击图片可查看原图。合并超过 7 天后由每周任务清理。', '',
-              '| 页面状态 | 移动端 · 宽 390 | PC · 宽 1440 |', '| --- | --- | --- |']
-    base = f'https://raw.githubusercontent.com/{REPO}/{BRANCH}/pr-{number}'
-    frames = {}
-    for file in images:
+def comment(manifest, urls):
+    sha = manifest['sha']
+    account = escape(manifest['account'])
+    lines = [
+        MARKER,
+        f'### 页面预览 · `{sha[:8]}`',
+        '',
+        (f'以账号 **{account}** 登录线上社区后的实际页面，数据来自真实 API；'
+         if account else '未配置账号凭据，按游客视角访问线上真实 API；'),
+        '点击图片查看原图。',
+        '',
+    ]
+    # `<screen>` maps to its frames: the first screen and any scrolled frames.
+    screens = {}
+    for file in urls:
         device = 'mobile' if file.endswith('-mobile.png') else 'desktop'
         frame = file[: -len(f'-{device}.png')]
-        screen = re.sub(r'-p\d+$', '', frame)
-        frames.setdefault(screen, {name: [] for name in DEVICES})[device].append(frame)
+        screens.setdefault(SCROLLED.sub('', frame), []).append((frame, device))
+    if not screens:
+        return '\n'.join(lines + ['当前提交没有需要截图的页面改动。'])
 
-    def frame_number(frame):
-        match = re.search(r'-p(\d+)$', frame)
-        return int(match[1]) if match else 1
+    def cell(screen, device, scrolled):
+        picked = sorted(
+            (frame for frame, dev in screens[screen]
+             if dev == device and bool(SCROLLED.search(frame)) == scrolled),
+            key=lambda frame: int((SCROLLED.search(frame) or [0, 1])[1]),
+        )
+        return ''.join(
+            f'<a href="{urls[f"{frame}-{device}.png"]}">'
+            f'<img src="{urls[f"{frame}-{device}.png"]}" width="{WIDTH[device]}" '
+            f'alt="{frame} {device}"></a>'
+            for frame in picked
+        ) or '—'
 
-    for screen in sorted(frames):
-        row = [f'`{screen}`']
-        for device in DEVICES:
-            cells = []
-            for frame in sorted(frames[screen][device], key=frame_number):
-                url = f'{base}/{frame}-{device}.png?v={sha}'
-                cells.append(f'[![{frame} {device}]({url})]({url})')
-            row.append('<br>'.join(cells) or '—')
-        lines.append('| ' + ' | '.join(row) + ' |')
-    return '\n'.join(lines)
+    def table(names, scrolled):
+        return [
+            '| 页面状态 | 移动端 · 宽 390 | PC · 宽 1440 |',
+            '| --- | --- | --- |',
+            *(
+                f'| `{screen}` | {cell(screen, "mobile", scrolled)} | {cell(screen, "desktop", scrolled)} |'
+                for screen in names
+            ),
+        ]
+
+    ordered = sorted(screens)
+    lines += table(ordered, scrolled=False)
+    scrolled_screens = [screen for screen in ordered if any(SCROLLED.search(f) for f, _ in screens[screen])]
+    if scrolled_screens:
+        count = sum(sum(bool(SCROLLED.search(f)) for f, _ in screens[s]) for s in scrolled_screens)
+        lines += ['', '<details>', f'<summary>滚动续屏（{count} 张）</summary>', '',
+                  *table(scrolled_screens, scrolled=True), '', '</details>']
+    body = '\n'.join(lines)
+    if len(body) > MAX_COMMENT_CHARS:
+        raise ValueError('Comment too long')
+    return body
 
 
 def previous_comment(number):
@@ -178,45 +183,27 @@ def previous_comment(number):
         page += 1
 
 
-def publish(run):
-    repo = run.get('head_repository') or {}
-    actor = run.get('actor') or {}
-    triggered = run.get('triggering_actor') or actor
-    if (run['path'] != '.github/workflows/pr-screenshots.yml' or run['event'] != 'pull_request'
-            or run['conclusion'] != 'success'
-            or repo.get('full_name') not in (None, REPO)
-            or (repo.get('id') is not None and repo['id'] != int(os.environ.get('PROJECT_REPO_ID', 0)))
-            or (actor.get('login') is not None and triggered.get('login') is not None
-                and actor['login'] != triggered['login'])
-            or (run.get('actor') is not None and run.get('run_attempt', 1) != 1)):
+def publish(event, directory):
+    number = event['pull_request']['number']
+    manifest, images = read_images(directory)
+    head = api(f'pulls/{number}')['head']['sha']
+    if head != manifest['sha']:
+        print(f'Skipping screenshots of {manifest["sha"][:8]}; PR head is {head[:8]}')
         return
-    artifacts = api(f"actions/runs/{run['id']}/artifacts")['artifacts']
-    artifact, = [item for item in artifacts if item['name'].startswith('pr-screenshots-')]
-    # Fork runs can have an empty pull_requests array. Treat the artifact number as a hint only.
-    number = int(re.fullmatch(r'pr-screenshots-([1-9]\d*)', artifact['name'])[1])
-
-    def current():
-        return same_pr(api(f'pulls/{number}'), run)
-
-    if not current():
-        print('Ignoring stale or unrelated PR run')
-        return
-    if artifact['size_in_bytes'] > 64 * 1024**2:
-        raise ValueError('Screenshot artifact too large')
-    images = read_images(subprocess.check_output(
-        ['gh', 'api', f"repos/{REPO}/actions/artifacts/{artifact['id']}/zip"]))
+    repository_id = api('')['id']
+    with ThreadPoolExecutor(UPLOAD_WORKERS) as pool:
+        urls = dict(zip(images, pool.map(lambda item: upload(repository_id, *item), images.items())))
     previous = previous_comment(number)
     if not images and not previous:
         return
-    update_branch(lambda _: {number: images}, current)
-    if current():
-        endpoint = f'issues/comments/{previous}' if previous else f'issues/{number}/comments'
-        api(endpoint, comment(number, run['head_sha'], images))
+    body = comment(manifest, urls)
+    if previous:
+        api(f'issues/comments/{previous}', {'body': body}, 'PATCH')
+    else:
+        api(f'issues/{number}/comments', {'body': body})
+    print(f'Published {len(images)} screenshots for {manifest["sha"][:8]}')
 
 
 if __name__ == '__main__':
-    if os.environ['GITHUB_EVENT_NAME'] == 'workflow_run':
-        publish(json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text())['workflow_run'])
-    elif os.environ['GITHUB_EVENT_NAME'] == 'schedule':
-        now = datetime.now(timezone.utc)
-        update_branch(lambda numbers: {n: {} for n in numbers if expired(api(f'pulls/{n}'), now)})
+    publish(json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text()),
+            os.environ.get('SCREENSHOT_DIR', 'pr-images'))
