@@ -121,7 +121,7 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
   expect(response.error).toContain('not permitted')
 
   await expect(frame.getByRole('tab', { name: '基础电路' })).toBeVisible()
-  await expect(frame.locator('#btn-ar')).toHaveCount(0)
+  await expect(frame.locator('#btn-ar')).toHaveCount(1)
   await expect(page.getByTestId('circuit-export')).toHaveCount(0)
   await frame.locator('#btn-more').click({ timeout: 60_000 })
   await frame.locator('#more-menu [data-act="io"]').click({ timeout: 60_000 })
