@@ -235,7 +235,8 @@ export default defineComponent({
         throw new CircuitLoadError('document', t('circuitLab.invalidDocument'), false)
       }
       try {
-        await editor.load(document)
+        const meta = summary.Data && typeof summary.Data === 'object' ? summary.Data : undefined
+        await editor.load(document, meta)
       } catch (cause) {
         throw thrownFailure('import', cause)
       }
