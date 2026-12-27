@@ -83,6 +83,6 @@ jobs:
           path: pr-images
       - name: Attach the screenshots to the PR conversation
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           SCREENSHOT_DIR: ${{ github.workspace }}/pr-images
         run: python3 -I scripts/pr-screenshots/publish.py
