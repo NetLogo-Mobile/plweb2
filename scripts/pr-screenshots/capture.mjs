@@ -2,7 +2,7 @@ import { chromium } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { preview } from 'vite'
 import { prepare, resolveRoutes, sampleContent, signIn, waitForApiIdle } from './session.mjs'
-import { screensFor } from './screens.mjs'
+import { LOGIN_REQUIRED, screensFor } from './screens.mjs'
 
 const views = JSON.parse(readFileSync('node_modules/.pr-views.json', 'utf8'))
 const shots = views.flatMap(screensFor)
@@ -120,6 +120,11 @@ try {
   })
   for (const shot of shots.sort((a, b) => a.id.localeCompare(b.id))) {
     if (!Object.hasOwn(routes, shot.view)) throw new Error(`Add a screenshot route for ${shot.id}`)
+    // Guests only see a login prompt on these views, which is not worth a screenshot.
+    if (!session && LOGIN_REQUIRED.has(shot.view)) {
+      console.log(shot.id, 'skipped: sign-in required')
+      continue
+    }
     for (const [device, viewport] of Object.entries(sizes)) {
       const mobile = device === 'mobile'
       const page = await browser.newPage({

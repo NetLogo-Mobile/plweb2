@@ -27,6 +27,9 @@ const tabs = (view, states) => [
   })),
 ]
 
+// Views that only exist for a signed-in account; guests see a login prompt instead.
+export const LOGIN_REQUIRED = new Set(['Notifications', 'Friends', 'Settings', 'Editor'])
+
 export const SCREENS = {
   Home: [{ id: 'Home', view: 'Home' }],
   BlackHole: [{ id: 'BlackHole', view: 'BlackHole' }],
