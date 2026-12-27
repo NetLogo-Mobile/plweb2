@@ -34,19 +34,40 @@ def read_images(raw):
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
         if sum(item.file_size for item in archive.infolist()) > 64 * 1024**2:
             raise ValueError('Screenshot archive too large')
-        views = json.loads(archive.read('views.json'))
-        if not isinstance(views, list) or len(views) > 64 or not all(
-            re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,63}', name) for name in views
-        ):
-            raise ValueError('Invalid view names')
+        manifest = json.loads(archive.read('views.json'))
+        if not isinstance(manifest, dict) or set(manifest) != set(DEVICES):
+            raise ValueError('Invalid screenshot manifest')
         images = {}
-        for name in sorted(views):
-            for device, size in DEVICES.items():
+        for device, (viewport_width, viewport_height) in DEVICES.items():
+            names = manifest[device]
+            if (
+                not isinstance(names, list)
+                or len(names) > 256
+                or len(set(names)) != len(names)
+                or not all(
+                    isinstance(name, str)
+                    and re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]{0,80}', name)
+                    for name in names
+                )
+            ):
+                raise ValueError('Invalid view names')
+            for name in names:
                 file = f'{name}-{device}.png'
                 png = archive.read(file)
-                header = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', *size)
-                if not png.startswith(header) or not png.endswith(b'IEND\xaeB`\x82'):
+                # Every frame keeps the viewport width; extra frames show content below the fold.
+                if (
+                    not png.startswith(b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR')
+                    or not png.endswith(b'IEND\xaeB`\x82')
+                ):
                     raise ValueError(f'Invalid screenshot: {file}')
+                width, height = struct.unpack('>II', png[16:24])
+                if (
+                    width < viewport_width
+                    or width > 4096
+                    or height < viewport_height
+                    or height > 20000
+                ):
+                    raise ValueError(f'Unexpected screenshot size: {file}')
                 images[file] = png
         if sorted(archive.namelist()) != sorted(['views.json', *images]):
             raise ValueError('Unexpected files in screenshot archive')
@@ -84,7 +105,7 @@ def update_branch(replacements, current=lambda: True):
                 git('fetch', '-q', '--no-tags', '--depth=1', 'origin', REF)
                 old = git('rev-parse', 'FETCH_HEAD')
                 for line in git('ls-tree', '-r', old).splitlines():
-                    match = re.fullmatch(r'100644 blob (\w+)\tpr-([1-9]\d*)/([A-Za-z]\w*-(?:mobile|desktop)\.png)', line)
+                    match = re.fullmatch(r'100644 blob (\w+)\tpr-([1-9]\d*)/([A-Za-z][\w-]*-(?:mobile|desktop)\.png)', line)
                     if not match:
                         raise ValueError('Refusing to replace unrelated branch contents')
                     oid, number, name = match.groups()
@@ -120,13 +141,27 @@ def comment(number, sha, images):
     if not images:
         return '\n'.join(lines + ['当前提交没有需要截图的页面改动。'])
     lines += ['使用示例数据渲染，点击图片可查看原图。合并超过 7 天后由每周任务清理。', '',
-              '| 页面 | 移动端 · 390 × 844 | PC · 1440 × 900 |', '| --- | --- | --- |']
+              '| 页面状态 | 移动端 · 宽 390 | PC · 宽 1440 |', '| --- | --- | --- |']
     base = f'https://raw.githubusercontent.com/{REPO}/{BRANCH}/pr-{number}'
-    for name in sorted({file.split('-')[0] for file in images}):
-        row = [f'`{name}`']
+    frames = {}
+    for file in images:
+        device = 'mobile' if file.endswith('-mobile.png') else 'desktop'
+        frame = file[: -len(f'-{device}.png')]
+        screen = re.sub(r'-p\d+$', '', frame)
+        frames.setdefault(screen, {name: [] for name in DEVICES})[device].append(frame)
+
+    def frame_number(frame):
+        match = re.search(r'-p(\d+)$', frame)
+        return int(match[1]) if match else 1
+
+    for screen in sorted(frames):
+        row = [f'`{screen}`']
         for device in DEVICES:
-            url = f'{base}/{name}-{device}.png?v={sha}'
-            row.append(f'[![{name} {device}]({url})]({url})')
+            cells = []
+            for frame in sorted(frames[screen][device], key=frame_number):
+                url = f'{base}/{frame}-{device}.png?v={sha}'
+                cells.append(f'[![{frame} {device}]({url})]({url})')
+            row.append('<br>'.join(cells) or '—')
         lines.append('| ' + ' | '.join(row) + ' |')
     return '\n'.join(lines)
 

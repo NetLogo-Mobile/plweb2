@@ -50,7 +50,7 @@ export function webChanges(files) {
   return files.filter(
     (file) =>
       !/\.md$/i.test(file) &&
-      /^(src\/|public\/|vendor\/phy-engine-web$|scripts\/pr-screenshots\/(capture|fixtures|plan)\.mjs$|scripts\/(build-with|copy)-circuit-editor\.mjs$|index\.html$|vite\.config\.ts$|package(-lock)?\.json$|\.env(\.production)?$)/.test(
+      /^(src\/|public\/|vendor\/phy-engine-web$|scripts\/pr-screenshots\/(capture|fixtures|plan|screens)\.mjs$|scripts\/(build-with|copy)-circuit-editor\.mjs$|index\.html$|vite\.config\.ts$|package(-lock)?\.json$|\.env(\.production)?$)/.test(
         file,
       ),
   )

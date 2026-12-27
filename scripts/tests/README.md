@@ -24,7 +24,7 @@ pixi run npx playwright test --config scripts/tests/playwright.config.ts --proje
 
 ## PR 页面预览
 
-[截图任务](../../.github/workflows/pr-screenshots.yml)独立于上述真实后端测试。新建、重新打开和更新 PR 时，它对比 GitHub 测试合并提交与其第一父提交，通过 Vite 的反向依赖图选择受影响页面。公共资源、删除的依赖等无法可靠定位的改动按全部页面处理；纯文档改动不发新评论。预览使用 Chromium 和模拟社区数据，展示移动端与桌面端首屏，不代表所有交互状态或真实线上内容。新增路由时，请在[截图样例](../pr-screenshots/fixtures.mjs)中提供可直接打开的地址。
+[截图任务](../../.github/workflows/pr-screenshots.yml)独立于上述真实后端测试。新建、重新打开和更新 PR 时，它对比 GitHub 测试合并提交与其第一父提交，通过 Vite 的反向依赖图选择受影响页面。公共资源、删除的依赖等无法可靠定位的改动按全部页面处理；纯文档改动不发新评论。预览使用 Chromium 和模拟社区数据，按移动端与 PC 输出受影响页面每个已知状态的全部滚动屏幕（不只首屏）。页面的内部滚动区域会逐屏截图：首屏为 `<状态>-mobile.png` / `<状态>-desktop.png`，后续屏幕依次为 `<状态>-p2-mobile.png` 等，发布评论按状态合并展示。受影响的页面会分别截取其已知状态：通知、好友、个人页和作品页的各个标签，编辑器的侧栏、作品列表与作品编辑区，以及登录弹窗和 Cookie 提示。状态定义见[截图状态表](../pr-screenshots/screens.mjs)；新增路由、标签页或弹窗时，请在[截图样例](../pr-screenshots/fixtures.mjs)和状态表中同步补充。未列入已知状态的临时交互或操作结果仍可能没有保障，也不代表真实线上内容。
 
 本地复现（已按上文安装 Chromium，参数为相对仓库根目录的改动路径）：
 

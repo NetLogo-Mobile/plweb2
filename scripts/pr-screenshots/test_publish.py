@@ -13,13 +13,14 @@ import publish
 from publish import git, update_branch
 
 
-def archive(views, extra=False):
+def archive(frames, extra=False):
+    manifest = frames if isinstance(frames, dict) else {device: frames for device in publish.DEVICES}
     stream = io.BytesIO()
     with zipfile.ZipFile(stream, 'w') as output:
-        output.writestr('views.json', json.dumps(views))
-        for name in views:
-            for device, size in publish.DEVICES.items():
-                header = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', *size)
+        output.writestr('views.json', json.dumps(manifest))
+        for device, (width, height) in publish.DEVICES.items():
+            for name in manifest.get(device, []):
+                header = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', width, height + 500)
                 output.writestr(f'{name}-{device}.png', header + b'IEND\xaeB`\x82')
         if extra:
             output.writestr('../unexpected.txt', '')
@@ -32,13 +33,38 @@ class PreviewTests(unittest.TestCase):
             publish.read_images(archive(['../Home']))
         with self.assertRaises(ValueError):
             publish.read_images(archive(['Home'], extra=True))
+        with self.assertRaises(ValueError):
+            publish.read_images(archive({'mobile': ['Home']}))
         self.assertEqual(publish.read_images(archive([])), {})
-        images = publish.read_images(archive(['Profile', 'Home']))
+        images = publish.read_images(
+            archive({'mobile': ['Profile', 'Home-comments', 'Home-comments-p2'], 'desktop': ['Profile', 'Home-comments']})
+        )
         body = publish.comment(12, 'abc123', images)
         self.assertTrue(body.startswith(publish.MARKER))
-        self.assertEqual(body.count('!['), 4)
+        self.assertEqual(body.count('!['), 5)
+        self.assertIn('`Home-comments`', body)
+        self.assertIn('Home-comments-p2-mobile.png', body)
+        self.assertEqual(body.count('Home-comments-p2-mobile.png'), 2)
         for file in images:
             self.assertIn(f'/pr-12/{file}?v=abc123', body)
+
+    def test_image_must_be_full_height_viewport_width_png(self):
+        def stream(mobile_width=390, mobile_height=844, suffix=b'IEND\xaeB`\x82'):
+            buffer = io.BytesIO()
+            with zipfile.ZipFile(buffer, 'w') as output:
+                output.writestr('views.json', '{"mobile":["Home"],"desktop":["Home"]}')
+                for device, (expected_width, expected_height) in publish.DEVICES.items():
+                    width = mobile_width if device == 'mobile' else expected_width
+                    height = mobile_height if device == 'mobile' else expected_height + 500
+                    payload = b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + struct.pack('>II', width, height)
+                    output.writestr(f'Home-{device}.png', payload + suffix)
+            return buffer.getvalue()
+
+        publish.read_images(stream())
+        for width, height, suffix in [(200, 844, b'IEND\xaeB`\x82'), (390, 500, b'IEND\xaeB`\x82'),
+                                      (390, 844, b'not-a-png')]:
+            with self.assertRaises(ValueError):
+                publish.read_images(stream(width, height, suffix))
 
     def test_pr_identity_and_stale_runs(self):
         head = dict(sha='abc', ref='branch', repo={'id': 1})
@@ -107,10 +133,10 @@ class PreviewTests(unittest.TestCase):
                 return True
 
             with patch('publish.time.sleep'):
-                update_branch(lambda _: {1: {'Profile-mobile.png': b'new'}}, race)
+                update_branch(lambda _: {1: {'Home-comments-p2-mobile.png': b'new'}}, race)
             self.assertEqual(count, 2)
             self.assertEqual(git('ls-tree', '-r', '--name-only', 'origin/pr-screenshots').splitlines(),
-                             ['pr-1/Profile-mobile.png', 'pr-2/About-mobile.png'])
+                             ['pr-1/Home-comments-p2-mobile.png', 'pr-2/About-mobile.png'])
             update_branch(lambda _: {1: {}})
             self.assertEqual(git('ls-tree', '-r', '--name-only', 'origin/pr-screenshots'), 'pr-2/About-mobile.png')
             self.assertNotEqual(git('rev-parse', 'origin/pr-screenshots'), first)

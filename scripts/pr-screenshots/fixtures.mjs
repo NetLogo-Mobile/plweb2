@@ -17,7 +17,8 @@ const User = {
   Socials: {},
 }
 const ID = '66a84559744ed757b46f8917'
-const titles = [
+const itemId = (index) => ID.slice(0, -2) + String(index).padStart(2, '0')
+const baseTitles = [
   '探索电磁感应',
   '小灯泡的串联与并联',
   '设计一个计数器',
@@ -25,16 +26,29 @@ const titles = [
   '电阻的测量',
   '磁场中的小磁针',
 ]
-const Summaries = titles.map((Subject, index) => ({
-  ID: ID.slice(0, -1) + index,
+const paragraphs = [
+  '移动磁铁，观察线圈中电流的方向和大小。',
+  '改变磁铁进入和离开线圈的速度，比较感应电流的变化。',
+  '把线圈匝数增加一倍，记录小灯泡的亮度。',
+  '调换线圈两端接线，观察电流表指针偏转方向。',
+  '保持其他条件不变，尝试使用不同磁极。',
+  '记录每一次实验数据，整理成表格并进行比较。',
+]
+const longDescription = Array.from(
+  { length: 18 },
+  (_, index) =>
+    `${index + 1}. ${paragraphs[index % paragraphs.length]} 重复第 ${Math.floor(index / paragraphs.length) + 1} 组观察。`,
+)
+const tiles = Array.from({ length: 18 }, (_, index) => ({
+  ID: itemId(index),
   ContentID: ID,
   Category: 'Experiment',
-  Subject,
+  Subject: baseTitles[index] ?? `实验示例 ${index + 1}`,
   User,
   Image: -1,
   Tags: ['精选'],
-  Description: ['移动磁铁，观察线圈中电流的方向和大小。'],
-  Comments: 1,
+  Description: paragraphs,
+  Comments: 18,
   Visits: 128,
   Stars: 16,
   Supports: 3,
@@ -42,17 +56,40 @@ const Summaries = titles.map((Subject, index) => ({
   Language: 'Chinese',
   Type: 0,
 }))
+const Relations = Array.from({ length: 18 }, (_, index) => ({
+  User: { ...User, ID: itemId(index), Nickname: `同好 ${index + 1}` },
+}))
+const Comments = Array.from({ length: 18 }, (_, index) => ({
+  ID: itemId(index),
+  UserID: index === 0 ? User.ID : itemId(index),
+  Nickname: index % 2 ? `同好 ${index}` : User.Nickname,
+  Content: `实验观察 ${index + 1}：${paragraphs[index % paragraphs.length]}`,
+  Flags: [],
+}))
+const Messages = Array.from({ length: 18 }, (_, index) => ({
+  ID: itemId(index),
+  CategoryID: 1,
+  Fields: { Content: `欢迎来到物理实验室！示例通知 ${index + 1}` },
+  Handled: 0,
+  Numbers: {},
+  TargetID: '',
+  TemplateID: '',
+  Timestamp: 1722300000,
+  Unread: 1,
+  UserNames: [],
+  Users: [],
+}))
 const Library = {
   Blocks: [
-    { Header: '精选作品', TargetLink: 'experiment://', Summaries },
+    { Header: '精选作品', TargetLink: 'experiment://', Summaries: tiles },
     {
       $type: 'Quantum.Models.Contents.TopicBlock, Quantum Models',
       Subject: '电路专题',
       TargetLink: 'experiment://',
       AuxiliaryText: '探索物理实验室',
-      Summaries: Summaries.slice(0, 3),
+      Summaries: tiles.slice(0, 3),
     },
-    { Header: '最新实验', TargetLink: 'experiment://', Summaries },
+    { Header: '最新实验', TargetLink: 'experiment://', Summaries: tiles },
   ],
 }
 const data = {
@@ -62,58 +99,31 @@ const data = {
     User,
     Relation: 1,
     Statistic: {
-      Cover: Summaries[0],
-      CommentCount: 1,
-      ExperimentCount: 6,
+      Cover: tiles[0],
+      CommentCount: 18,
+      ExperimentCount: 18,
       FollowerCount: 12,
       FollowingCount: 8,
     },
   },
-  GetProfile: { Experiments: { Experiment: Summaries } },
-  GetRelations: { $values: [{ User }] },
-  QueryExperiments: { $values: Summaries },
-  GetSummary: { ...Summaries[0], ID },
-  GetComments: {
-    Comments: [
-      {
-        ID,
-        UserID: User.ID,
-        Nickname: User.Nickname,
-        Content: '试试改变线圈匝数，看看有什么不同。',
-        Flags: [],
-      },
-    ],
-  },
-  GetMessages: {
-    Templates: [],
-    Messages: [
-      {
-        ID,
-        CategoryID: 1,
-        Fields: { Content: '欢迎来到物理实验室！' },
-        Handled: 0,
-        Numbers: {},
-        TargetID: '',
-        TemplateID: '',
-        Timestamp: 1722300000,
-        Unread: 1,
-        UserNames: [],
-        Users: [],
-      },
-    ],
-  },
+  GetProfile: { Experiments: { Experiment: tiles } },
+  GetRelations: { $values: Relations },
+  QueryExperiments: { $values: tiles },
+  GetSummary: { ...tiles[0], ID, Description: longDescription },
+  GetComments: { Comments },
+  GetMessages: { Templates: [], Messages },
 }
 
 // Wait for rendered fixture data rather than network silence (background work can continue).
 export const readyText = {
-  Home: titles[0],
-  BlackHole: titles[0],
-  WorkList: titles[0],
-  ExperimentSummary: titles[0],
+  Home: tiles[0].Subject,
+  BlackHole: tiles[0].Subject,
+  WorkList: tiles[0].Subject,
+  ExperimentSummary: tiles[0].Subject,
   Profile: User.Nickname,
-  Friends: User.Nickname,
-  Notifications: data.GetMessages.Messages[0].Fields.Content,
-  Comments: data.GetComments.Comments[0].Content,
+  Friends: Relations[0].User.Nickname,
+  Notifications: Messages[0].Fields.Content,
+  Comments: Comments[0].Content,
 }
 
 export const routes = {
@@ -154,7 +164,17 @@ export async function prepare(page, origin, name) {
       if (name === 'LoginDialog' && url.pathname.endsWith('/Authenticate')) {
         return route.fulfill({ json: { Status: 200, Data: { Library } } })
       }
-      const Data = data[url.pathname.split('/').pop()] ?? null
+      const endpoint = url.pathname.split('/').pop()
+      const body = route.request().postDataJSON?.() ?? {}
+      const skip = Number(body.Skip ?? body.Query?.Skip ?? 0)
+      // Stop infinite lists after their first page so each preview stays finite.
+      const exhausted = {
+        GetMessages: { Templates: [], Messages: [] },
+        GetComments: { Comments: [] },
+        GetRelations: { $values: [] },
+        QueryExperiments: { $values: [] },
+      }[endpoint]
+      const Data = skip > 0 && exhausted ? exhausted : (data[endpoint] ?? null)
       return route.fulfill({
         json: { Status: 200, Message: '', Data, Token: 'preview-only', AuthCode: 'preview-only' },
       })

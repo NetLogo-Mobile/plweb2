@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 import { routes } from './fixtures.mjs'
 import { affectedViews, webChanges } from './plan.mjs'
+import { SCREENS } from './screens.mjs'
 
 const view = (name) => `src/views/${name}.tsx`
 const router = 'src/router/index.ts'
@@ -47,6 +48,21 @@ test('global and deleted dependencies are conservative; docs and unrelated CI ar
     ]),
     [],
   )
+})
+
+test('every routed view has a known screenshot state with a publisher-safe id', () => {
+  assert.deepEqual(
+    Object.keys(SCREENS).sort(),
+    [...Object.keys(routes), 'CookieNotice', 'LoginDialog'].sort(),
+  )
+  const ids = Object.values(SCREENS)
+    .flat()
+    .map((shot) => shot.id)
+  assert.equal(new Set(ids).size, ids.length)
+  for (const shot of Object.values(SCREENS).flat()) {
+    assert.match(shot.id, /^[A-Za-z][A-Za-z0-9_-]*$/)
+    assert.ok(shot.view in routes, shot.view)
+  }
 })
 
 test('every routed view has a concrete, non-redirecting URL for preview', () => {
