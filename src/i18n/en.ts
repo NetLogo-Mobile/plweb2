@@ -567,6 +567,7 @@ export default {
     copyExternalLink: 'Copy External Link',
     changeCover: 'Change Cover',
     editWork: 'Edit Work',
+    unsupportedExperiment: 'This experiment is not supported in the web lab yet',
   },
   date: {
     justNow: 'Just now',

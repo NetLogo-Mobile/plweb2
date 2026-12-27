@@ -568,6 +568,7 @@ export default {
     copyExternalLink: '外部リンクをコピー',
     changeCover: 'カバーを変更',
     editWork: '作品を編集',
+    unsupportedExperiment: 'この実験はウェブ実験室ではまだサポートされていません',
   },
   date: {
     justNow: 'たった今',

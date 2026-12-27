@@ -584,6 +584,7 @@ export default {
     copyExternalLink: 'Externen Link kopieren',
     changeCover: 'Cover ändern',
     editWork: 'Werk bearbeiten',
+    unsupportedExperiment: 'Dieses Experiment wird im Weblabor noch nicht unterstützt',
   },
   date: {
     justNow: 'Gerade eben',

@@ -550,6 +550,7 @@ export default {
     copyExternalLink: '复制外部链接',
     changeCover: '更换封面',
     editWork: '编辑作品',
+    unsupportedExperiment: '该实验暂不支持在网页端打开',
   },
   date: {
     justNow: '刚刚',

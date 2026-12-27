@@ -216,6 +216,14 @@ export default defineComponent({
       const summary = await getCommunityData('/Contents/GetSummary', { ContentID: id, Category: category }, 'summary')
       if (bridge !== editor || promptLogin(summary)) return
       if (summary.Status !== 200 || !summary.Data) throw apiFailure('summary', summary, '/Contents/GetSummary')
+      const summaryType = Number((summary.Data as Record<string, unknown>).Type)
+      if (summaryType === 4) {
+        await router.replace({ name: 'ElectromagnetismLab', query: route.query })
+        return
+      }
+      if (summaryType === 3) {
+        throw new CircuitLoadError('document', t('expeSummary.unsupportedExperiment'), false)
+      }
       const contentId = (summary.Data as Record<string, unknown>).ContentID || (summary.Data as Record<string, unknown>).ID || id
       const response = await getCommunityData('/Contents/GetExperiment', { ContentID: contentId }, 'experiment')
       if (bridge !== editor || promptLogin(response)) return

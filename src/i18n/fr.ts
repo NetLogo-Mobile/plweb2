@@ -577,6 +577,7 @@ export default {
     copyExternalLink: 'Copier le lien de partage',
     changeCover: 'Changer la couverture',
     editWork: "Modifier l'œuvre",
+    unsupportedExperiment: "Cette expérience n'est pas encore prise en charge dans le laboratoire web",
   },
   date: {
     justNow: "À l'instant",
