@@ -18,8 +18,17 @@ export default {
     loginRequired: 'Login required',
     loginContent:
       'You need to log in to access this page, or you can close this pop-up window and not log in for now',
-    terms:
-      "Please read and agree to our <a href='http://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>Terms of Use</a> and <a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>Privacy Policy</a>",
+    terms: 'I have read and agree to the {termsOfUse} and {privacyPolicy}',
+    termsOfUse: 'Terms of Use',
+    privacyPolicy: 'Privacy Policy',
+    accountRequired: 'Enter your email address or phone number.',
+    accountInvalid: 'Enter a valid email address or phone number.',
+    passwordRequired: 'Enter your password.',
+    termsRequired: 'Please accept the Terms of Use and Privacy Policy to continue.',
+    forgotPassword: 'Forgot your password?',
+    passwordHelp:
+      'You can’t reset your password on the web. Get help in the Physics Lab app or contact support on the official website.',
+    website: 'Physics Lab website',
     reLogin: 'Log back in to enable the latest configuration',
     reLoginContent:
       'The configuration item needs to be logged in again before it can be enabled, or you can close this pop-up window and not enable it for the time being',
@@ -567,6 +576,7 @@ export default {
     copyExternalLink: 'Copy External Link',
     changeCover: 'Change Cover',
     editWork: 'Edit Work',
+    readContent: 'Read full content',
   },
   date: {
     justNow: 'Just now',
@@ -581,6 +591,9 @@ export default {
     cantFollowYourself: 'You cannot follow yourself',
     following: 'Following',
     follower: 'Followers',
+    viewProfile: 'View profile',
+    stars: 'Stars',
+    fragments: 'Fragments',
   },
   settings: {
     language: 'Language',
@@ -684,6 +697,7 @@ export default {
     },
     ok: 'OK',
     cancel: 'Cancel',
+    close: 'Close',
     retrying: 'Retrying...',
     retrySuccess: 'Retry succeeded',
     retryFailed: 'Retry failed',

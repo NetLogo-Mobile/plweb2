@@ -1,4 +1,5 @@
 .header-container {
+  box-sizing: border-box;
   height: 50px;
   top: 0;
   padding: 0 env(safe-area-inset-right, 0px) 0 max(20px, env(safe-area-inset-left, 0px));
@@ -11,14 +12,47 @@
   align-items: center;
 }
 
+.header-container > :not(.buttons) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .buttons {
   display: flex;
   align-items: center;
+  flex-shrink: 0;
   cursor: pointer;
-  padding-right: 20px;
-  gap: 10px;
+  padding-right: 16px;
+  gap: 6px;
 }
 
-.div {
-  box-sizing: border-box;
+.action {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: #182b3a;
+  cursor: pointer;
+}
+
+.action:hover,
+.action:focus-visible {
+  background: #e6f4fa;
+}
+
+@media (max-width: 480px) {
+  .header-container {
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+  }
+
+  .buttons {
+    gap: 2px;
+    padding-right: 8px;
+  }
 }

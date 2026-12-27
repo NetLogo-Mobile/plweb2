@@ -24,13 +24,18 @@
   position: absolute;
   top: 8px;
   right: 8px;
+  z-index: 1;
+  padding: 2px 6px;
+  border-radius: 999px;
   color: white;
+  background: rgb(0 0 0 / 58%);
   font-size: 1em;
-  /* TODO: Improve timestamp contrast on light cover images. */
+  text-shadow: 0 1px 2px rgb(0 0 0 / 70%);
 }
 
 .info {
   display: flex;
+  min-width: 0;
   height: fit-content;
   flex-direction: column;
   gap: 3px;
@@ -44,6 +49,7 @@
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .user {
@@ -64,8 +70,10 @@
 }
 
 .user .name {
+  min-width: 0;
+  flex: 1;
   overflow: hidden;
   margin-left: 8px;
   white-space: nowrap;
-  text-overflow: hidden;
+  text-overflow: ellipsis;
 }

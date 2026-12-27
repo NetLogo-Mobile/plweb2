@@ -22,25 +22,48 @@
 
 .text {
   display: flex;
+  min-width: 0;
+  flex: 1;
   flex-direction: column;
   text-align: left;
   white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .title {
+  min-width: 0;
+  overflow: hidden;
   font-size: 14px;
   font-weight: 500;
   color: white;
   margin: 0;
   white-space: nowrap;
-  overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .subtitle {
+  display: flex;
+  min-width: 0;
+  gap: 6px;
+  overflow: hidden;
   font-size: 13px;
   color: white;
-  margin: 0 0 0 0;
+  margin: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.nickname,
+.date {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nickname {
+  flex: 1;
+}
+
+.separator {
+  flex: none;
 }

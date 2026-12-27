@@ -1,12 +1,13 @@
 import { defineComponent, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
 import { getData } from '@services/api/getData.ts'
-import { copyText, getUserUrl, getPath } from '@services/utils'
+import { copyText, EncodeAPITargetLink, getUserUrl, getPath } from '@services/utils'
 import storageManager from '@services/storage/index.ts'
 import { useI18n } from 'vue-i18n'
 import { showMessage } from '@popup/naiveui'
 import Emitter from '@services/eventEmitter.ts'
 import { isLoggedIn, isLoginRequired } from '@services/session.ts'
 import { describeApiError } from '@i18n/apiErrorText.ts'
+import router from '../../router'
 import styles from './userProfileDialog.module.css'
 
 interface Props {
@@ -33,7 +34,7 @@ export default defineComponent({
     const starCount = ref(0)
     const fragmentCount = ref(0)
     const isFollowing = ref(false)
-    let userId = ''
+    const userId = ref('')
     let namePressTimer: number | null = null
     let didLongPress = false
     let isUnmounted = false
@@ -56,11 +57,11 @@ export default defineComponent({
         didLongPress = false
         return
       }
-      void copyTextWithMessage(userId, 'id')
+      void copyTextWithMessage(userId.value, 'id')
     }
 
     function copyUserInternalLink() {
-      void copyTextWithMessage(`<user=${userId}>${name.value}</user>`, 'internalLink')
+      void copyTextWithMessage(`<user=${userId.value}>${name.value}</user>`, 'internalLink')
     }
 
     function onNamePressStart() {
@@ -80,14 +81,49 @@ export default defineComponent({
       }
     }
 
-    function jumpToUser(id: string) {
+    function onKeydown(event: KeyboardEvent) {
+      if (event.isComposing || event.defaultPrevented) return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        event.stopPropagation()
+        props.close()
+        return
+      }
+      if (event.key !== 'Tab') return
+      const panel = event.currentTarget as HTMLElement
+      const buttons = panel.querySelectorAll<HTMLButtonElement>('button:enabled')
+      const first = buttons.item(0)
+      const last = buttons.item(buttons.length - 1)
+      if (event.shiftKey && (event.target === first || event.target === panel)) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && event.target === last) {
+        event.preventDefault()
+        first.focus()
+      }
+    }
+
+    function openProfile() {
       props.close()
-      window.open(`${getPath('/@root')}/u/${id}`, '_self')
+      void router.push({ name: 'profile', params: { id: props.userid } })
+    }
+
+    function openExperiments() {
+      const config = EncodeAPITargetLink(`experiments://UserID/${userId.value}`)
+      props.close()
+      void router.push({ name: 'list', params: { config } })
+    }
+
+    function promptLogin() {
+      props.close()
+      Emitter.emit('loginRequired')
     }
 
     async function loadUser() {
       const re = await getData('/Users/GetUser', { ID: props.userid }, { skipUserCache: true })
-      if (isUnmounted || !re.Data || !re.Data.User) return
+      if (isUnmounted) return
+      if (isLoginRequired(re)) return promptLogin()
+      if (!re.Data?.User) return
 
       const data = re.Data.User
       name.value = data.Nickname
@@ -99,7 +135,7 @@ export default defineComponent({
         postCount.value = re.Data.Statistic.ExperimentCount
         starCount.value = re.Data.Statistic.StarCount
       }
-      userId = re.Data.User.ID
+      userId.value = data.ID
       if (re.Data.Relation === 1 || re.Data.Relation === 3) {
         isFollowing.value = true
       }
@@ -110,63 +146,36 @@ export default defineComponent({
       cache[data.ID] = [data.Avatar, Date.now()]
       storageManager.setObj('userIDAndAvatarIDMap', cache, 72 * 60 * 60 * 1000)
       window.$Logger.logPageView({
-        pageLink: `/User/${userId}/Profile/`,
+        pageLink: `/User/${data.ID}/Profile/`,
         timeStamp: Date.now(),
       })
     }
 
-    /** Returns whether an account session is stored; otherwise opens the login dialog. */
-    function requireLogin(): boolean {
-      if (isLoggedIn()) return true
-      Emitter.emit('loginRequired')
-      return false
-    }
-
-    async function followUser() {
-      if (!requireLogin()) return
+    async function toggleFollow() {
+      if (!isLoggedIn()) return promptLogin()
+      const follow = !isFollowing.value
       const re = await getData('/Users/Follow', {
-        TargetID: userId,
-        Action: 1,
+        TargetID: userId.value,
+        Action: follow ? 1 : 0,
       })
       window.$Logger.logEvent({
         category: 'Social',
-        action: 'Follow',
-        label: userId,
+        action: follow ? 'Follow' : 'Unfollow',
+        label: userId.value,
         timestamp: Date.now(),
       })
       if (isUnmounted) return
 
       if (re.Status === 200) {
-        showMessage('success', t('ui.messages.followSuccess'))
-        isFollowing.value = true
+        showMessage(
+          'success',
+          t(follow ? 'ui.messages.followSuccess' : 'ui.messages.unfollowSuccess'),
+        )
+        isFollowing.value = follow
       } else if (isLoginRequired(re)) {
-        Emitter.emit('loginRequired')
-      } else if (re.Status === 400 && (re.Data as unknown) === 'TargetID') {
+        promptLogin()
+      } else if (follow && re.Status === 400 && (re.Data as unknown) === 'TargetID') {
         showMessage('error', t('userCard.cantFollowYourself'))
-      } else {
-        showMessage('error', describeApiError(re).message)
-      }
-    }
-
-    async function unfollowUser() {
-      if (!requireLogin()) return
-      const re = await getData('/Users/Follow', {
-        TargetID: userId,
-        Action: 0,
-      })
-      window.$Logger.logEvent({
-        category: 'Social',
-        action: 'Unfollow',
-        label: userId,
-        timestamp: Date.now(),
-      })
-      if (isUnmounted) return
-
-      if (re.Status === 200) {
-        showMessage('success', t('ui.messages.unfollowSuccess'))
-        isFollowing.value = false
-      } else if (isLoginRequired(re)) {
-        Emitter.emit('loginRequired')
       } else {
         showMessage('error', describeApiError(re).message)
       }
@@ -182,17 +191,38 @@ export default defineComponent({
     })
 
     return () => (
-      <div class={styles.container} style={{ zIndex: 100 }} onClick={props.close}>
-        <div class={styles.user} onClick={(event) => event.stopPropagation()}>
+      <div class={styles.container} onClick={props.close}>
+        <div
+          class={styles.user}
+          role="dialog"
+          aria-modal="true"
+          aria-label={name.value}
+          tabindex={-1}
+          onKeydown={onKeydown}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <button
+            type="button"
+            class={styles.close}
+            aria-label={t('ui.close')}
+            onClick={props.close}
+          >
+            ×
+          </button>
           <div class={styles['user-info']}>
-            <img
-              src={avatar.value}
-              alt="User Avatar"
+            <button
+              type="button"
               class={styles.avatar}
-              onClick={() => jumpToUser(props.userid)}
-            />
-            <p
+              title={t('userCard.viewProfile')}
+              onClick={openProfile}
+            >
+              <img src={avatar.value} alt={name.value} />
+            </button>
+            <button
+              type="button"
               class={styles.username}
+              title={t('profile.copyID')}
+              disabled={!userId.value}
               onClick={copyUserID}
               onTouchstart={onNamePressStart}
               onTouchend={onNamePressEnd}
@@ -202,47 +232,51 @@ export default defineComponent({
               onMouseleave={onNamePressEnd}
             >
               {name.value}
-            </p>
+            </button>
             <p class={styles.snt}>{snt.value || t('user.noSignature')}</p>
+            <button type="button" class={styles.link} onClick={openProfile}>
+              {t('userCard.viewProfile')}
+            </button>
           </div>
           <div class={styles.stats}>
-            <div class={styles['stat-item']}>
-              <span>{t('userCard.following') + followingCount.value}</span>
+            <div>
+              <span>{t('userCard.following')}</span> <strong>{followingCount.value}</strong>
             </div>
-            <div class={styles['stat-item']}>
-              <span>{t('userCard.follower') + followerCount.value}</span>
-            </div>
-          </div>
-          <div class={styles.data}>
-            <div class={styles.num}>
-              <div>{postCount.value}</div>
-              <div>{starCount.value}</div>
-              <div>{fragmentCount.value}</div>
-            </div>
-            <div class={styles.num}>
-              <img
-                src={getPath('/@base/assets/user/Image-Experiments.png')}
-                style={{ filter: 'brightness(0.9)', height: '25px' }}
-              />
-              <img
-                src={getPath('/@base/assets/user/Image-Stars.png')}
-                style={{ filter: 'brightness(0.9)', height: '25px' }}
-              />
-              <img
-                src={getPath('/@base/assets/user/Image-Prestige.png')}
-                style={{ filter: 'brightness(0.9)', height: '25px' }}
-              />
+            <div>
+              <span>{t('userCard.follower')}</span> <strong>{followerCount.value}</strong>
             </div>
           </div>
-          {isFollowing.value ? (
-            <button class={styles['unfollow-button']} onClick={unfollowUser}>
-              {t('userCard.unFollow')}
-            </button>
-          ) : (
-            <button class={styles['follow-button']} onClick={followUser}>
-              {t('userCard.follow')}
-            </button>
-          )}
+          <dl class={styles.data}>
+            <div>
+              <dt>
+                <button
+                  type="button"
+                  class={styles.link}
+                  disabled={!userId.value}
+                  onClick={openExperiments}
+                >
+                  {t('worklist.categoryExperiment')}
+                </button>
+              </dt>
+              <dd>{postCount.value}</dd>
+            </div>
+            <div>
+              <dt>{t('userCard.stars')}</dt>
+              <dd>{starCount.value}</dd>
+            </div>
+            <div>
+              <dt>{t('userCard.fragments')}</dt>
+              <dd>{fragmentCount.value}</dd>
+            </div>
+          </dl>
+          <button
+            type="button"
+            class={isFollowing.value ? styles['unfollow-button'] : styles['follow-button']}
+            disabled={!userId.value}
+            onClick={toggleFollow}
+          >
+            {isFollowing.value ? t('userCard.unFollow') : t('userCard.follow')}
+          </button>
         </div>
       </div>
     )

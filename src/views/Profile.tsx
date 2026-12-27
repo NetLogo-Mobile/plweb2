@@ -51,7 +51,7 @@ type ProfileUserData = {
 const initialUserData: ProfileUserData = {
   User: {
     ID: '',
-    Nickname: 'Loading...',
+    Nickname: '',
     Signature: '',
     Verification: 'Banned',
     Avatar: 322,
@@ -109,7 +109,10 @@ export default defineComponent({
     const selectedTab = ref('Intro')
     const defaultCoverUrl = getPath('/@base/assets/messages/Experiment-Default.png')
     const coverUrl = ref(defaultCoverUrl)
-    const userData = ref<ProfileUserData>(initialUserData)
+    const userData = ref<ProfileUserData>({
+      ...initialUserData,
+      User: { ...initialUserData.User, Nickname: t('ui.messages.loading') },
+    })
     const expData = ref<Record<string, Summary[]>>({})
     const expEntries = computed<[string, Summary[]][]>(() => Object.entries(expData.value))
     const userAvatarUrl = computed(() => getUserUrl(userData.value.User))

@@ -23,6 +23,22 @@
   padding-left: 5px;
   flex: 1;
   min-height: 0;
+  position: relative;
+  scroll-padding-bottom: calc(68px + max(env(safe-area-inset-bottom, 0px), 4px));
+}
+
+.list :global(.comment-loading) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+.list :global(.scroll-container) {
+  box-sizing: border-box;
+  padding-bottom: calc(68px + max(env(safe-area-inset-bottom, 0px), 4px));
+  scroll-padding-bottom: calc(68px + max(env(safe-area-inset-bottom, 0px), 4px));
 }
 
 .sendComment {

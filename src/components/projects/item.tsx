@@ -1,7 +1,7 @@
 import { computed, defineComponent, type PropType } from 'vue'
 import type { Summary } from '@services/../pl-serve-type-main/type/main'
 import router from '../../router'
-import { getCoverUrl, getUserUrl, formatDate } from '@services/utils'
+import { getCoverUrl, getUserUrl, getAnonymousAvatarByNickname, formatDate } from '@services/utils'
 import { useResponsive } from '../../layout/useResponsive'
 import styles from './item.module.css'
 
@@ -14,7 +14,11 @@ export default defineComponent({
   setup(props) {
     const { projectsHeight, fontSizeS } = useResponsive()
     const imgUrl = computed(() => getCoverUrl(props.item))
-    const avatarUrl = computed(() => getUserUrl(props.item.User))
+    const avatarUrl = computed(() =>
+      /^\d{4}$/.test(props.item.User.Nickname)
+        ? getAnonymousAvatarByNickname(props.item.User.Nickname)
+        : getUserUrl(props.item.User),
+    )
 
     const handleClick = () => {
       router.push(`/p/${props.item.Category}/${props.item.ID}`)

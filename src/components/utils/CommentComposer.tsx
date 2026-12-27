@@ -11,17 +11,27 @@ export default defineComponent({
     maxlength: { type: Number, default: 300 },
     loading: { type: Boolean, default: false },
     disabled: { type: Boolean, default: false },
+    loginRequired: { type: Boolean, default: false },
   },
   emits: {
     'update:modelValue': (_value: string) => true,
     submit: () => true,
+    loginRequired: () => true,
   },
   setup(props, { emit }) {
     const inputRef = ref<{ $el?: HTMLElement } | null>(null)
     const { isCompact, isUltraCompact } = useResponsive()
     const isSubmitDisabled = computed(() => props.disabled || props.loading)
 
+    function requestLogin() {
+      emit('loginRequired')
+    }
+
     function handleSubmit() {
+      if (props.loginRequired) {
+        requestLogin()
+        return
+      }
       if (isSubmitDisabled.value) return
       emit('submit')
     }
@@ -33,6 +43,10 @@ export default defineComponent({
     }
 
     async function handleFocus() {
+      if (props.loginRequired) {
+        requestLogin()
+        return
+      }
       await nextTick()
       setTimeout(() => {
         inputRef.value?.$el?.scrollIntoView({
@@ -44,7 +58,7 @@ export default defineComponent({
     }
 
     return () => (
-      <div class={[styles.container, isCompact.value && styles.compact]}>
+      <div class={[styles.container, isCompact.value && styles.compact, props.loginRequired && styles.locked]}>
         <div class={styles.surface}>
           <NInput
             ref={inputRef}
@@ -52,6 +66,8 @@ export default defineComponent({
             value={props.modelValue}
             type="text"
             clearable
+            readonly={props.loginRequired}
+            aria-disabled={props.loginRequired ? 'true' : undefined}
             showCount={!isUltraCompact.value}
             maxlength={props.maxlength}
             loading={props.loading}

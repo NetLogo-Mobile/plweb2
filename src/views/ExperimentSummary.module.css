@@ -8,6 +8,10 @@
 }
 
 .title {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   color: white;
   font-size: 1.7em;
   text-align: left;
@@ -16,6 +20,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 2px rgba(0, 0, 0, 0.8);
 }
 
 .cover {
@@ -24,9 +29,28 @@
   height: 100%;
   width: 100%;
   background-repeat: no-repeat;
-  background-size: cover;
-  background-position: 40% 70%;
-  background-color: #333;
+  background-size: contain;
+  background-position: center;
+  background-color: #1f2937;
+}
+
+.cover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0.62) 0%,
+    rgba(0, 0, 0, 0.18) 42%,
+    rgba(0, 0, 0, 0.58) 100%
+  );
+}
+
+.cover > div {
+  position: relative;
+  z-index: 1;
 }
 
 .context {
@@ -92,7 +116,7 @@
 }
 
 .gray {
-  width: 98%;
+  width: calc(100% - 10px);
   margin: 5px;
   flex: 1 1 auto;
   overflow-y: auto;
@@ -102,10 +126,6 @@
 }
 
 @media (min-aspect-ratio: 1/1) {
-  .gray {
-    width: calc(100% - 30px);
-  }
-
   .title {
     font-size: x-large;
   }

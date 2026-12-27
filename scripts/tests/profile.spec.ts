@@ -248,6 +248,7 @@ test.describe('用户资料页 (Profile)', () => {
     await expect(dialog).toBeVisible()
     await dialog.locator('input[name="username"]').fill('retry@example.test')
     await dialog.locator('input[name="password"]').fill('mock-password')
+    await dialog.getByRole('checkbox').check()
     await dialog.getByTestId('login-submit').click()
 
     await expect(page.locator('.user-name-row div').first()).toHaveText('RetryUser')
@@ -316,6 +317,7 @@ test.describe('用户资料页 (Profile)', () => {
     const dialog = page.getByTestId('login-dialog')
     await dialog.locator('input[name="username"]').fill('retry@example.test')
     await dialog.locator('input[name="password"]').fill('mock-password')
+    await dialog.getByRole('checkbox').check()
     await dialog.getByTestId('login-submit').click()
 
     await expect.poll(() => requestedProfileIds.filter((id) => id === TEST_USER_ID)).toHaveLength(1)

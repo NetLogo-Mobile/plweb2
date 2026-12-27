@@ -577,6 +577,7 @@ export default {
     copyExternalLink: 'Copier le lien de partage',
     changeCover: 'Changer la couverture',
     editWork: "Modifier l'œuvre",
+    readContent: 'Lire le contenu',
   },
   date: {
     justNow: "À l'instant",
@@ -591,6 +592,9 @@ export default {
     cantFollowYourself: 'Vous ne pouvez pas vous abonner à vous-même',
     following: 'Abonnement',
     follower: 'Abonné',
+    viewProfile: 'Voir le profil',
+    stars: 'Étoiles',
+    fragments: 'Fragments',
   },
   settings: {
     language: 'Langue',
@@ -695,6 +699,7 @@ export default {
     },
     ok: 'OK',
     cancel: 'Annuler',
+    close: 'Fermer',
     retrying: 'Nouvelle tentative...',
     retrySuccess: 'Nouvelle tentative réussie',
     retryFailed: 'Nouvelle tentative échouée',

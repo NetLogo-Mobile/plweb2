@@ -13,6 +13,10 @@
   background-size: cover;
 }
 
+.container-without-activity {
+  height: 100%;
+}
+
 .container::before {
   content: '';
   position: absolute;
@@ -28,9 +32,15 @@
 }
 
 .title {
+  min-width: 0;
+  max-width: 100%;
   margin-bottom: 10px; /* Keep a gap when the list fills the available height. */
   text-align: left;
   padding-left: 20px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 75%);
   z-index: 2;
 }
 
@@ -54,8 +64,15 @@
 }
 
 .activity-text {
+  min-width: 0;
+  max-width: calc(100% - 20px);
+  margin: 0;
   color: white;
   text-align: left;
   padding-left: 20px;
+  overflow: hidden;
   font-weight: normal;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 75%);
 }

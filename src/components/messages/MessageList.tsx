@@ -137,7 +137,7 @@ export default defineComponent({
 
     // Prompt once for user comments; automatic page loads check silently.
     if (props.Category === 'User') checkLogin()
-    handleLoad()
+    void handleLoad()
 
     watch(
       () => props.upDate,
@@ -162,24 +162,47 @@ export default defineComponent({
     })
 
     return () => (
-      <InfiniteScroll
-        hasMore={!noMore.value}
-        initialItems={items.value}
-        marginTop={0}
-        onLoad={handleLoad}
-        v-slots={{
-          default: ({ items: scrollItems }: { items: unknown[] }) => (
-            <>
-              {(scrollItems as PMessageItem[]).map((item) => (
-                <div key={item.ID}>
-                  <MessageItem message={item} onMsgClick={handleMsgClick} onDeleteMsg={deleteMsg} />
-                  <NDivider style={{ margin: 0 }} />
-                </div>
-              ))}
-            </>
-          ),
-        }}
-      />
+      <>
+        {loading.value && items.value.length === 0 && (
+          <div
+            class="comment-loading"
+            role="status"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              minHeight: '48px',
+              padding: '12px 16px',
+              color: '#5f6368',
+              textAlign: 'center',
+            }}
+          >
+            {t('ui.messages.loading')}
+          </div>
+        )}
+        <InfiniteScroll
+          hasMore={!noMore.value}
+          initialItems={items.value}
+          marginTop={0}
+          onLoad={handleLoad}
+          v-slots={{
+            default: ({ items: scrollItems }: { items: unknown[] }) => (
+              <>
+                {(scrollItems as PMessageItem[]).map((item) => (
+                  <div key={item.ID}>
+                    <MessageItem
+                      message={item}
+                      onMsgClick={handleMsgClick}
+                      onDeleteMsg={deleteMsg}
+                    />
+                    <NDivider style={{ margin: 0 }} />
+                  </div>
+                ))}
+              </>
+            ),
+          }}
+        />
+      </>
     )
   },
 })

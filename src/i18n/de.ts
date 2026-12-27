@@ -18,8 +18,17 @@ export default {
     loginRequired: 'Anmeldung erforderlich',
     loginContent:
       'Sie müssen sich anmelden, um auf diese Seite zuzugreifen, oder Sie können dieses Pop-up schließen',
-    terms:
-      "Bitte lesen und akzeptieren Sie unsere <a href='http://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>Nutzungsbedingungen</a> und <a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>Datenschutzrichtlinie</a>",
+    terms: 'Ich habe die {termsOfUse} und {privacyPolicy} gelesen und stimme ihnen zu',
+    termsOfUse: 'Nutzungsbedingungen',
+    privacyPolicy: 'Datenschutzerklärung',
+    accountRequired: 'Geben Sie Ihre E-Mail-Adresse oder Telefonnummer ein.',
+    accountInvalid: 'Geben Sie eine gültige E-Mail-Adresse oder Telefonnummer ein.',
+    passwordRequired: 'Geben Sie Ihr Passwort ein.',
+    termsRequired: 'Bitte lesen und akzeptieren Sie die Nutzungsbedingungen und die Datenschutzerklärung.',
+    forgotPassword: 'Passwort vergessen?',
+    passwordHelp:
+      'Ihr Passwort kann im Web nicht zurückgesetzt werden. Holen Sie sich Hilfe in der Physics-Lab-App oder wenden Sie sich über die offizielle Website an den Support.',
+    website: 'Physics-Lab-Website',
     reLogin: 'Melden Sie sich erneut an, um die neueste Konfiguration zu aktivieren',
     reLoginContent:
       'Die Konfiguration muss erneut aktiviert werden, oder Sie können dieses Pop-up schließen',
@@ -584,6 +593,7 @@ export default {
     copyExternalLink: 'Externen Link kopieren',
     changeCover: 'Cover ändern',
     editWork: 'Werk bearbeiten',
+    readContent: 'Inhalt lesen',
   },
   date: {
     justNow: 'Gerade eben',
@@ -598,6 +608,9 @@ export default {
     cantFollowYourself: 'Sie können sich nicht selbst folgen',
     following: 'Folge',
     follower: 'Follower',
+    viewProfile: 'Profil ansehen',
+    stars: 'Sterne',
+    fragments: 'Fragmente',
   },
   settings: {
     language: 'Sprache',
@@ -702,6 +715,7 @@ export default {
     },
     ok: 'OK',
     cancel: 'Abbrechen',
+    close: 'Schließen',
     retrying: 'Wiederholung...',
     retrySuccess: 'Wiederholung erfolgreich',
     retryFailed: 'Wiederholung fehlgeschlagen',

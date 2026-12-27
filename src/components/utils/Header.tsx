@@ -1,11 +1,40 @@
-import { defineComponent, ref } from 'vue'
+import { defineComponent, onActivated, onUnmounted, ref, type PropType } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Emitter from '@services/eventEmitter'
+import { clearSession, isLoggedIn } from '@services/session'
+import { EncodeAPITargetLink } from '@services/utils'
 import router from '../../router/index'
 import styles from './Header.module.css'
 
 export default defineComponent({
   name: 'Header',
-  setup(_, { slots }) {
+  props: {
+    focusSearch: Function as PropType<() => void>,
+  },
+  setup(props, { slots }) {
+    const { t } = useI18n()
     const isFullScreen = ref(false)
+    const signedIn = ref(isLoggedIn())
+    const refreshSession = () => {
+      signedIn.value = isLoggedIn()
+    }
+    onActivated(refreshSession)
+    Emitter.on('userLogin', refreshSession)
+    Emitter.on('userLogout', refreshSession)
+    onUnmounted(() => {
+      Emitter.off('userLogin', refreshSession)
+      Emitter.off('userLogout', refreshSession)
+    })
+
+    function openSearch() {
+      if (props.focusSearch) return props.focusSearch()
+      const category = router.currentRoute.value.name === 'BlackHole' ? 'discussion' : 'experiment'
+      void router.push({
+        name: 'list',
+        params: { config: EncodeAPITargetLink(`${category}://Sort/0`) },
+        query: { search: '1' },
+      })
+    }
 
     function toggleFullScreen() {
       if (!document.fullscreenElement) {
@@ -19,15 +48,8 @@ export default defineComponent({
       }
     }
 
-    /**
-     * Clear local storage, restore cookie consent, and reload the home page.
-     * @deprecated Replace the full storage reset with targeted session cleanup.
-     */
     function logout() {
-      localStorage.clear()
-      // Logout doubles as a recovery path for storage errors.
-      // Restore cookie consent to keep the notice dismissed.
-      localStorage.setItem('cookieConsent', '{"value":true,"time":1785328995457}')
+      clearSession()
       router.push({ name: 'Home' }).then(() => {
         window.location.reload()
       })
@@ -38,11 +60,26 @@ export default defineComponent({
         {slots.default?.()}
         {/* @see https://icomoon.io/app/ */}
         <div class={styles.buttons}>
-          <div class="logout" onClick={logout}>
-            <svg width="25" height="25" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-              <path d="M24 20v-4h-10v-4h10v-4l6 6zM22 18v8h-10v6l-12-6v-26h22v10h-2v-8h-16l8 4v18h8v-6z"></path>
+          <button
+            type="button"
+            class={styles.action}
+            aria-label={t('worklist.search')}
+            title={t('worklist.search')}
+            data-testid="open-work-search"
+            onClick={openSearch}
+          >
+            <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="M15 15l6 6" stroke-linecap="round" />
             </svg>
-          </div>
+          </button>
+          {signedIn.value && (
+            <button type="button" class={['logout', styles.action]} title={t('user.logout')} aria-label={t('user.logout')} onClick={logout}>
+              <svg width="25" height="25" viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M24 20v-4h-10v-4h10v-4l6 6zM22 18v8h-10v6l-12-6v-26h22v10h-2v-8h-16l8 4v18h8v-6z"></path>
+              </svg>
+            </button>
+          )}
           <div
             style={{ display: isFullScreen.value ? 'none' : undefined }}
             class="fullScreen"

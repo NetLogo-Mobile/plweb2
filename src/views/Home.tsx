@@ -1,7 +1,7 @@
 import { defineComponent, onActivated, onMounted, onUnmounted, ref, type Ref } from 'vue'
 import { NGi, NGrid } from 'naive-ui'
 import router from '../router'
-import { checkLogin, getPath, getUserUrl } from '@services/utils'
+import { checkLogin, getAnonymousAvatarByNickname, getPath, getUserUrl } from '@services/utils'
 import sm from '@storage/index.ts'
 import { useI18n } from 'vue-i18n'
 import Emitter from '@services/eventEmitter'
@@ -52,12 +52,16 @@ function getBlockKey(block: ListBlock | TopicBlockType) {
 }
 
 function mapUser(userInfo: UserInfo): HomeUser {
+  const avatarUrl = /^\d{4}$/.test(userInfo.Nickname)
+    ? getAnonymousAvatarByNickname(userInfo.Nickname)
+    : getUserUrl(userInfo)
+
   return {
     coins: userInfo.Gold,
     gems: userInfo.Diamond,
     level: userInfo.Level,
     username: userInfo.Nickname,
-    avatarUrl: getUserUrl(userInfo),
+    avatarUrl,
     ID: userInfo.ID,
   }
 }

@@ -8,17 +8,32 @@
   gap: 10px;
   background: white;
   overflow: hidden;
-  word-break: break-all;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
 .container:hover {
   background-color: #f0f0f0;
 }
 
+.container > :global(.img) {
+  flex: 0 0 60px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #e8edf2;
+}
+
 .avatar {
   height: 60px;
   width: 60px;
   border-radius: 50%;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.avatar.loaded {
+  opacity: 1;
 }
 
 .avatar::after {
@@ -28,6 +43,7 @@
 
 .notification {
   width: 100%;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -60,6 +76,7 @@
 
 .message {
   width: 100%;
+  min-width: 0;
   height: fit-content;
   display: flex;
   flex-direction: row;
@@ -67,13 +84,29 @@
 }
 
 .text {
+  min-width: 0;
   font-size: 1em;
   text-align: left;
   height: fit-content;
   max-width: 100%;
-  white-space: wrap;
-  overflow: hidden;
-  text-overflow: hidden;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.loading {
+  display: block;
+  min-height: 1.4em;
+  color: #5f6368;
+  font-size: 0.9em;
+}
+
+.text :global(pre) {
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .icon {
@@ -88,7 +121,7 @@
 :global(.time).timeLabel {
   margin-left: 5px;
   font-weight: normal;
-  color: grey;
+  color: #5f6368;
 }
 
 div.container,

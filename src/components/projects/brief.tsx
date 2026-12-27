@@ -41,7 +41,11 @@ export default defineComponent({
             <div class={styles.text}>
               {title}
               <p class={styles.subtitle}>
-                {`${props.data.User.Nickname}&nbsp;&nbsp;-${formattedDate.value}`}
+                <span class={styles.nickname}>{props.data.User.Nickname}</span>
+                <span class={styles.separator} aria-hidden="true">
+                  -
+                </span>
+                <span class={styles.date}>{formattedDate.value}</span>
               </p>
             </div>
           </div>

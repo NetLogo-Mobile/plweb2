@@ -53,8 +53,9 @@ export default defineComponent({
     const summaryId = Array.isArray(routeId) ? routeId[0] || '' : routeId || ''
     const summaryCategory = getRouteCategory(route, 'Experiment')
     const isActive = ref(true)
-    const { t } = useI18n()
+    const { t, locale } = useI18n()
     const returnImagePath = ref(getPath('/@base/assets/library/Navigation-Return.png'))
+    const defaultAvatarUrl = getPath('/@base/assets/user/default-avatar.png')
     const routeCategory = computed(() => summaryCategory)
 
     function isCurrentSummary() {
@@ -106,7 +107,7 @@ export default defineComponent({
 
     const defaultCoverUrl = getPath('/@base/assets/messages/Experiment-Default.png')
     const coverUrl = ref(defaultCoverUrl)
-    const avatarUrl = ref(getUserUrl(data.value.User))
+    const avatarUrl = ref(defaultAvatarUrl)
     const avatarLoaded = ref(false)
     const richTextDirective = resolveDirective('richText')!
 
@@ -118,6 +119,13 @@ export default defineComponent({
     const descriptionWordCount = computed(() => countReadableWords(descriptionSource.value))
     const canEdit = computed(() => canEditSummary(data.value))
     const tagCategory = computed(() => data.value.Category ?? routeCategory.value)
+    const isDiscussion = computed(() => tagCategory.value === 'Discussion')
+    const contentIntroLabel = computed(() =>
+      isDiscussion.value ? t('expeSummary.introTab') : t('expeSummary.intro'),
+    )
+    const contentActionLabel = computed(() =>
+      isDiscussion.value ? t('expeSummary.readContent') : t('expeSummary.enterExp'),
+    )
 
     function countReadableWords(source: string): number {
       const plainText = source
@@ -135,6 +143,15 @@ export default defineComponent({
 
     function goToEditor() {
       router.push(`/e/${routeCategory.value}/${summaryId}?sidebar=0`)
+    }
+
+    function handleAvatarError() {
+      if (avatarUrl.value !== defaultAvatarUrl) {
+        avatarUrl.value = defaultAvatarUrl
+        avatarLoaded.value = false
+        return
+      }
+      avatarLoaded.value = true
     }
 
     async function fetchSummary() {
@@ -187,7 +204,7 @@ export default defineComponent({
         summaryUnavailable.value = false
         data.value = res.Data
         summaryLoaded.value = true
-        avatarUrl.value = getUserUrl(data.value.User)
+        avatarUrl.value = getUserUrl(data.value.User) || defaultAvatarUrl
         avatarLoaded.value = false
         await fetch(getCoverUrl(res.Data), {
           referrerPolicy: 'no-referrer',
@@ -246,6 +263,19 @@ export default defineComponent({
       window.history.back()
     }
 
+    function openPhysicsContent() {
+      const category = routeCategory.value.toLowerCase()
+      const contentType = category === 'experiment' ? 'experiment' : 'discussion'
+      const target = `physics://chinese/${contentType}/${summaryId}`
+      const message =
+        locale.value === 'Chinese'
+          ? '将尝试打开物理实验室应用；若未安装，请取消并留在网页端阅读详情。是否继续？'
+          : 'This will try to open the Physics Lab app. If it is not installed, cancel and read the detail page here. Continue?'
+      selectedTab.value = 'Intro'
+      if (!window.confirm(message)) return
+      window.location.href = target
+    }
+
     function goToExperiment() {
       if (!summaryLoaded.value && !summaryUnavailable.value) return
       if (summaryLoaded.value && data.value.Type === 0) {
@@ -259,10 +289,11 @@ export default defineComponent({
         })
         return
       }
-      const category = routeCategory.value.toLowerCase()
-      const contentType = category === 'experiment' ? 'experiment' : 'discussion'
-      const target = `physics://chinese/${contentType}/${summaryId}`
-      window.location.href = target
+      if (!summaryLoaded.value) {
+        showMessage('info', t('ui.messages.openLinkFailed'), { duration: 2000 })
+        return
+      }
+      openPhysicsContent()
     }
 
     async function copy(text: string) {
@@ -568,7 +599,7 @@ export default defineComponent({
                 disabled={!summaryLoaded.value && !summaryUnavailable.value}
                 onClick={goToExperiment}
               >
-                {t('expeSummary.enterExp')}
+                {contentActionLabel.value}
               </NButton>
             </div>
           </div>
@@ -624,9 +655,7 @@ export default defineComponent({
                       onLoad={() => {
                         avatarLoaded.value = true
                       }}
-                      onError={() => {
-                        avatarLoaded.value = true
-                      }}
+                      onError={handleAvatarError}
                     />
                   </div>
                   <div style={{ textAlign: 'left' }}>
@@ -662,7 +691,7 @@ export default defineComponent({
                       marginBottom: '2px',
                     }}
                   >
-                    {t('expeSummary.intro')}
+                    {contentIntroLabel.value}
                   </h3>
                   {richText(<div class={[styles.intro, 'intro']} />, () =>
                     parse(descriptionSource.value, {

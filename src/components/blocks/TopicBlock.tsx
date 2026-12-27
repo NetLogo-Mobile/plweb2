@@ -1,4 +1,4 @@
-import { defineComponent, type PropType } from 'vue'
+import { computed, defineComponent, type PropType } from 'vue'
 import { useRouter } from 'vue-router'
 import type { TopicBlock as TopicBlockType } from '@services/../pl-serve-type-main/type/main'
 import Works from '../projects/brief.tsx'
@@ -14,6 +14,7 @@ export default defineComponent({
   setup(props) {
     const router = useRouter()
     const defaultCoverUrl = getPath('/@base/assets/messages/Experiment-Default.png')
+    const hasActivity = computed(() => Boolean(props.block.AuxiliaryText?.trim()))
 
     function handleContainerClick() {
       router.push(`/l/${EncodeAPITargetLink(props.block.TargetLink)}`)
@@ -22,7 +23,7 @@ export default defineComponent({
     return () => (
       <div class={styles.root}>
         <div
-          class={styles.container}
+          class={[styles.container, !hasActivity.value && styles['container-without-activity']]}
           style={{
             backgroundImage: props.block.Summaries[0]
               ? `url(${getCoverUrl(props.block.Summaries[0])}), url(${defaultCoverUrl})`
@@ -37,14 +38,15 @@ export default defineComponent({
             ))}
           </div>
         </div>
-        {/* Activity clicks use a separate optional parent callback. */}
-        <div
-          class={styles.activity}
-          style={{ backgroundImage: `url(${getPath('/@base/assets/support.png')})` }}
-          onClick={props.activityProc}
-        >
-          <h1 class={styles['activity-text']}>{props.block.AuxiliaryText}</h1>
-        </div>
+        {hasActivity.value && (
+          <div
+            class={styles.activity}
+            style={{ backgroundImage: `url(${getPath('/@base/assets/support.png')})` }}
+            onClick={props.activityProc}
+          >
+            <h1 class={styles['activity-text']}>{props.block.AuxiliaryText}</h1>
+          </div>
+        )}
       </div>
     )
   },

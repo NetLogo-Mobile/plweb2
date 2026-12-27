@@ -1,32 +1,68 @@
 .list {
-  padding: 10px;
+  padding: 10px max(10px, env(safe-area-inset-right, 0px)) max(10px, env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
   box-sizing: border-box;
   background-color: #ccc3;
-  scrollbar-width: none;
   position: fixed;
-  top: 50px;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  inset: 50px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.list > :global(.scroll-container) {
+  flex: 1;
+  min-height: 0;
   overscroll-behavior: contain;
 }
 
-.title-detailed {
-  display: none;
+.heading {
+  margin: 0 auto 0 12px;
 }
 
-.title-generic {
-  display: inline;
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-height: 40dvh;
+  overflow-y: auto;
 }
 
-@media (min-width: 640px) {
-  .title-detailed {
-    display: inline;
+.filters input,
+.filters select,
+.filters button {
+  min-width: 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  border: 1px solid #aabac9;
+  border-radius: 8px;
+  background: white;
+  color: #213548;
+  font: inherit;
+}
+
+.filters input {
+  flex: 1 1 136px;
+}
+
+.filters select,
+.filters button {
+  cursor: pointer;
+}
+
+.filters button[type='submit'] {
+  color: white;
+  border-color: #00699e;
+  background: #00699e;
+}
+
+@media (max-width: 620px) {
+  .filters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
 
-  .title-generic {
-    display: none;
+  .filters input[name='title'] {
+    grid-column: 1 / -1;
   }
 }

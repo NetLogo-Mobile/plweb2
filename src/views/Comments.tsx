@@ -1,4 +1,4 @@
-import { computed, defineComponent, onMounted, ref } from 'vue'
+import { computed, defineComponent, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import MessagesList from '../components/messages/MessageList.tsx'
@@ -6,6 +6,8 @@ import Header from '../components/utils/Header.tsx'
 import CommentComposer from '../components/utils/CommentComposer.tsx'
 import parse from '@services/pltxt2htm/commonParser'
 import postComment from '@services/postComment.ts'
+import { isLoggedIn } from '@services/session.ts'
+import Emitter from '@services/eventEmitter.ts'
 import { getPath } from '@services/utils'
 import { getRouteCategory } from '../router/category'
 import type { Category, CommentResult } from '@services/../pl-serve-type-main/type/main'
@@ -22,6 +24,24 @@ export default defineComponent({
     const upDate = ref(0)
     const title = ref('')
     const comment = ref('')
+    const loginRequired = ref(!isLoggedIn())
+
+    function refreshLoginState() {
+      loginRequired.value = !isLoggedIn()
+    }
+
+    function handleLoginRequired() {
+      loginRequired.value = true
+    }
+
+    Emitter.on('userLogin', refreshLoginState)
+    Emitter.on('userLogout', refreshLoginState)
+    Emitter.on('loginRequired', handleLoginRequired)
+    onUnmounted(() => {
+      Emitter.off('userLogin', refreshLoginState)
+      Emitter.off('userLogout', refreshLoginState)
+      Emitter.off('loginRequired', handleLoginRequired)
+    })
 
     onMounted(async () => {
       const parsedName = await parse(route.params.name as string)
@@ -83,11 +103,15 @@ export default defineComponent({
             class="comments-page__composer"
             maxlength={300}
             loading={isLoading.value}
-            disabled={!comment.value.trim()}
-            placeholder={t('comments.placeholder')}
+            disabled={!loginRequired.value && !comment.value.trim()}
+            loginRequired={loginRequired.value}
+            placeholder={
+              loginRequired.value ? t('ui.messages.loginRequiredFirst') : t('comments.placeholder')
+            }
             onUpdate:modelValue={(value: string) => {
               comment.value = value
             }}
+            onLoginRequired={() => Emitter.emit('loginRequired')}
             onSubmit={handleEnter}
           />
         </div>

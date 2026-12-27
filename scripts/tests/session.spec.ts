@@ -411,6 +411,7 @@ test.describe('登录状态与会话 (Session)', () => {
     await expect(loginDialog).toBeVisible({ timeout: 5000 })
     await loginDialog.locator('input[name="username"]').fill('user@example.com')
     await loginDialog.locator('input[name="password"]').fill('user-password')
+    await loginDialog.getByRole('checkbox').check()
     await loginDialog.getByTestId('login-submit').click()
 
     await expect(page.locator('.username')).toHaveText('TestUser', { timeout: 10000 })

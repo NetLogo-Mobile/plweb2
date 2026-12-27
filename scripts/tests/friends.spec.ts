@@ -116,6 +116,7 @@ test.describe('好友/社交页 (Friends)', () => {
     await expect(loginDialog).toBeVisible()
     await loginDialog.locator('input[name="username"]').fill('guest@example.test')
     await loginDialog.locator('input[name="password"]').fill('mock-password')
+    await loginDialog.getByRole('checkbox').check()
     await loginDialog.getByTestId('login-submit').click()
 
     await expect.poll(() => relationUserIds).toContain(TEST_USER_ID)

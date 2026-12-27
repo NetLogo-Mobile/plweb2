@@ -568,6 +568,7 @@ export default {
     copyExternalLink: '外部リンクをコピー',
     changeCover: 'カバーを変更',
     editWork: '作品を編集',
+    readContent: '全文を読む',
   },
   date: {
     justNow: 'たった今',
@@ -582,6 +583,9 @@ export default {
     cantFollowYourself: '自分自身をフォローすることはできません',
     following: 'フォロー中',
     follower: 'フォロワー',
+    viewProfile: 'プロフィールを見る',
+    stars: 'スター',
+    fragments: 'フラグメント',
   },
   settings: {
     language: '言語',
@@ -686,6 +690,7 @@ export default {
     },
     ok: '確認',
     cancel: 'キャンセル',
+    close: '閉じる',
     retrying: '再試行中...',
     retrySuccess: '再試行に成功しました',
     retryFailed: '再試行に失敗しました',

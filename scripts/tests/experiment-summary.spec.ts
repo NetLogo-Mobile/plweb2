@@ -238,6 +238,7 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
     const dialog = page.getByTestId('login-dialog')
     await dialog.locator('input[name="username"]').fill('retry@example.test')
     await dialog.locator('input[name="password"]').fill('mock-password')
+    await dialog.getByRole('checkbox').check()
     await dialog.getByTestId('login-submit').click()
 
     await expect.poll(() => requestedIds.filter((id) => id === TEST_EXPERIMENT_ID)).toHaveLength(1)

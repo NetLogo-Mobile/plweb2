@@ -1,39 +1,104 @@
 .container {
-  position: fixed;
-  z-index: 8000;
-  left: 0;
-  top: 0;
-  height: 100dvh;
+  box-sizing: border-box;
   width: 100%;
-  background-color: rgba(0, 0, 0, 0.2);
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  background: transparent;
+}
+
+.container[open] {
+  display: grid;
+  place-items: center;
+}
+
+.container::backdrop {
+  background-color: rgb(0 0 0 / 35%);
 }
 
 .card {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 330px;
+  width: min(360px, 100%);
+  min-width: 0;
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  padding: clamp(12px, 4vw, 20px);
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 20%);
 }
 
-.input-area {
-  margin: 1%;
+.close {
+  width: 36px;
+  height: 36px;
   padding: 0;
-  border-radius: 10px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #374151;
+  font: 26px/1 sans-serif;
+  cursor: pointer;
+}
+
+.close:hover,
+.close:focus-visible {
+  background-color: #eef1f4;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding-top: 4px;
+  word-break: normal;
+  overflow-wrap: anywhere;
 }
 
 .terms {
-  margin-bottom: 20px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
 }
 
-.signup-title {
-  align-self: center;
+.terms input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: #08704c;
 }
 
-.login-button {
-  width: 100%;
-  padding: 10px;
-  margin-top: 10px;
-  border: none;
-  border-radius: 10px;
+.form a,
+.form a:visited,
+.help summary {
+  color: #076346;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.help summary {
+  width: fit-content;
+  margin-left: auto;
+}
+
+.help p {
+  margin: 8px 0 4px;
+}
+
+.error {
+  margin: 0;
+  color: #ac2433;
+}
+
+.signup {
+  display: grid;
+  min-height: 210px;
+  place-items: center;
+  margin: 0;
+  text-align: center;
+  word-break: normal;
 }
