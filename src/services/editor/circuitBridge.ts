@@ -197,12 +197,12 @@ export class CircuitEditorBridge {
     })
   }
 
-  async load(document: unknown): Promise<void> {
+  async load(document: unknown, meta?: unknown): Promise<void> {
     await this.ready
     // The editor answers only after every component model in the document has loaded. That
     // download can legitimately take minutes on a slow connection, so the short request deadline
     // does not apply, but a stuck import still fails and can be retried.
-    const result = await this.post<{ loaded: boolean }>('editor:load', { document }, CIRCUIT_EDITOR_IMPORT_TIMEOUT_MS)
+    const result = await this.post<{ loaded: boolean }>('editor:load', { document, meta }, CIRCUIT_EDITOR_IMPORT_TIMEOUT_MS)
     if (!result?.loaded) throw new Error('Circuit editor did not load the document')
   }
 
