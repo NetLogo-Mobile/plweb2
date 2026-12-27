@@ -73,20 +73,15 @@ jobs:
           cat "$server_log"
           exit 1
 
-      - name: Run Playwright tests chromium
-        run: npx playwright test --config scripts/tests/playwright.config.ts --project=chromium
+      - name: Run Playwright tests in all browsers concurrently
+        # This experiment keeps one shared runner and one Global API server so the
+        # three browser projects contribute load to the same egress IP.
+        run: npx playwright test --config scripts/tests/playwright.config.ts
         env:
           CI: true
-
-      - name: Run Playwright tests firefox
-        run: npx playwright test --config scripts/tests/playwright.config.ts --project=firefox
-        env:
-          CI: true
-
-      - name: Run Playwright tests webkit
-        run: npx playwright test --config scripts/tests/playwright.config.ts --project=webkit
-        env:
-          CI: true
+          # The normal CI default remains one worker. This PR intentionally tests
+          # three total Playwright workers before changing production pacing.
+          PLWEB_E2E_WORKERS: 3
 
       - name: Kill dev server
         if: always()
