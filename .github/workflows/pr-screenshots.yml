@@ -70,18 +70,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
-      contents: read
+      contents: write
       actions: read
       pull-requests: write
     steps:
+      # The persisted token (contents: write) pushes the screenshot branch.
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
           name: pr-screenshots-${{ github.event.pull_request.number }}
           path: pr-images
-      - name: Attach the screenshots to the PR conversation
+      - name: Store the screenshots and update the PR comment
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SCREENSHOT_DIR: ${{ github.workspace }}/pr-images

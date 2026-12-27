@@ -1,4 +1,4 @@
-"""Upload screenshots of the PR head as comment attachments and keep one bot comment current.
+"""Store screenshots of the PR head in the screenshot branch and keep one bot comment current.
 
 Runs on the pull_request event with the default token only; it never executes PR code.
 """
@@ -7,9 +7,10 @@ import json
 import os
 import re
 import struct
-import urllib.parse
+import subprocess
+import tempfile
+import time
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 MARKER = '<!-- plweb-pr-screenshots -->'
@@ -20,11 +21,9 @@ NAME = re.compile(r'[A-Za-z][A-Za-z0-9_-]{0,80}')
 SCROLLED = re.compile(r'-p(\d+)$')
 MAX_IMAGES_BYTES = 64 * 1024**2
 MAX_COMMENT_CHARS = 65000
-UPLOAD_WORKERS = 6
 TOKEN = os.environ.get('GITHUB_TOKEN', '')
 REPO = os.environ.get('GITHUB_REPOSITORY', '')
 API = os.environ.get('GITHUB_API_URL', 'https://api.github.com')
-UPLOADS = 'https://uploads.github.com'
 
 
 def request(url, data=None, headers=None, method=None):
@@ -49,22 +48,60 @@ def api(path, body=None, method=None):
     return request(f'{API}/repos/{REPO}/{path}'.rstrip('/'), data, headers, method)
 
 
-def upload(repository_id, name, png):
-    """Uploads one image the way the comment box does and returns its permanent URL."""
-    query = urllib.parse.urlencode(
-        {'name': name, 'content_type': 'image/png', 'repository_id': repository_id})
-    result = request(
-        f'{UPLOADS}/user-attachments/assets?{query}',
-        png,
-        {
-            'Authorization': f'Bearer {TOKEN}',
-            'Accept': 'application/json',
-            'Content-Type': 'image/png',
-        },
-    )
-    if not isinstance(result.get('url'), str):
-        raise ValueError(f'Attachment upload failed: {name}')
-    return result['url']
+BRANCH = 'pr-screenshots'
+REF = f'refs/heads/{BRANCH}'
+BASE = f'https://raw.githubusercontent.com/{REPO}/{BRANCH}'
+
+
+def git(*args, data=None, env=None):
+    return subprocess.check_output(['git', *args], input=data, env=env).decode().strip()
+
+
+def update_branch(replacements, current=lambda: True):
+    """Rewrites `pr-<number>/` in the screenshot branch as one parentless snapshot.
+
+    The branch is a single commit so removed images do not linger in history, and the
+    push is compare-and-swap so two PRs finishing together never overwrite each other.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        index = dict(os.environ, GIT_INDEX_FILE=f'{tmp}/index')
+        for attempt in range(5):
+            old = git('ls-remote', '--refs', 'origin', REF).split('\t')[0]
+            files = {}
+            if old:
+                git('fetch', '-q', '--no-tags', '--depth=1', 'origin', REF)
+                old = git('rev-parse', 'FETCH_HEAD')
+                for line in git('ls-tree', '-r', old).splitlines():
+                    match = re.fullmatch(
+                        r'100644 blob (\w+)\tpr-([1-9]\d*)/([A-Za-z][\w-]*-(?:mobile|desktop)\.png)', line)
+                    if not match:
+                        raise ValueError('Refusing to replace unrelated branch contents')
+                    oid, number, name = match.groups()
+                    files.setdefault(int(number), {})[name] = oid
+            changes = replacements(set(files))
+            if not changes or not current():
+                return
+            for number, images in changes.items():
+                files[number] = {name: git('hash-object', '-w', '--stdin', data=png)
+                                 for name, png in images.items()}
+            git('read-tree', '--empty', env=index)
+            entries = ''.join(f'100644 {oid}\tpr-{number}/{file}\n'
+                              for number, group in files.items() for file, oid in group.items())
+            git('update-index', '--index-info', data=entries.encode(), env=index)
+            tree = git('write-tree', env=index)
+            if old and tree == git('rev-parse', f'{old}^{{tree}}'):
+                return
+            commit = git('-c', 'user.name=github-actions[bot]', '-c',
+                         'user.email=41898282+github-actions[bot]@users.noreply.github.com',
+                         'commit-tree', tree, '-m', 'Refresh PR screenshots')
+            pushed = subprocess.run(['git', 'push', f'--force-with-lease={REF}:{old}',
+                                     'origin', f'{commit}:{REF}'])
+            if pushed.returncode == 0:
+                return
+            if git('ls-remote', '--refs', 'origin', REF).split('\t')[0] == old:
+                pushed.check_returncode()
+            time.sleep(2 ** attempt)
+        raise RuntimeError('Screenshot branch kept changing')
 
 
 def read_images(directory):
@@ -115,9 +152,10 @@ def escape(text):
     return re.sub(r'([*_`])', r'\\\1', re.sub(r'[<>\x00-\x1f\x7f]', '', text))
 
 
-def comment(manifest, urls):
+def comment(number, manifest, images):
     sha = manifest['sha']
     account = escape(manifest['account'])
+    urls = {file: f'{BASE}/pr-{number}/{file}?v={sha}' for file in images}
     lines = [
         MARKER,
         f'### 页面预览 · `{sha[:8]}`',
@@ -129,7 +167,7 @@ def comment(manifest, urls):
     ]
     # `<screen>` maps to its frames: the first screen and any scrolled frames.
     screens = {}
-    for file in urls:
+    for file in images:
         device = 'mobile' if file.endswith('-mobile.png') else 'desktop'
         frame = file[: -len(f'-{device}.png')]
         screens.setdefault(SCROLLED.sub('', frame), []).append((frame, device))
@@ -187,22 +225,24 @@ def previous_comment(number):
 def publish(event, directory):
     number = event['pull_request']['number']
     manifest, images = read_images(directory)
-    head = api(f'pulls/{number}')['head']['sha']
-    if head != manifest['sha']:
-        print(f'Skipping screenshots of {manifest["sha"][:8]}; PR head is {head[:8]}')
+
+    def current():
+        return api(f'pulls/{number}')['head']['sha'] == manifest['sha']
+
+    if not current():
+        print(f'Skipping screenshots of {manifest["sha"][:8]}; the PR head moved on')
         return
-    repository_id = api('')['id']
-    with ThreadPoolExecutor(UPLOAD_WORKERS) as pool:
-        urls = dict(zip(images, pool.map(lambda item: upload(repository_id, *item), images.items())))
     previous = previous_comment(number)
     if not images and not previous:
         return
-    body = comment(manifest, urls)
-    if previous:
-        api(f'issues/comments/{previous}', {'body': body}, 'PATCH')
-    else:
-        api(f'issues/{number}/comments', {'body': body})
-    print(f'Published {len(images)} screenshots for {manifest["sha"][:8]}')
+    update_branch(lambda numbers: {number: images}, current)
+    if current():
+        body = comment(number, manifest, images)
+        if previous:
+            api(f'issues/comments/{previous}', {'body': body}, 'PATCH')
+        else:
+            api(f'issues/{number}/comments', {'body': body})
+        print(f'Published {len(images)} screenshots for {manifest["sha"][:8]}')
 
 
 if __name__ == '__main__':

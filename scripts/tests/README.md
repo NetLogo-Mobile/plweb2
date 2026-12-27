@@ -39,7 +39,7 @@ PLWEB_EMAIL=you@example.com PLWEB_PASSWORD=... \
 
 输出在 `scripts/tests/reports/pr-screenshots/`。要预览实验室或全站，请在规划前运行 `pixi run npm run build:circuit-editor`，使 Vite 构建包含嵌入页。
 
-截图作为附件直接发到 PR 会话：同一次运行的 `publish` 任务校验清单和 PNG 尺寸后，把图片上传为评论附件并更新同一条带 `plweb-pr-screenshots` 标记的机器人评论，每次运行整体替换。发布前会核对 PR 当前提交与截图清单里的提交一致，过期的运行不会覆盖新截图。权限边界：`capture` 任务会构建并运行 PR 代码，只有 `contents: read`；`publish` 任务只运行 Python 标准库脚本，不执行 PR 代码。
+截图直接发到 PR 会话：同一次运行的 `publish` 任务校验清单和 PNG 尺寸后，把图片提交到专用分支 `pr-screenshots` 的 `pr-<编号>/` 目录（无父提交的单次快照，只保留每个 PR 的最新图片，用 `--force-with-lease` 防并发覆盖），再把 raw 链接嵌进同一条带 `plweb-pr-screenshots` 标记的机器人评论，每次运行整体替换。发布前会核对 PR 当前提交与截图清单里的提交一致，过期的运行不会覆盖新截图。权限边界：`capture` 任务会构建并运行 PR 代码，只有 `contents: read`；`publish` 任务不执行 PR 代码，只运行 Python 标准库脚本，用 `contents: write` 写截图分支、`pull-requests: write` 更新评论。不要手工提交到截图分支。
 
 ## 文件说明
 
