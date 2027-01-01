@@ -1,0 +1,1 @@
+import{Dr as e,Er as t}from"./index-D0F3kUe4.js";var n={"basic-layout":`_basic-layout_2gn58_1`,"layout-left":`_layout-left_2gn58_11`,"layout-right":`_layout-right_2gn58_20`},r=e({name:`BiLayout`,setup(e,{slots:r}){return()=>t(`div`,{class:n[`basic-layout`]},[t(`div`,{class:n[`layout-left`]},[r.left?.()]),t(`div`,{class:n[`layout-right`]},[r.right?.()])])}});export{r as t};
