@@ -26,7 +26,7 @@ pixi run npx playwright test --config scripts/tests/playwright.config.ts --proje
 
 [截图任务](../../.github/workflows/pr-screenshots.yml)在新建、重新打开和更新 PR 时运行。它对比 GitHub 测试合并提交与其第一父提交，通过 Vite 的反向依赖图选择受影响页面；公共资源、删除的依赖等无法可靠定位的改动按全部页面处理，纯文档改动不发新评论。
 
-截图使用 Chromium 访问**线上真实 API**：`vite preview` 沿用开发服务器的 `/api`、`/static` 代理，页面数据是社区当前的实际内容。登录账号来自仓库 Secrets `PLWEB_EMAIL` / `PLWEB_PASSWORD`；GitHub 只向同仓库分支的 PR 提供 Secrets，fork PR 和 Dependabot 按游客视角截图，并跳过只有登录后才存在的通知、好友、设置和编辑器视图。受影响页面按移动端 390×844 和 PC 1440×900 截取每个已知状态：通知、好友、个人页和作品页的各个标签，编辑器的侧栏、作品列表与作品编辑区，以及登录弹窗和 Cookie 提示；账号没有对应内容的状态（如无作品时的作品编辑区）会跳过。页面的内部滚动区域逐屏截图，每个状态最多 4 屏：首屏为 `<状态>-mobile.png` / `<状态>-desktop.png`，后续依次为 `<状态>-p2-mobile.png` 等。状态定义见[截图状态表](../pr-screenshots/screens.mjs)，登录与路由取值见[会话脚本](../pr-screenshots/session.mjs)；新增路由、标签页或弹窗时请同步补充。
+截图使用 Chromium 访问**线上真实 API**：`vite preview` 沿用开发服务器的 `/api`、`/static` 代理，页面数据是社区当前的实际内容。登录账号来自仓库 Secrets `PLWEB_EMAIL` / `PLWEB_PASSWORD`；GitHub 只向同仓库分支的 PR 提供 Secrets，fork PR 和 Dependabot 按游客视角截图，并跳过只有登录后才存在的通知、好友、设置和编辑器视图。受影响页面按移动端 390×844 和 PC 1440×900 截取每个已知状态：通知分类、好友筛选、个人页和作品页的标签，编辑器的侧栏、作品列表与作品编辑区，以及登录弹窗和 Cookie 提示；账号没有对应内容的状态（如无作品时的作品编辑区）会跳过。页面的内部滚动区域逐屏截图，每个状态最多 4 屏：首屏为 `<状态>-mobile.png` / `<状态>-desktop.png`，后续依次为 `<状态>-p2-mobile.png` 等。状态定义见[截图状态表](../pr-screenshots/screens.mjs)，登录与路由取值见[会话脚本](../pr-screenshots/session.mjs)；新增路由、标签页或弹窗时请同步补充。
 
 本地复现（已按上文安装 Chromium；不设置账号变量时按游客截图，参数为相对仓库根目录的改动路径）：
 

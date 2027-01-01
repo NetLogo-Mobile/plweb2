@@ -4,9 +4,22 @@
 // Screenshot ids are `<View>-<state>` (or a standalone popup name). A setup that
 // returns false skips the state when the live account has nothing to show for it.
 
-const clickTab = async (page, index, label) => {
-  await page.locator('.n-tabs-tab').nth(index).click()
-  if (label) await page.locator('.n-tabs-tab--active').filter({ hasText: label }).waitFor()
+const clickNotification = async (page, label) => {
+  const tab = { name: label, exact: true }
+  await page.getByRole('tab', tab).click()
+  await page.getByRole('tab', { ...tab, selected: true }).waitFor()
+}
+
+const filterFriends = async (page, label) => {
+  const filter = page.getByTestId('friends-filter')
+  await filter.click()
+  await page.getByRole('dialog').getByRole('button', { name: label, exact: true }).click()
+  await filter.getByText(label, { exact: true }).waitFor()
+}
+
+const clickTab = async (page, label) => {
+  await page.locator('.n-tabs-tab').filter({ hasText: label }).click()
+  await page.locator('.n-tabs-tab--active').filter({ hasText: label }).waitFor()
 }
 
 const openEditorSidebar = async (page) => {
@@ -17,13 +30,13 @@ const openEditorSidebar = async (page) => {
   })
 }
 
-const tabs = (view, states) => [
+// The default state is already captured under the view name.
+const categories = (view, select, states) => [
   { id: view, view },
-  // The first tab is the default view and has already been captured as `id: view`.
-  ...states.slice(1).map(([slug, label], index) => ({
+  ...Object.entries(states).map(([slug, label]) => ({
     id: `${view}-${slug}`,
     view,
-    setup: (page) => clickTab(page, index + 1, label),
+    setup: (page) => select(page, label),
   })),
 ]
 
@@ -34,30 +47,22 @@ export const SCREENS = {
   Home: [{ id: 'Home', view: 'Home' }],
   BlackHole: [{ id: 'BlackHole', view: 'BlackHole' }],
   WorkList: [{ id: 'WorkList', view: 'WorkList' }],
-  ExperimentSummary: tabs('ExperimentSummary', [
-    ['intro', '简介'],
-    ['comments', '评论'],
-  ]),
-  Notifications: tabs('Notifications', [
-    ['all', '全部'],
-    ['system', '系统消息'],
-    ['comments', '回复和评论'],
-    ['friends', '关注和粉丝'],
-    ['works', '作品'],
-    ['admin', '管理通知'],
-  ]),
-  Friends: tabs('Friends', [
-    ['following', '关注'],
-    ['follower', '粉丝'],
-    ['volunteers', '志愿者'],
-    ['editors', '编辑和管理员'],
-    ['retired', '荣休编辑'],
-    ['blocked', '小黑屋'],
-  ]),
-  Profile: tabs('Profile', [
-    ['works', '作品'],
-    ['comments', '留言板'],
-  ]),
+  ExperimentSummary: categories('ExperimentSummary', clickTab, { comments: '评论' }),
+  Notifications: categories('Notifications', clickNotification, {
+    system: '系统消息',
+    comments: '回复和评论',
+    friends: '关注和粉丝',
+    works: '作品',
+    admin: '管理通知',
+  }),
+  Friends: categories('Friends', filterFriends, {
+    follower: '我的粉丝',
+    editors: '编辑和管理员',
+    volunteers: '志愿者',
+    retired: '荣休编辑',
+    blocked: '小黑屋',
+  }),
+  Profile: categories('Profile', clickTab, { comments: '留言板' }),
   Settings: [{ id: 'Settings', view: 'Settings' }],
   Comments: [{ id: 'Comments', view: 'Comments' }],
   About: [{ id: 'About', view: 'About' }],
