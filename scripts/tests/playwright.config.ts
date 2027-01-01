@@ -1,9 +1,12 @@
 import { defineConfig, devices } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8'))
 const devServerUrl = `http://127.0.0.1:${pkg.config.devPort}`
+// Keep reporters and traces under scripts/tests/reports regardless of the launch directory.
+const reportsDir = fileURLToPath(new URL('./reports/', import.meta.url))
 
 export default defineConfig({
   testDir: '.',
@@ -17,8 +20,8 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: [
     ['list'],
-    ['html', { outputFolder: 'scripts/tests/reports/playwright-report', open: 'never' }],
-    ['json', { outputFile: 'scripts/tests/reports/playwright-results.json' }],
+    ['html', { outputFolder: join(reportsDir, 'playwright-report'), open: 'never' }],
+    ['json', { outputFile: join(reportsDir, 'playwright-results.json') }],
   ],
   use: {
     baseURL: devServerUrl,
@@ -28,7 +31,7 @@ export default defineConfig({
     actionTimeout: 15000,
     navigationTimeout: 30000,
   },
-  outputDir: 'reports/test-results',
+  outputDir: join(reportsDir, 'test-results'),
   projects: [
     {
       name: 'chromium',

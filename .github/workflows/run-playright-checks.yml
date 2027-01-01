@@ -127,6 +127,7 @@ jobs:
         with:
           name: test-results-${{ matrix.browser }}-${{ github.run_attempt }}
           path: scripts/tests/reports/
+          if-no-files-found: error
           retention-days: 7
 
   # Preserve the existing check name even when the matrix changes size.
