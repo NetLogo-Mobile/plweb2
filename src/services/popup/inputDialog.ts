@@ -12,6 +12,7 @@ interface InputDialogOptions {
 export default function showInputDialog(
   options: InputDialogOptions,
   onConfirm: (value: string) => void,
+  onCancel?: () => void,
 ) {
   const host = document.createElement('div')
   document.body.appendChild(host)
@@ -21,7 +22,10 @@ export default function showInputDialog(
       close()
       onConfirm(value)
     },
-    onCancel: close,
+    onCancel() {
+      close()
+      onCancel?.()
+    },
   })
   app.use(i18n)
   app.mount(host)

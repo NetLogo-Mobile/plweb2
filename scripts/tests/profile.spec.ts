@@ -101,6 +101,73 @@ test.describe('用户资料页 (Profile)', () => {
     await assertNoWhiteScreen(page)
   })
 
+  test('其他用户的主页不提供账户入口', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    await page.goto('/#/u/123456789012345678901234')
+    await expect(page.locator('.user-name-row')).toContainText('TestUser')
+    await expect(page.getByRole('button', { name: /基本信息|安全中心/ })).toHaveCount(0)
+  })
+
+  test('本人可修改用户名和签名，安全操作不可用', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await injectLoginStateWithoutNavigation(page)
+    await page.goto(`/#/u/${TEST_USER_ID}`)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('基本信息').click()
+    await expect(button('更换头像')).toBeVisible()
+    await button('用户名').click()
+    await expect(page.locator('dialog input')).toHaveValue('TestUser')
+    await button('取消').click()
+    await button('用户名').click()
+    await page.getByRole('textbox').fill('NewName')
+    const rename = page.waitForRequest('**/Users/Rename')
+    await button('确定').click()
+    expect((await rename).postDataJSON()).toMatchObject({ UserID: TEST_USER_ID, Target: 'NewName' })
+    await expect(page.locator('.user-name-row')).toContainText('NewName')
+    await page.getByRole('button', { name: /个性签名/ }).click()
+    await page.getByRole('textbox').fill('我的新签名')
+    const signature = page.waitForRequest('**/Users/ModifyInformation')
+    await button('保存').click()
+    expect((await signature).postDataJSON()).toMatchObject({
+      Field: 'Signature',
+      Target: '我的新签名',
+    })
+    await expect(page.getByText('我的新签名')).toBeVisible()
+    await button('关闭').click()
+    await button('安全中心').click()
+    await expect(page.getByRole('button', { name: /登录密码.*暂不可用/ })).toBeDisabled()
+    await expect(page.getByRole('button', { name: /绑定邮箱.*暂不可用/ })).toBeDisabled()
+  })
+
+  test('切换账号后关闭个人面板，不用新账号重试旧签名', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    await page.goto(`/#/u/${TEST_USER_ID}`)
+    let requests = 0
+    await page.route('**/api/Users/ModifyInformation', async (route) => {
+      requests++
+      await page.evaluate(() => {
+        const ID = '123456789012345678901234'
+        const time = Date.now()
+        localStorage.setItem(
+          'userAuthInfo',
+          JSON.stringify({ time, value: { token: 'new-token', userId: ID } }),
+        )
+        localStorage.setItem('userInfo', JSON.stringify({ time, value: { ID, Nickname: 'Other' } }))
+        window.dispatchEvent(new StorageEvent('storage', { key: 'userInfo' }))
+      })
+      await route.fulfill({ json: { Status: 403, Message: 'Login.Expired', Data: null } })
+    })
+    await page.getByRole('button', { name: '基本信息' }).click()
+    await page.getByRole('button', { name: /个性签名/ }).click()
+    await page.getByRole('textbox').fill('old signature')
+    const response = page.waitForResponse('**/Users/ModifyInformation')
+    await page.getByRole('button', { name: '保存' }).click()
+    await response
+    await expect(page.getByRole('button', { name: /基本信息|安全中心/ })).toHaveCount(0)
+    await expect(page.locator('textarea')).toHaveCount(0)
+    expect(requests).toBe(1)
+  })
+
   test('应显示用户昵称', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
@@ -331,15 +398,11 @@ test.describe('更换头像 (Change Avatar)', () => {
     'base64',
   )
 
-  // The fourth action is available on the current user's profile; selecting it
-  // by index avoids depending on translated labels. The avatar is hidden on the
-  // profile header, so the nickname opens the same action sheet.
   async function chooseChangeAvatar(page: Page) {
-    await page.locator('.user-name-row div').first().click()
-    const options = page.getByRole('dialog').getByRole('button')
-    await expect(options.nth(3)).toBeVisible()
+    const avatar = page.getByRole('button', { name: '更换头像' })
+    if (!(await avatar.isVisible())) await page.getByRole('button', { name: '基本信息' }).click()
     const fileChooserPromise = page.waitForEvent('filechooser')
-    await options.nth(3).click()
+    await avatar.click()
     return fileChooserPromise
   }
 

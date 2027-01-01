@@ -19,11 +19,7 @@ import storageManager from '@services/storage'
 import postComment from '@services/postComment.ts'
 import { copyText, getCoverUrl, getUserUrl, getPath } from '@services/utils.ts'
 import showActionSheet from '@popup/actionSheet.ts'
-import {
-  changeAvatar,
-  AVATAR_FILE_SIZE_EXCEEDED,
-  AVATAR_FILE_TYPE_INVALID,
-} from '@services/changeAvatar.ts'
+import ProfileAccount from './ProfileAccount'
 import { showMessage } from '@popup/naiveui'
 import type {
   CommentResult,
@@ -105,7 +101,6 @@ export default defineComponent({
     const replyID = ref('')
     // App keys cached page instances by full route, keeping this flag scoped to one profile.
     const isOwnProfile = ref(false)
-    const avatarChanging = ref(false)
     const selectedTab = ref('Intro')
     const defaultCoverUrl = getPath('/@base/assets/messages/Experiment-Default.png')
     const coverUrl = ref(defaultCoverUrl)
@@ -186,8 +181,7 @@ export default defineComponent({
           },
         }
 
-        const currentUser = storageManager.getObj('userInfo').value
-        if (currentUser && currentUser.ID === userId) isOwnProfile.value = true
+        syncOwner()
 
         coverUrl.value = statistic.Cover ? getCoverUrl(statistic.Cover) : getUserUrl(User)
         window.$Logger.logPageView({
@@ -199,19 +193,38 @@ export default defineComponent({
       }
     }
 
+    function syncOwner() {
+      isOwnProfile.value =
+        isCurrentProfile() &&
+        userData.value.User.ID === initialUserId &&
+        isLoggedIn() &&
+        storageManager.getObj('userInfo').value?.ID === initialUserId
+    }
+
     function handleUserLogin() {
+      syncOwner()
       if (!awaitingLogin || !isCurrentProfile() || !isLoggedIn()) return
       void fetchProfile()
     }
 
     Emitter.on('userLogin', handleUserLogin)
-    onUnmounted(() => Emitter.off('userLogin', handleUserLogin))
+    Emitter.on('userLogout', syncOwner)
+    window.addEventListener('storage', syncOwner)
+    window.addEventListener('focus', syncOwner)
+    onUnmounted(() => {
+      Emitter.off('userLogin', handleUserLogin)
+      Emitter.off('userLogout', syncOwner)
+      window.removeEventListener('storage', syncOwner)
+      window.removeEventListener('focus', syncOwner)
+    })
 
     onDeactivated(() => {
       isActive.value = false
+      syncOwner()
     })
     onActivated(() => {
       isActive.value = true
+      syncOwner()
       if (awaitingLogin) handleUserLogin()
     })
 
@@ -272,7 +285,6 @@ export default defineComponent({
         { label: t('profile.copyInternalLink') },
         { label: t('profile.copyExternalLink') },
       ]
-      if (isOwnProfile.value) list.push({ label: t('profile.changeAvatar') })
 
       showActionSheet(list, (idx) => {
         if (idx === 0) {
@@ -283,53 +295,8 @@ export default defineComponent({
           void copy(
             `<external=${window.location.href}>${userData.value.User.Nickname}[web]</external>`,
           )
-        } else if (idx === 3) {
-          pickAvatar()
         }
       })
-    }
-
-    function pickAvatar() {
-      if (avatarChanging.value) return
-      const input = document.createElement('input')
-      input.type = 'file'
-      input.accept = 'image/jpeg, image/png, image/webp'
-      avatarChanging.value = true
-
-      const resetIfDismissed = () => {
-        window.removeEventListener('focus', resetIfDismissed)
-        if (!input.files?.length) avatarChanging.value = false
-      }
-      window.addEventListener('focus', resetIfDismissed)
-      input.onchange = async (event: Event) => {
-        const target = event.target
-        const file = target instanceof HTMLInputElement ? target.files?.[0] : undefined
-        if (!file) return
-
-        const loading = showMessage('loading', t('ui.messages.loading'), { duration: 30000 })
-        try {
-          const updatedUser = await changeAvatar(file)
-          userData.value.User = { ...userData.value.User, ...updatedUser }
-          coverUrl.value = userData.value.Statistic.Cover
-            ? getCoverUrl(userData.value.Statistic.Cover)
-            : getUserUrl(userData.value.User)
-          showMessage('success', t('ui.messages.avatarUploadSuccess'), { duration: 2000 })
-        } catch (error) {
-          const message = error instanceof Error ? error.message : ''
-          if (message === AVATAR_FILE_TYPE_INVALID) {
-            showMessage('error', t('ui.messages.avatarFileTypeInvalid'), { duration: 3000 })
-          } else if (message === AVATAR_FILE_SIZE_EXCEEDED) {
-            showMessage('error', t('ui.messages.avatarFileSizeExceeded'), { duration: 3000 })
-          } else {
-            showMessage('error', t('ui.messages.avatarUploadFailed'), { duration: 2000 })
-          }
-          if (!message.startsWith('Avatar.File.')) console.error('Change avatar failed', error)
-        } finally {
-          loading.destroy()
-          avatarChanging.value = false
-        }
-      }
-      input.click()
     }
 
     function renderSettingsButton(className: 'settingsBtnHeader' | 'settingsBtnPortrait') {
@@ -364,7 +331,7 @@ export default defineComponent({
     function renderLeft() {
       return (
         <div
-          class={[styles.cover, 'cover', styles.profileDiv]}
+          class={[styles.cover, isOwnProfile.value && styles.ownCover, 'cover', styles.profileDiv]}
           style={{
             backgroundImage: `url(${coverUrl.value}), url(${defaultCoverUrl})`,
             backgroundRepeat: 'no-repeat',
@@ -404,7 +371,7 @@ export default defineComponent({
               tag={t('profile.follows', { count: userData.value.Statistic.FollowingCount })}
             />
           </div>
-          {userData.value.Statistic?.Cover && (
+          {userData.value.Statistic?.Cover?.ID && (
             <div class={[styles.coverProject, 'coverProject', 'coverBottom', styles.profileDiv]}>
               <RouterLink
                 to={`/experimentSummary/${userData.value.Statistic.Cover.Category}/${userData.value.Statistic.Cover.ID}`}
@@ -422,6 +389,15 @@ export default defineComponent({
                 </p>
               </RouterLink>
             </div>
+          )}
+          {isOwnProfile.value && (
+            <ProfileAccount
+              user={userData.value.User}
+              onUpdated={(user) => {
+                userData.value.User = user
+                if (!userData.value.Statistic.Cover?.ID) coverUrl.value = getUserUrl(user)
+              }}
+            />
           )}
         </div>
       )
