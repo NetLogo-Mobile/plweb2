@@ -1,5 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf-8'))
 const devServerUrl = `http://127.0.0.1:${pkg.config.devPort}`
@@ -48,9 +49,14 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev -- --host 127.0.0.1',
+    // Browser jobs receive the exact editor already built and type-checked in CI.
+    command:
+      process.env.PLWEB_PREBUILT_EDITOR === '1'
+        ? 'npm exec -- vite --host 127.0.0.1'
+        : 'npm run dev -- --host 127.0.0.1',
+    cwd: fileURLToPath(new URL('../../', import.meta.url)),
     url: devServerUrl,
-    reuseExistingServer: true,
+    reuseExistingServer: !process.env.CI,
     timeout: 60000,
   },
 })

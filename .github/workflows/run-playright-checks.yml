@@ -3,29 +3,42 @@ name: playwright-checks
 on:
   pull_request:
     branches: [main, dev, feature/**]
-  workflow_dispatch:
   push:
-    branches: [main, dev, feature/**]
+    branches: [main, dev]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 19 * * *' # 03:23 Asia/Shanghai
+
+# Only supersede checks for earlier revisions of the same PR.
+concurrency:
+  group: playwright-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The build executes the proposed same-origin editor, including its install scripts.
 permissions:
   contents: read
 
+env:
+  ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+
 jobs:
-  test:
-    name: run playwright checks
-    # Playwright 1.60 does not support the Ubuntu 26.04 image used by ubuntu-latest.
+  prepare:
+    name: Build and select Playwright coverage
     runs-on: ubuntu-24.04
+    outputs:
+      browsers: ${{ steps.plan.outputs.browsers }}
+      exclude: ${{ steps.plan.outputs.exclude }}
+      version: ${{ steps.plan.outputs.version }}
+      editor: ${{ steps.editor.outputs.artifact-id }}
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          fetch-depth: 2
           submodules: recursive
           lfs: true
           persist-credentials: false
 
-      - name: Setup Pixi toolchain
-        uses: prefix-dev/setup-pixi@v0.9.4
+      - uses: prefix-dev/setup-pixi@v0.9.4
         with:
           pixi-version: v0.82.1
           locked: true
@@ -34,67 +47,91 @@ jobs:
       - name: Install dependencies
         run: pixi run --locked install
 
-      - name: Check build toolchain compatibility
-        run: pixi run --locked test-toolchain
+      - name: Select browsers and tests
+        id: plan
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          node --test scripts/playwright-plan.test.mjs
+          node scripts/playwright-plan.mjs
+          version=$(node -p "require('playwright/package.json').version")
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
-      - name: Check circuit bridge lifecycle
-        run: pixi run npm run test:circuit-bridge
+      - name: Check lint, toolchain and circuit bridge lifecycle
+        run: |
+          pixi run --locked lint
+          pixi run --locked test-toolchain
+          pixi run npm run test:circuit-bridge
 
-      - name: Build and type-check production bundle
+      - name: Build and type-check production bundle once
         run: pixi run --locked build
 
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Share the editor runtime with browser jobs
+        id: editor
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: editor-${{ github.run_attempt }}
+          path: public/circuit-editor/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
-      - name: Start dev server
+  browser:
+    name: Playwright (${{ matrix.browser }})
+    needs: prepare
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: ${{ fromJSON(needs.prepare.outputs.browsers) }}
+    # Match the locked browser revisions and avoid apt installs on every runner.
+    container:
+      image: mcr.microsoft.com/playwright:v${{ needs.prepare.outputs.version }}-noble
+      options: --shm-size=1g
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --no-audit --no-fund
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.editor }}
+          merge-multiple: true
+          path: public/circuit-editor
+
+      - name: Run Playwright
+        shell: bash
         env:
-          # Live E2E reads use the Global API to avoid China-region IP rate bans.
+          BROWSER: ${{ matrix.browser }}
+          EXCLUDE: ${{ needs.prepare.outputs.exclude }}
+          PLWEB_PREBUILT_EDITOR: '1'
           API_TARGET: https://physics-api-us.turtlesim.com
-          # Global API is paired with the shared static CDN assets.
           STATIC_TARGET: https://physics-static-cn.turtlesim.com
         run: |
-          server_url=$(node -p "'http://127.0.0.1:' + require('./package.json').config.devPort")
-          server_log="$RUNNER_TEMP/vite.log"
-          pixi run npm exec -- vite --host 0.0.0.0 > "$server_log" 2>&1 &
-          server_pid=$!
-          for i in $(seq 1 60); do
-            if ! kill -0 "$server_pid" 2>/dev/null; then
-              echo "::error::Dev server exited before becoming ready at $server_url"
-              cat "$server_log"
-              exit 1
-            fi
-            if curl --fail --silent --max-time 1 "$server_url" > /dev/null; then
-              exit 0
-            fi
-            sleep 1
-          done
-          echo "::error::Dev server did not become ready at $server_url"
-          cat "$server_log"
-          exit 1
+          test -s public/circuit-editor/embed.html
+          test -s public/circuit-editor/electromagnet.html
+          args=()
+          if [[ -n "$EXCLUDE" ]]; then args+=(--grep-invert "$EXCLUDE"); fi
+          npx playwright test --config scripts/tests/playwright.config.ts --project="$BROWSER" --workers=1 "${args[@]}"
 
-      - name: Run Playwright tests chromium
-        run: npx playwright test --config scripts/tests/playwright.config.ts --project=chromium
-        env:
-          CI: true
-
-      - name: Run Playwright tests firefox
-        run: npx playwright test --config scripts/tests/playwright.config.ts --project=firefox
-        env:
-          CI: true
-
-      - name: Run Playwright tests webkit
-        run: npx playwright test --config scripts/tests/playwright.config.ts --project=webkit
-        env:
-          CI: true
-
-      - name: Kill dev server
-        if: always()
-        run: pkill -f "vite" || true
-
-      - name: Upload all test artifacts
-        uses: actions/upload-artifact@v4
-        if: always()
+      - name: Upload browser report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: test-results
+          name: test-results-${{ matrix.browser }}-${{ github.run_attempt }}
           path: scripts/tests/reports/
           retention-days: 7
+
+  # Preserve the existing check name even when the matrix changes size.
+  test:
+    name: run playwright checks
+    if: always()
+    needs: [prepare, browser]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require the build and every selected browser to succeed
+        run: test "${{ needs.prepare.result }}" = success && test "${{ needs.browser.result }}" = success

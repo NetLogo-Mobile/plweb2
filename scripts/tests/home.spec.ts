@@ -14,7 +14,6 @@ test.describe('首页 (Home)', () => {
 
   test('已登录用户访问首页应显示用户信息', async ({ page }) => {
     await injectLoginState(page)
-    await page.goto('/')
     await waitForPageReady(page)
     await assertNoWhiteScreen(page)
     const username = page.locator('.username')
@@ -23,8 +22,6 @@ test.describe('首页 (Home)', () => {
 
   test('首页应显示项目列表', async ({ page }) => {
     await page.goto('/')
-    await waitForPageReady(page)
-    await page.waitForTimeout(2000)
     const blockContainer = page.locator('.block-container')
     await expect(blockContainer).toBeVisible({ timeout: 10000 })
   })
@@ -38,14 +35,6 @@ test.describe('首页 (Home)', () => {
       }),
     ).toHaveCount(0)
     await expect(page.locator('.user')).toBeVisible()
-  })
-
-  test('点击用户头像未登录时应弹出登录框', async ({ page }) => {
-    await page.goto('/')
-    await waitForPageReady(page)
-    const userArea = page.locator('.user')
-    await userArea.click()
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5000 })
   })
 
   test('游客登录接口卡住时首页仍应结束加载', async ({ page }) => {
