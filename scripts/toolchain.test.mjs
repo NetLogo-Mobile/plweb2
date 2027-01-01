@@ -14,6 +14,50 @@ import { promisify } from 'node:util'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import test from 'node:test'
+import { buildEditor } from './build-with-circuit-editor.mjs'
+
+const downloadError = (message) => ({
+  status: 1,
+  stderr: Buffer.from(
+    `${message}\n    at async file:///editor/tools/sync-electromagnetism-engine.mjs:18:17`,
+  ),
+})
+
+test('editor retries temporary engine download failures with bounded backoff', async () => {
+  const waits = []
+  const results = [downloadError('HTTP 503'), downloadError('HTTP 429'), { status: 0 }]
+  await buildEditor(
+    () => results.shift(),
+    (ms) => waits.push(ms),
+  )
+  assert.deepEqual(waits, [2000, 4000])
+
+  let attempts = 0
+  await assert.rejects(
+    buildEditor(
+      () => {
+        attempts++
+        return downloadError('HTTP 503')
+      },
+      () => {},
+    ),
+    /exit 1/,
+  )
+  assert.equal(attempts, 3)
+})
+
+test('editor does not retry bad pins, checksum failures or unrelated build errors', async () => {
+  for (const result of [
+    downloadError('HTTP 404'),
+    downloadError('SHA256 mismatch'),
+    { status: 1, stderr: 'Vite failed: HTTP 503' },
+  ]) {
+    await assert.rejects(
+      buildEditor(() => result, assert.fail),
+      /exit 1/,
+    )
+  }
+})
 
 const require = createRequire(import.meta.url)
 const pwaRequire = createRequire(require.resolve('vite-plugin-pwa'))
