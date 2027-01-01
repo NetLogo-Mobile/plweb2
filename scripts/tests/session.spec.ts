@@ -264,7 +264,7 @@ test.describe('登录状态与会话 (Session)', () => {
     await page.goto('/#/n')
     await waitForPageReady(page)
 
-    await expect(page.locator('.n-tabs')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('tablist')).toBeVisible({ timeout: 10000 })
     expect(requested).not.toContain('/api/Messages/GetMessages')
     await expect(page.locator('#api-error-dialog-title')).toHaveCount(0)
   })

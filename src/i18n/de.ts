@@ -125,6 +125,17 @@ export default {
     specialStar: 'Markierte',
   },
   profile: {
+    roles: {
+      user: 'Nutzer',
+      Oldtimer: 'Langjähriges Mitglied',
+      Volunteer: 'Freiwilliger',
+      Junior: 'Junior-Mitglied',
+      Emeritus: 'Ehrenmitglied',
+      Editor: 'Redakteur',
+      Administrator: 'Administrator',
+      Banned: 'Gesperrt',
+      Teacher: 'Lehrkraft',
+    },
     fans: 'C-Follower {count}',
     follows: 'C-Folgen {count}',
     coverTip: 'Zum Anzeigen des Cover-Werks klicken',
@@ -161,6 +172,11 @@ export default {
     editors: 'Redakteure und Administratoren',
     retired: 'Emeritierte Redakteure',
     baned: 'Gesperrt',
+    blocklist: 'Meine Blockliste',
+    search: 'Freunde suchen',
+    searchPlaceholder: 'Spitznamen eingeben',
+    noMatches: 'Keine passenden Freunde gefunden',
+    loadMore: 'Mehr laden',
   },
   messagesI18n: {
     delete: 'Löschen',
@@ -594,6 +610,7 @@ export default {
     changeCover: 'Cover ändern',
     editWork: 'Werk bearbeiten',
     readContent: 'Inhalt lesen',
+    unsupportedExperiment: 'Dieses Experiment wird im Weblabor noch nicht unterstützt',
   },
   date: {
     justNow: 'Gerade eben',

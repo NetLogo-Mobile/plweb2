@@ -278,16 +278,24 @@ export default defineComponent({
 
     function goToExperiment() {
       if (!summaryLoaded.value && !summaryUnavailable.value) return
-      if (summaryLoaded.value && data.value.Type === 0) {
-        void router.push({
-          name: 'CircuitLab',
-          query: {
-            category: routeCategory.value,
-            id: summaryId,
-            title: data.value.Subject || '',
-          },
-        })
-        return
+      if (summaryLoaded.value) {
+        const query = {
+          category: routeCategory.value,
+          id: summaryId,
+          title: data.value.Subject || '',
+        }
+        if (data.value.Type === 0) {
+          void router.push({ name: 'CircuitLab', query })
+          return
+        }
+        if (data.value.Type === 4) {
+          void router.push({ name: 'ElectromagnetismLab', query })
+          return
+        }
+        if (data.value.Type === 3) {
+          showMessage('info', t('expeSummary.unsupportedExperiment'), { duration: 2000 })
+          return
+        }
       }
       if (!summaryLoaded.value) {
         showMessage('info', t('ui.messages.openLinkFailed'), { duration: 2000 })

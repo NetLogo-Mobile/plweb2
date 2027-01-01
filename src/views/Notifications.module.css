@@ -1,56 +1,61 @@
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  background: #fff;
+}
+
+.filter::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 0.9em;
+  font-family: inherit;
+  color: #333;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.chip.active {
+  background: #6e6e6e;
+  color: #fff;
+}
+
+.chipIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.chip.active .chipIcon {
+  color: inherit;
+}
+
 .item {
   box-sizing: border-box;
-  height: calc(100dvh - 150px);
-}
-
-.loginState {
-  box-sizing: border-box;
-  display: flex;
-  min-height: calc(100dvh - 100px - env(safe-area-inset-bottom, 0px));
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 32px 20px 64px;
-  color: #4b5563;
-  text-align: center;
-}
-
-.loginState h2 {
-  margin: 0;
-  color: #182b3a;
-  font-size: 1.25rem;
-}
-
-.loginState p {
-  max-width: 420px;
-  margin: 0;
-  line-height: 1.6;
-}
-
-.loginButton {
-  min-width: 96px;
-  padding: 9px 18px;
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  background: #0185c5;
-  border: 0;
-  border-radius: 999px;
-}
-
-.loginButton:hover,
-.loginButton:focus-visible {
-  background: #016b9e;
-}
-
-.loginButton:focus-visible {
-  outline: 3px solid rgb(1 133 197 / 28%);
-  outline-offset: 2px;
+  height: calc(100dvh - 150px - env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-aspect-ratio: 1/1) {
+  .filter {
+    padding-left: 20px;
+  }
+
   .item {
     padding-left: 20px;
   }

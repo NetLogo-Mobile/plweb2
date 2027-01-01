@@ -334,9 +334,10 @@ test.describe('更换头像 (Change Avatar)', () => {
   )
 
   // The fourth action is available on the current user's profile; selecting it
-  // by index avoids depending on translated labels.
+  // by index avoids depending on translated labels. The avatar is hidden on the
+  // profile header, so the nickname opens the same action sheet.
   async function chooseChangeAvatar(page: Page) {
-    await page.locator('.user-avatar').click()
+    await page.locator('.user-name-row div').first().click()
     const options = page.getByRole('dialog').getByRole('button')
     await expect(options.nth(3)).toBeVisible()
     const fileChooserPromise = page.waitForEvent('filechooser')

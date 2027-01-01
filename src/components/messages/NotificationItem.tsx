@@ -1,5 +1,4 @@
 import {
-  computed,
   defineComponent,
   onMounted,
   ref,
@@ -14,6 +13,7 @@ import parse from '@services/pltxt2htm/advancedParser'
 import showUserCard from '@popup/userProfileDialog.ts'
 import { getPath, getUserUrl } from '@services/utils'
 import type { Message } from '@services/../pl-serve-type-main/type/main'
+import NotificationIcon from './NotificationIcon'
 import styles from './NotificationItem.module.css'
 
 interface NotificationItemMessage extends Message {
@@ -49,7 +49,6 @@ function getCommentUrl(notification: NotificationItemMessage) {
 function renderNotification(
   notification: NotificationItemMessage,
   avatarUrl: string,
-  messageIconUrl: string,
   showComment: () => void,
 ) {
   const richTextDirective = resolveDirective('richText')!
@@ -65,17 +64,14 @@ function renderNotification(
         <img class={styles.avatar} src={getPath(avatarUrl)} />
       </div>
       <div class={[styles.notification, 'notification']}>
-        {withDirectives(
-          <div class={[styles.title, 'notification_title']} />,
-          [[richTextDirective, () => parse(notification.msg_title)]],
-        )}
-        <div
-          class={[styles.message, 'notification_message']}
-          onClick={showComment}
-        >
-          <div class={[styles.icon, 'notification_icon']}>
-            <img class={styles.icon} src={getPath(messageIconUrl)} />
-          </div>
+        {withDirectives(<div class={[styles.title, 'notification_title']} />, [
+          [richTextDirective, () => parse(notification.msg_title)],
+        ])}
+        <div class={[styles.message, 'notification_message']} onClick={showComment}>
+          <NotificationIcon
+            class={[styles.icon, 'notification_icon']}
+            category={notification.msg_type}
+          />
           <div class={[styles.text, 'notification_text']}>
             {withDirectives(<NEllipsis expandTrigger="click" lineClamp={2} tooltip={false} />, [
               [richTextDirective, () => parse(notification.msg)],
@@ -108,29 +104,11 @@ export default defineComponent({
     onMounted(fetchAvatar)
     watch(() => props.notification.Users[0], fetchAvatar)
 
-    const messageIconUrl = computed(() => {
-      switch (props.notification.msg_type) {
-        case 1:
-          return '/@base/assets/icons/notifications_system.png'
-        case 3:
-          return '/@base/assets/icons/notifications_comments.png'
-        case 2:
-          return '/@base/assets/icons/notifications_followers.png'
-        case 4:
-          return '/@base/assets/icons/notifications_projects.png'
-        case 5:
-          return '/@base/assets/icons/notifications_admin.png'
-        default:
-          return ''
-      }
-    })
-
     // Comment notifications link to the conversation without a comment anchor.
     function showComment() {
       if (props.notification.msg_type === 3) window.open(getCommentUrl(props.notification), '_self')
     }
 
-    return () =>
-      renderNotification(props.notification, avatarUrl.value, messageIconUrl.value, showComment)
+    return () => renderNotification(props.notification, avatarUrl.value, showComment)
   },
 })

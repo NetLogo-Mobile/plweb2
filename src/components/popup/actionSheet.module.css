@@ -35,6 +35,7 @@
   text-align: center;
   font-size: 1.1em;
   font-family: inherit;
+  color: rgb(4 94 229);
   background: transparent;
   border-bottom: 1px solid #eee;
   cursor: pointer;
@@ -45,4 +46,27 @@
 }
 .action-sheet-option:active {
   background: #f2f2f2;
+}
+
+.picker {
+  background: rgb(0 0 0 / 50%);
+}
+
+.picker .action-sheet-panel {
+  width: min(74.4vw, 340px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 8px;
+  margin-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 0;
+  box-shadow: none;
+}
+
+.picker .action-sheet-option {
+  min-height: 39px;
+  color: #2f80c5;
+  font-size: 17px;
+  border-bottom-color: #ccc;
+  overflow-wrap: anywhere;
 }

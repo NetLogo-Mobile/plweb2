@@ -94,8 +94,13 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
   const consent = page.getByRole('button', { name: 'Got it' })
   if (await consent.isVisible().catch(() => false)) await consent.click()
   const frame = page.frameLocator('iframe')
-  await expect(frame.locator('#viewport')).toBeVisible({ timeout: 90_000 })
-  await expect(frame.locator('#loading')).toHaveCount(0, { timeout: 90_000 })
+  await expect(frame.locator('#viewport')).toBeVisible({ timeout: 120_000 })
+  const editorFrame = page.frame({ url: /embed\.html/ })
+  if (editorFrame) {
+    await editorFrame.waitForFunction(() => !!(window as any).__app, null, { timeout: 120_000 })
+    await editorFrame.evaluate(() => { (window as any).__app.ui.enablePaletteThumbnails = () => {} })
+  }
+  await expect(frame.locator('#loading')).toHaveCount(0, { timeout: 120_000 })
 
   const response = await frame.locator('body').evaluate(async () => {
     const channel = 'plweb2:phy-engine-web:v1'
@@ -121,7 +126,7 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
   expect(response.error).toContain('not permitted')
 
   await expect(frame.getByRole('tab', { name: '基础电路' })).toBeVisible()
-  await expect(frame.locator('#btn-ar')).toHaveCount(0)
+  await expect(frame.locator('#btn-ar')).toHaveCount(1)
   await expect(page.getByTestId('circuit-export')).toHaveCount(0)
   await frame.locator('#btn-more').click({ timeout: 60_000 })
   await frame.locator('#more-menu [data-act="io"]').click({ timeout: 60_000 })

@@ -115,20 +115,8 @@ export default defineComponent({
     })
     const expData = ref<Record<string, Summary[]>>({})
     const expEntries = computed<[string, Summary[]][]>(() => Object.entries(expData.value))
-    const userAvatarUrl = computed(() => getUserUrl(userData.value.User))
     let awaitingLogin = false
     let fetchingProfile = false
-
-    function onAvatarError(event: Event) {
-      const img = event.target
-      if (img instanceof HTMLImageElement && !img.src.includes('default-avatar')) {
-        img.src = getPath('/@base/assets/user/default-avatar.png')
-      }
-    }
-
-    function onAvatarClick() {
-      if (isOwnProfile.value) copyUser()
-    }
 
     // eslint-disable-next-line complexity
     async function fetchProfile() {
@@ -398,20 +386,6 @@ export default defineComponent({
           </div>
           <div class={[styles.userInfo, 'userInfo', styles.profileDiv]}>
             <div class={[styles.userNameRow, 'user-name-row', styles.profileDiv]}>
-              <img
-                class={[
-                  styles.userAvatar,
-                  'user-avatar',
-                  isOwnProfile.value && styles.userAvatarEditable,
-                  isOwnProfile.value && 'user-avatar-editable',
-                ]}
-                src={userAvatarUrl.value}
-                alt={userData.value.User.Nickname}
-                title={isOwnProfile.value ? t('profile.changeAvatar') : ''}
-                referrerpolicy="no-referrer"
-                onError={onAvatarError}
-                onClick={onAvatarClick}
-              />
               <div
                 class={styles.profileDiv}
                 style={{ color: 'white', fontSize: '2em', textAlign: 'left', flex: 1 }}
@@ -421,15 +395,9 @@ export default defineComponent({
               </div>
               {isOwnProfile.value && renderSettingsButton('settingsBtnPortrait')}
             </div>
-            <Tag
-              category="User"
-              tag={
-                userData.value.User.Verification
-                  ? `C-${userData.value.User.Verification}`
-                  : 'C-user'
-              }
-              style={{ color: 'aquamarine', fontWeight: 'bold' }}
-            />
+            <div class={styles.profileRole}>
+              {t(`profile.roles.${userData.value.User.Verification || 'user'}`)}
+            </div>
             <Tag
               category="User"
               tag={t('profile.fans', { count: userData.value.Statistic.FollowerCount })}

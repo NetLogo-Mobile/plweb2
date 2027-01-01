@@ -123,6 +123,17 @@ export default {
     specialStar: 'Starred',
   },
   profile: {
+    roles: {
+      user: 'User',
+      Oldtimer: 'Longtime Member',
+      Volunteer: 'Volunteer',
+      Junior: 'Junior Member',
+      Emeritus: 'Emeritus Member',
+      Editor: 'Editor',
+      Administrator: 'Administrator',
+      Banned: 'Banned',
+      Teacher: 'Teacher',
+    },
     fans: 'C-followers {count}', // C- marks an already-localized label for TagLarger.
     follows: 'C-following {count}', // TagLarger strips this prefix before display.
     coverTip: 'Click to enter cover works',
@@ -159,6 +170,11 @@ export default {
     editors: 'Editors and Admins',
     retired: 'Retired Editors',
     baned: 'Banned',
+    blocklist: 'My blocklist',
+    search: 'Search friends',
+    searchPlaceholder: 'Enter a nickname',
+    noMatches: 'No matching friends',
+    loadMore: 'Load more',
   },
   messagesI18n: {
     delete: 'Delete',
@@ -577,6 +593,7 @@ export default {
     changeCover: 'Change Cover',
     editWork: 'Edit Work',
     readContent: 'Read full content',
+    unsupportedExperiment: 'This experiment is not supported in the web lab yet',
   },
   date: {
     justNow: 'Just now',

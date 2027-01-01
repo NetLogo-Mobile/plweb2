@@ -119,6 +119,17 @@ export default {
     specialStar: '星标',
   },
   profile: {
+    roles: {
+      user: '用户',
+      Oldtimer: '元老',
+      Volunteer: '志愿者',
+      Junior: '初级成员',
+      Emeritus: '荣休成员',
+      Editor: '编辑',
+      Administrator: '管理员',
+      Banned: '已封禁',
+      Teacher: '教师',
+    },
     fans: 'C-粉丝 {count}', // C- marks an already-localized label for TagLarger.
     follows: 'C-关注 {count}', // TagLarger strips this prefix before display.
     coverTip: '点击进入封面作品',
@@ -149,12 +160,17 @@ export default {
   },
   friends: {
     title: '好友',
-    following: '关注',
-    follower: '粉丝',
+    following: '我的关注',
+    follower: '我的粉丝',
     volunteers: '志愿者',
     editors: '编辑和管理员',
     retired: '荣休编辑',
     baned: '小黑屋',
+    blocklist: '我的黑名单',
+    search: '搜索好友',
+    searchPlaceholder: '请输入好友昵称',
+    noMatches: '没有找到匹配的好友',
+    loadMore: '加载更多',
   },
   messagesI18n: {
     delete: '删除',
@@ -559,6 +575,7 @@ export default {
     changeCover: '更换封面',
     editWork: '编辑作品',
     readContent: '阅读全文',
+    unsupportedExperiment: '该实验暂不支持在网页端打开',
   },
   date: {
     justNow: '刚刚',

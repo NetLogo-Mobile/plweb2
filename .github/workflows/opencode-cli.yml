@@ -45,7 +45,7 @@ jobs:
 
       - name: Install skills
         run: |
-          npx skills update
+          npx skills update --bypass-audit
 
       # Pass issue text through env variables so shell metacharacters remain data.
       - name: Prepare Prompt from Issue

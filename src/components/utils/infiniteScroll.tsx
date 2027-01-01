@@ -6,6 +6,7 @@ export default defineComponent({
   props: {
     initialItems: { type: Array as PropType<unknown[]>, default: () => [] },
     hasMore: { type: Boolean, required: true },
+    recheckKey: { type: Number, default: 0 },
     scrollTarget: { type: String as PropType<string | null>, default: null },
     marginTop: { type: Number, default: -800 },
   },
@@ -32,9 +33,14 @@ export default defineComponent({
     }
 
     watch(
-      () => props.hasMore,
-      (hasMore) => {
+      [() => props.hasMore, () => props.recheckKey],
+      ([hasMore, key], [, previousKey]) => {
         noMore.value = !hasMore
+        if (!hasMore || !sentinel.value) return
+        // Normally observe only resumes missed intersections. A refreshed list can opt into a
+        // fresh measurement even when its sentinel never left the viewport.
+        if (key !== previousKey) observer?.unobserve(sentinel.value)
+        observer?.observe(sentinel.value)
       },
     )
 
@@ -50,9 +56,9 @@ export default defineComponent({
       observer = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting && !loading.value && !noMore.value) {
-              void handleLoad()
-            }
+            if (!entry.isIntersecting) return
+            if (noMore.value) observer?.unobserve(entry.target)
+            else if (!loading.value) void handleLoad()
           })
         },
         {
