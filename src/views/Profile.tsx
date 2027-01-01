@@ -31,7 +31,7 @@ import type {
   Summary,
   UserInfo,
 } from '@services/../pl-serve-type-main/type/main'
-import Tag from '../components/utils/TagLarger.tsx'
+import FriendsList from '../components/friends/list'
 import MessageList from '../components/messages/MessageList.tsx'
 import Block from '../components/blocks/Block.tsx'
 import BiLayout from '../layout/BiLayout.tsx'
@@ -107,6 +107,32 @@ export default defineComponent({
     const isOwnProfile = ref(false)
     const avatarChanging = ref(false)
     const selectedTab = ref('Intro')
+    const relationType = ref<0 | 1>(0)
+    const relationVersion = ref(0)
+
+    function relationLabel(type: 0 | 1) {
+      const stats = userData.value.Statistic
+      return type === 0
+        ? t('profile.fans', { count: stats.FollowerCount })
+        : t('profile.follows', { count: stats.FollowingCount })
+    }
+
+    function renderRelationButton(type: 0 | 1) {
+      return (
+        <button
+          type="button"
+          class={styles.relationButton}
+          aria-pressed={selectedTab.value === 'Relations' && relationType.value === type}
+          onClick={() => {
+            relationType.value = type
+            selectedTab.value = 'Relations'
+          }}
+        >
+          {relationLabel(type)}
+        </button>
+      )
+    }
+
     const defaultCoverUrl = getPath('/@base/assets/messages/Experiment-Default.png')
     const coverUrl = ref(defaultCoverUrl)
     const userData = ref<ProfileUserData>(initialUserData)
@@ -200,6 +226,7 @@ export default defineComponent({
     }
 
     function handleUserLogin() {
+      relationVersion.value++
       if (!awaitingLogin || !isCurrentProfile() || !isLoggedIn()) return
       void fetchProfile()
     }
@@ -395,14 +422,8 @@ export default defineComponent({
             <div class={styles.profileRole}>
               {t(`profile.roles.${userData.value.User.Verification || 'user'}`)}
             </div>
-            <Tag
-              category="User"
-              tag={t('profile.fans', { count: userData.value.Statistic.FollowerCount })}
-            />
-            <Tag
-              category="User"
-              tag={t('profile.follows', { count: userData.value.Statistic.FollowingCount })}
-            />
+            {renderRelationButton(1)}
+            {renderRelationButton(0)}
           </div>
           {userData.value.Statistic?.Cover && (
             <div class={[styles.coverProject, 'coverProject', 'coverBottom', styles.profileDiv]}>
@@ -492,6 +513,16 @@ export default defineComponent({
                   />
                 </div>
               </div>
+            </NTabPane>
+            <NTabPane name="Relations" tab={relationLabel(relationType.value)}>
+              {profileUserId.value && isActive.value && (
+                <FriendsList
+                  key={`${relationType.value}:${relationVersion.value}`}
+                  profile
+                  userid={profileUserId.value}
+                  type={relationType.value}
+                />
+              )}
             </NTabPane>
           </NTabs>
         </div>

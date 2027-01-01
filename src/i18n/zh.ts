@@ -122,8 +122,8 @@ export default {
       Banned: '已封禁',
       Teacher: '教师',
     },
-    fans: 'C-粉丝 {count}', // C- marks an already-localized label for TagLarger.
-    follows: 'C-关注 {count}', // TagLarger strips this prefix before display.
+    fans: '粉丝 {count}',
+    follows: '关注 {count}',
     coverTip: '点击进入封面作品',
     works: '作品',
     comments: '留言板({count})',
