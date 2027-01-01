@@ -1,7 +1,6 @@
 import { test, expect } from './fixtures'
 import type { Page } from '@playwright/test'
 import {
-  injectLoginState,
   injectLoginStateWithoutNavigation,
   waitForPageReady,
   assertNoWhiteScreen,
@@ -66,8 +65,8 @@ async function mockProfileUi(page: Page) {
             Cover: { ID: '', Category: '', Subject: '', Image: 1 },
             CommentCount: 0,
             ExperimentCount: 0,
-            FollowerCount: 0,
-            FollowingCount: 0,
+            FollowerCount: 17,
+            FollowingCount: 23,
           },
         },
       }),
@@ -93,11 +92,16 @@ test.describe('用户资料页 (Profile)', () => {
     await mockProfileUi(page)
   })
 
-  test('应正常加载用户资料页', async ({ page }) => {
+  test('资料页应显示昵称、粉丝、关注和作品标签', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-
+    const info = page.locator('.userInfo')
+    const nickname = info.locator('.user-name-row div').first()
+    await expect(nickname).toHaveText('TestUser', { timeout: 10000 })
+    await expect(nickname).toBeVisible()
+    await expect(info.getByText('粉丝 17', { exact: true })).toBeVisible()
+    await expect(info.getByText('关注 23', { exact: true })).toBeVisible()
+    await expect(page.locator('.n-tabs-tab').getByText('作品', { exact: true })).toBeVisible()
     await assertNoWhiteScreen(page)
   })
 
@@ -174,53 +178,56 @@ test.describe('用户资料页 (Profile)', () => {
     expect(requests).toBe(1)
   })
 
-  test('应显示用户昵称', async ({ page }) => {
+  for (const id of [TEST_USER_ID, '640000000000000000000123']) {
+    test(`个人页 ${id} 默认粉丝标签可通过顶部计数切换关注与粉丝`, async ({ page }) => {
+      await injectLoginStateWithoutNavigation(page)
+      if (id !== TEST_USER_ID) await page.setViewportSize({ width: 390, height: 844 })
+      await page.route('**/api/Users/GetRelations', async (route) => {
+        const { UserID, DisplayType, Skip } = route.request().postDataJSON()
+        const User = {
+          ID: '640000000000000000000456',
+          Nickname: `${UserID}-${DisplayType}-${Skip}`,
+          Avatar: 1,
+        }
+        await route.fulfill({ json: { Status: 200, Data: { $values: [{ User, Relation: 0 }] } } })
+      })
+      await page.goto(`/#/u/${id}`)
+      const tabs = page.locator('.n-tabs-tab')
+      await expect(tabs).toHaveCount(3)
+      const relations = tabs.last()
+      await expect(page.locator('#project-list')).toBeVisible()
+      const fansButton = page.locator('.userInfo button').filter({ hasText: '17' })
+      const followsButton = page.locator('.userInfo button').filter({ hasText: '23' })
+      await expect(relations).toHaveText(await fansButton.innerText())
+      await relations.click()
+      const followers = page.getByText(`${id}-0-0`, { exact: true })
+      const following = page.getByText(`${id}-1-0`, { exact: true })
+      await expect(followers).toBeVisible()
+      await tabs.first().click()
+      await followsButton.click()
+      await expect(relations).toHaveText(await followsButton.innerText())
+      await expect(following).toBeVisible()
+      await expect(followers).not.toBeVisible()
+      await fansButton.click()
+      await expect(relations).toHaveText(await fansButton.innerText())
+      await expect(followers).toBeVisible()
+      await expect(following).not.toBeVisible()
+      if (id !== TEST_USER_ID) {
+        await page.setViewportSize({ width: 640, height: 360 })
+        await expect.poll(() => followers.evaluate((el) => el.clientWidth)).toBeGreaterThan(80)
+      }
+    })
+  }
+
+  test('自己的资料页应显示设置按钮并能进入设置页', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(1500)
-    const userName = page.locator('.user-name-row div').first()
-    await expect(userName).toBeVisible({ timeout: 10000 })
-  })
-
-  test('应显示用户标签（粉丝、关注）', async ({ page }) => {
-    await injectLoginStateWithoutNavigation(page)
-    await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(1500)
-    const userInfo = page.locator('.userInfo')
-    await expect(userInfo).toBeVisible({ timeout: 10000 })
-  })
-
-  test('查看自己的资料页应显示设置按钮', async ({ page }) => {
-    await injectLoginState(page)
-    await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(1500)
-    await assertNoWhiteScreen(page)
-  })
-
-  test('点击设置按钮应导航到设置页', async ({ page }) => {
-    await injectLoginState(page)
-    await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(1500)
-    const settingsBtn = page.locator('.settings-btn').first()
-    if (await settingsBtn.isVisible()) {
-      await settingsBtn.click()
-      await page.waitForTimeout(1000)
-      const url = page.url()
-      expect(url).toContain('/s')
-    }
-  })
-
-  test('应显示作品标签页', async ({ page }) => {
-    await injectLoginStateWithoutNavigation(page)
-    await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(1500)
-    const tabs = page.locator('.n-tabs').first()
-    await expect(tabs).toBeVisible({ timeout: 10000 })
+    // The header and portrait buttons are mutually exclusive at this viewport.
+    const settings = page.locator('.settings-btn:visible')
+    await expect(settings).toBeVisible({ timeout: 10000 })
+    await settings.click()
+    await expect(page).toHaveURL(/#\/s$/)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 
   test('资料页应触发 GetProfile 和 GetUser API', async ({ page }) => {
@@ -416,9 +423,10 @@ test.describe('更换头像 (Change Avatar)', () => {
     await mockProfileUi(page)
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    // Allow GetUser to populate the cache before testing the avatar refresh.
-    await page.waitForTimeout(1500)
+    // The nickname is rendered only after the mocked GetUser response is applied.
+    await expect(page.locator('.user-name-row div').first()).toHaveText('TestUser', {
+      timeout: 10000,
+    })
   })
 
   test('应拒绝非图片与超过 1MB 的文件且不发起上传', async ({ page }) => {

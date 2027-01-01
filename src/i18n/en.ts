@@ -125,8 +125,8 @@ export default {
       Banned: 'Banned',
       Teacher: 'Teacher',
     },
-    fans: 'C-followers {count}', // C- marks an already-localized label for TagLarger.
-    follows: 'C-following {count}', // TagLarger strips this prefix before display.
+    fans: 'followers {count}',
+    follows: 'following {count}',
     coverTip: 'Click to enter cover works',
     works: 'works',
     comments: 'message board({count})',

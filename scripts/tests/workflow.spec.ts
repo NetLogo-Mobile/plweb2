@@ -10,11 +10,17 @@ import {
 } from './test-helpers'
 
 test.describe('用户操作流程 (Workflows)', () => {
-  test('完整浏览流程: 首页 → 作品 → 返回', async ({ page }) => {
+  test('已登录用户: 首页 → 作品 → 填写评论草稿 → 返回', async ({ page }) => {
+    let requestedCommentsAsUser = false
     await page.route(
       (url) => url.pathname.startsWith('/api/'),
       async (route) => {
         const path = new URL(route.request().url()).pathname
+        if (path.endsWith('/Messages/GetComments')) {
+          requestedCommentsAsUser = Boolean(route.request().headers()['x-api-token'])
+          await route.fulfill({ json: { Status: 200, Message: '', Data: { Comments: [] } } })
+          return
+        }
         const data = path.endsWith('/Users/Authenticate')
           ? {
               Token: 'workflow-token',
@@ -96,7 +102,6 @@ test.describe('用户操作流程 (Workflows)', () => {
       },
     )
     await injectLoginState(page)
-    await page.goto('/')
     await waitForPageReady(page)
     await assertNoWhiteScreen(page)
 
@@ -108,22 +113,20 @@ test.describe('用户操作流程 (Workflows)', () => {
     await firstWork.click()
     await page.waitForURL(`**/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
 
-    const currentUrl = page.url()
-    expect(currentUrl).toContain('/p/')
+    await expect(page.locator('.cover .title')).toHaveText('Workflow Test Topic')
+    await page.locator('.context .n-tabs-tab').nth(1).click()
+    await expect.poll(() => requestedCommentsAsUser).toBe(true)
+    const draft = page.locator('.sendComment input')
+    await draft.fill('评论草稿')
+    await expect(draft).toHaveValue('评论草稿')
 
+    await page.locator('.cover .return').click()
+    await expect(firstWork).toBeVisible()
     await assertNoWhiteScreen(page)
-
-    const returnBtn = page.locator('.return').first()
-    if (await returnBtn.isVisible()) {
-      await returnBtn.click()
-      await page.waitForTimeout(1500)
-      await assertNoWhiteScreen(page)
-    }
   })
 
   test('已登录用户: 首页 → 个人资料 → 设置页', async ({ page }) => {
     await injectLoginState(page)
-    await page.goto('/')
     await waitForPageReady(page)
 
     await page.goto(`/#/u/${TEST_USER_ID}`)
@@ -181,24 +184,22 @@ test.describe('用户操作流程 (Workflows)', () => {
       },
     )
     await injectLoginState(page)
-    await page.goto('/')
     await waitForPageReady(page)
 
     const tabs = [
-      { name: 'Home', path: '/', selector: 'footer nav a' },
-      { name: 'BlackHole', path: '/b', selector: 'footer nav a' },
-      { name: 'Friends', path: '/f', selector: 'footer nav a' },
-      { name: 'Notifications', path: '/n', selector: 'footer nav a' },
+      { path: '/', content: page.locator('#home') },
+      { path: '/b', content: page.locator('#blackhole') },
+      { path: '/f', content: page.getByTestId('friends-filter') },
+      { path: '/n', content: page.getByRole('tablist') },
     ]
 
-    for (let i = 0; i < tabs.length; i++) {
-      const tab = tabs[i]
-      const links = page.locator(tab.selector)
-      const link = links.nth(i)
-      await expect(link).toBeVisible()
+    for (let index = 0; index < tabs.length; index++) {
+      const tab = tabs[index]
+      const link = page.locator('footer nav a').nth(index)
       await link.click()
-      await page.waitForTimeout(2000)
-      await assertNoWhiteScreen(page)
+      await expect(page).toHaveURL((url) => url.hash === `#${tab.path}`)
+      await expect(link).toHaveAttribute('aria-current', 'page')
+      await expect(tab.content).toBeVisible()
     }
   })
 
@@ -250,21 +251,6 @@ test.describe('用户操作流程 (Workflows)', () => {
     expect(contextText).toBeTruthy()
   })
 
-  test('已登录用户在评论区互动', async ({ page }) => {
-    await injectLoginState(page)
-
-    await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(2000)
-
-    const messageList = page.locator('.message-list, .context')
-    if (await messageList.isVisible()) {
-      const messages = messageList.locator('.message-item, .n-divider + div')
-      const count = await messages.count()
-      expect(count).toBeGreaterThanOrEqual(0)
-    }
-  })
-
   test('用户在 BlackHole 页面浏览', async ({ page }) => {
     await injectLoginState(page)
     await page.goto('/#/b')
@@ -298,15 +284,12 @@ test.describe('用户操作流程 (Workflows)', () => {
     await waitForPageReady(page)
 
     await page.goBack()
-    await page.waitForTimeout(1500)
-    await assertNoWhiteScreen(page)
+    await expect(page.locator('#blackhole')).toBeVisible()
 
     await page.goBack()
-    await page.waitForTimeout(1500)
-    await assertNoWhiteScreen(page)
+    await expect(page.locator('#home')).toBeVisible()
 
     await page.goForward()
-    await page.waitForTimeout(1500)
-    await assertNoWhiteScreen(page)
+    await expect(page.locator('#blackhole')).toBeVisible()
   })
 })

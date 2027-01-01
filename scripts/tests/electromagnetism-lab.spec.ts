@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test'
 import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const electromagnetismPageAvailable = existsSync(
-  resolve(process.cwd(), 'vendor/phy-engine-web/web/electromagnet.html'),
-)
+// Browser jobs consume the build artifact without checking out the submodule.
+const electromagnetismPageAvailable =
+  process.env.PLWEB_PREBUILT_EDITOR === '1' ||
+  existsSync(resolve(process.cwd(), 'vendor/phy-engine-web/web/electromagnet.html'))
 
 test('electromagnetism host preserves iframe content and internal controls without mode navigation', async ({ page }) => {
   await page.route('**/circuit-editor/electromagnet.html', (route) => route.fulfill({
