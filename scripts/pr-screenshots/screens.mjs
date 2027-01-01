@@ -62,7 +62,7 @@ export const SCREENS = {
     retired: '荣休编辑',
     blocked: '小黑屋',
   }),
-  Profile: categories('Profile', clickTab, { comments: '留言板' }),
+  Profile: categories('Profile', clickTab, { comments: '留言板', followers: '粉丝' }),
   Settings: [{ id: 'Settings', view: 'Settings' }],
   Comments: [{ id: 'Comments', view: 'Comments' }],
   About: [{ id: 'About', view: 'About' }],

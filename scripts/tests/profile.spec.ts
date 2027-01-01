@@ -105,6 +105,47 @@ test.describe('用户资料页 (Profile)', () => {
     await assertNoWhiteScreen(page)
   })
 
+  for (const id of [TEST_USER_ID, '640000000000000000000123']) {
+    test(`个人页 ${id} 默认粉丝标签可通过顶部计数切换关注与粉丝`, async ({ page }) => {
+      await injectLoginStateWithoutNavigation(page)
+      if (id !== TEST_USER_ID) await page.setViewportSize({ width: 390, height: 844 })
+      await page.route('**/api/Users/GetRelations', async (route) => {
+        const { UserID, DisplayType, Skip } = route.request().postDataJSON()
+        const User = {
+          ID: '640000000000000000000456',
+          Nickname: `${UserID}-${DisplayType}-${Skip}`,
+          Avatar: 1,
+        }
+        await route.fulfill({ json: { Status: 200, Data: { $values: [{ User, Relation: 0 }] } } })
+      })
+      await page.goto(`/#/u/${id}`)
+      const tabs = page.locator('.n-tabs-tab')
+      await expect(tabs).toHaveCount(3)
+      const relations = tabs.last()
+      await expect(page.locator('#project-list')).toBeVisible()
+      const fansButton = page.locator('.userInfo button').filter({ hasText: '17' })
+      const followsButton = page.locator('.userInfo button').filter({ hasText: '23' })
+      await expect(relations).toHaveText(await fansButton.innerText())
+      await relations.click()
+      const followers = page.getByText(`${id}-0-0`, { exact: true })
+      const following = page.getByText(`${id}-1-0`, { exact: true })
+      await expect(followers).toBeVisible()
+      await tabs.first().click()
+      await followsButton.click()
+      await expect(relations).toHaveText(await followsButton.innerText())
+      await expect(following).toBeVisible()
+      await expect(followers).not.toBeVisible()
+      await fansButton.click()
+      await expect(relations).toHaveText(await fansButton.innerText())
+      await expect(followers).toBeVisible()
+      await expect(following).not.toBeVisible()
+      if (id !== TEST_USER_ID) {
+        await page.setViewportSize({ width: 640, height: 360 })
+        await expect.poll(() => followers.evaluate((el) => el.clientWidth)).toBeGreaterThan(80)
+      }
+    })
+  }
+
   test('自己的资料页应显示设置按钮并能进入设置页', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
