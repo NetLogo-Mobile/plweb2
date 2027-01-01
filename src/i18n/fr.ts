@@ -162,7 +162,12 @@ export default {
     volunteers: 'Bénévoles',
     editors: 'Éditeurs et administrateurs',
     retired: 'Éditeurs retraités',
-    baned: 'Bloqué',
+    baned: 'Comptes suspendus',
+    blocklist: 'Ma liste noire',
+    search: 'Rechercher des amis',
+    searchPlaceholder: 'Saisissez un pseudo',
+    noMatches: 'Aucun ami correspondant',
+    loadMore: 'Charger plus',
   },
   messagesI18n: {
     delete: 'Supprimer',

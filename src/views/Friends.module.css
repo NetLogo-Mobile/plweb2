@@ -1,11 +1,53 @@
 .list {
   width: 100%;
+  height: calc(100dvh - 100px - env(safe-area-inset-bottom, 0px));
+  overflow: hidden;
+  background: #eee;
 }
 
 .item {
-  position: absolute;
-  width: 100%;
-  height: calc(100% - 160px);
+  height: 100%;
   overflow-x: hidden;
-  background-color: #ccc3;
+}
+
+.filterButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  width: clamp(130px, 37.2vw, 195px);
+  height: 33px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 14px;
+  background: #e2eaf5;
+  color: #333;
+  font-size: 15px;
+  font-family: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.filterLabel {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.chevron {
+  flex: none;
+  color: #2f80c5;
+}
+
+@media (max-width: 639px) {
+  .header :global(.logout),
+  .header :global(.fullScreen) {
+    display: none;
+  }
+
+  .title {
+    color: #333;
+    font-size: 21px;
+    font-weight: normal;
+  }
 }

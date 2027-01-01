@@ -24,6 +24,8 @@ import type { Device, Result, ResultOf, Users } from '../../pl-serve-type-main/t
 
 export interface ApiRequestOptions {
   skipUserCache?: boolean
+  /** Clear rejected credentials but never replay the body under another session or as a guest. */
+  skipAuthRetry?: boolean
   timeoutMs?: number
 }
 
@@ -178,6 +180,7 @@ async function sendRequest(
     'x-API-AuthCode': session?.authCode || GUEST_AUTH_CODE,
   }
   if (session) headers['x-API-Token'] = session.token
+  const messageOwner = npath === '/Messages/GetMessages' ? sm.getObj('userInfo').value?.ID : null
 
   await acquireRequestSlot()
   let result: Awaited<ReturnType<typeof fetchWithTimeout>>
@@ -247,6 +250,15 @@ async function sendRequest(
   if (npath === USER_CACHE_PATH) {
     await writeUserCache(npath, body, data)
   }
+  // Offline keys use the account at write time. Don't cache a late inbox under a new login.
+  if (
+    npath === '/Messages/GetMessages' &&
+    (!messageOwner ||
+      messageOwner !== sm.getObj('userInfo').value?.ID ||
+      session?.token !== getSession()?.token)
+  ) {
+    return data
+  }
   if (canOfflineCache(npath)) {
     await writeOfflineCache(npath, body, data)
   }
@@ -282,7 +294,7 @@ async function requestWithRecovery(
   npath: string,
   body: unknown,
   gated: boolean,
-  timeoutMs?: number,
+  { timeoutMs, skipAuthRetry }: ApiRequestOptions = {},
 ): Promise<Result> {
   let session = getSession()
   let data = await sendRequest(npath, body, session, timeoutMs)
@@ -292,6 +304,7 @@ async function requestWithRecovery(
   for (let attempt = 0; session && isLoginRequired(data) && attempt < 2; attempt++) {
     window.$ErrorLogger.addBreadcrumb('auth', `session rejected with ${data.Message} on ${npath}`)
     clearSession(session)
+    if (skipAuthRetry) return data
     session = getSession()
     if (gated && !session) return data
     data = await sendRequest(npath, body, session, timeoutMs)
@@ -323,7 +336,7 @@ async function getDataImpl(
   }
 
   try {
-    return applyAfterRequest(await requestWithRecovery(npath, body, gated, options?.timeoutMs))
+    return applyAfterRequest(await requestWithRecovery(npath, body, gated, options))
   } catch (error) {
     const cached =
       npath === USER_CACHE_PATH

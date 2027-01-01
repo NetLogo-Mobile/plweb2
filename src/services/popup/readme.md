@@ -91,7 +91,24 @@ showActionSheet(
 );
 ```
 
-Mounts `src/components/popup/actionSheet.tsx`. Click outside or press Escape to dismiss.
+Mounts `src/components/popup/actionSheet.tsx`. Click outside or press Escape to dismiss. The optional third argument accepts `'picker'` for a divided menu with larger rows. The returned function disposes the popup and is safe to call more than once.
+
+### `inputDialog.ts` — Single-line prompt
+
+```ts
+import { showInputDialog } from '@popup/index';
+
+const close = showInputDialog(
+  {
+    title: 'Search friends',
+    placeholder: 'Enter a nickname',
+    initialValue: '',
+  },
+  (value) => search(value.trim()),
+);
+```
+
+Mounts `src/components/popup/InputDialog.tsx` as a modal dialog with Cancel and Confirm buttons. Enter confirms; Escape, Cancel, or clicking the backdrop dismisses without invoking the callback. Confirm passes the raw value (including an empty string) before closing. Use the returned close function to dismiss the dialog programmatically, for example when leaving the page.
 
 ## Architecture Pattern
 

@@ -163,6 +163,11 @@ export default {
     editors: 'Redakteure und Administratoren',
     retired: 'Emeritierte Redakteure',
     baned: 'Gesperrt',
+    blocklist: 'Meine Blockliste',
+    search: 'Freunde suchen',
+    searchPlaceholder: 'Spitznamen eingeben',
+    noMatches: 'Keine passenden Freunde gefunden',
+    loadMore: 'Mehr laden',
   },
   messagesI18n: {
     delete: 'Löschen',

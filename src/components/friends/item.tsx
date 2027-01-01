@@ -10,17 +10,13 @@ export default defineComponent({
   name: 'UserItem',
   props: {
     user: { type: Object as PropType<User>, required: true },
+    relation: Number,
   },
   setup(props) {
     const { t } = useI18n()
-    const iconPath = ref(getPath('/@base/assets/user/Status-None.png'))
+    const fallbackRelation = ref(0)
+    const iconPath = computed(() => getPath(getIcon(props.relation ?? fallbackRelation.value)))
     const avatarUrl = computed(() => getUserUrl(props.user))
-
-    async function getIconPath() {
-      const re = await getData('/Users/GetUser', { ID: props.user.ID })
-      if (!re.Data) return '/@base/assets/user/Status-None.png'
-      return getIcon(Number(re.Data.Relation))
-    }
 
     function getIcon(relation: number) {
       switch (relation) {
@@ -36,8 +32,9 @@ export default defineComponent({
     }
 
     onMounted(async () => {
-      const path = await getIconPath()
-      iconPath.value = getPath(path)
+      if (props.relation != null) return
+      const result = await getData('/Users/GetUser', { ID: props.user.ID }).catch(() => null)
+      fallbackRelation.value = Number(result?.Data?.Relation ?? 0)
     })
 
     return () => (
