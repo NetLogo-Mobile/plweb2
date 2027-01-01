@@ -100,5 +100,5 @@ The WASM binary is at `./vendor/pltxt2htm.wasm` and loaded via the JS glue code 
 - **English:** `.github/workflows/sync-pltxt2htm-release.yml` runs daily (cron `0 0 * * *`) and on manual dispatch. It downloads the latest upstream release asset `wasm32-unknown-emscripten-pltxt2htm-wasm-release.zip` from the `SekaiArendelle/pltxt2htm` repository, extracts the `.js`/`.wasm` files, and copies them into `vendor/`, committing when the files have changed.
 - **中文：** `.github/workflows/sync-pltxt2htm-release.yml` 每天执行一次（cron `0 0 * * *`），并支持手动触发。它会从 `SekaiArendelle/pltxt2htm` 仓库下载最新发行版资产 `wasm32-unknown-emscripten-pltxt2htm-wasm-release.zip`，解压 `.js`/`.wasm` 文件并复制到 `vendor/` 目录，有更新时自动提交。
 
-- **English:** `.github/workflows/run-playright-checks.yml` runs the Playwright E2E suite (Chromium, Firefox, WebKit) on pull requests and pushes to `main`/`dev`/`feature/**` branches.
-- **中文：** `.github/workflows/run-playright-checks.yml` 在 PR 以及 `main`/`dev`/`feature/**` 分支的推送时运行 Playwright 端到端测试（Chromium、Firefox、WebKit）。
+- **English:** See the [Playwright coverage policy](../../../scripts/tests/README.md#ci-分层) for PR, push, scheduled and manual checks.
+- **中文：** PR、推送、定时和手动运行的检查范围见 [Playwright 测试分层](../../../scripts/tests/README.md#ci-分层)。

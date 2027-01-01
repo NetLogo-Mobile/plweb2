@@ -87,7 +87,7 @@ async function stubCircuitEditor(
   }))
 }
 
-test('portal hosts the editor and restricts bridged API requests', async ({ page, browserName }) => {
+test('portal hosts the editor and restricts bridged API requests', { tag: '@webgl' }, async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'The headless Firefox/WebKit runners do not provide WebGL contexts')
   test.setTimeout(180_000)
   await page.goto('/#/lab')
@@ -137,7 +137,7 @@ test('portal hosts the editor and restricts bridged API requests', async ({ page
   expect(download.suggestedFilename()).toBe('circuit.plsave')
 })
 
-test('community export waits for the requested save and preserves standalone autosave', async ({ page, browserName }) => {
+test('community export waits for the requested save and preserves standalone autosave', { tag: '@webgl' }, async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'The headless Firefox/WebKit runners do not provide WebGL contexts')
   test.setTimeout(180_000)
   await page.addInitScript(() => localStorage.setItem('phyweb.autosave.v1', 'standalone-recovery'))

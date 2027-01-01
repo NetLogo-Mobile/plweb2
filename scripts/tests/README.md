@@ -22,6 +22,25 @@ pixi run npx playwright test --config scripts/tests/playwright.config.ts --proje
 
 省略 spec 路径可运行该浏览器的完整测试。需要运行所有浏览器时，先用 `pixi run npx playwright install` 安装全部浏览器，再省略 `--project=chromium`。浏览器项目和服务器配置以 [playwright.config.ts](./playwright.config.ts) 为准。
 
+## CI 分层
+
+[Playwright 工作流](../../.github/workflows/run-playright-checks.yml)先做 lint、工具链与桥接检查和生产构建，再把同一次构建的编辑器交给各浏览器。每个浏览器使用独立的 runner、与锁文件版本匹配的 Playwright 镜像和一个 worker，避免同机竞争 WebGL 和真实 API 请求额度。最终的 `run playwright checks` 要求构建和所有选中的浏览器成功。
+
+| 触发条件 | 覆盖范围 |
+| --- | --- |
+| 普通页面、局部组件、翻译文本、文档等 PR | Chromium，排除 `@webgl` 和 `@fuzz`；模拟编辑器的用例仍然执行 |
+| 实验室、作品详情或编辑器桥接 PR | Chromium，包含真实 WebGL 导出，排除 `@fuzz` |
+| 共享服务、路由、子模块、工具链、CI 等其他 PR，以及推送到 `main` / `dev` | Chromium、Firefox、WebKit 常规回归，排除 `@fuzz` |
+| 修改随机测试本身的 PR、每天北京时间 03:23、手动运行 | 三浏览器完整套件，含 `@fuzz` |
+
+PR 按[分层规则](../playwright-plan.mjs)取覆盖范围最大的档位；未知路径不走快速档。更新同一 PR 时取消旧检查。`feature/**` 不再因推送单独触发，向 `main`、`dev` 或 `feature/**` 提 PR 时仍会触发。需要在合并前全量验证时，在 Actions → `playwright-checks` → Run workflow 选择分支。失败时下载对应的 `test-results-浏览器-尝试序号` 报告。编辑器构建产物保留 1 天，过期后请重跑整个工作流，不能只重跑失败的浏览器任务。
+
+本地默认不裁剪。要复现普通 PR 的范围：
+
+```sh
+pixi run npx playwright test --config scripts/tests/playwright.config.ts --project=chromium --workers=1 --grep-invert '@fuzz|@webgl'
+```
+
 ## PR 页面预览
 
 [截图任务](../../.github/workflows/pr-screenshots.yml)在新建、重新打开和更新 PR 时运行。它对比 GitHub 测试合并提交与其第一父提交，通过 Vite 的反向依赖图选择受影响页面；公共资源、删除的依赖等无法可靠定位的改动按全部页面处理，纯文档改动不发新评论。
@@ -55,7 +74,7 @@ PLWEB_EMAIL=you@example.com PLWEB_PASSWORD=... \
 | `notifications.spec.ts`      | 通知列表、分类切换、底部导航                |
 | `experiment-summary.spec.ts` | 作品详情展示、评论区、返回导航              |
 | `error-handling.spec.ts`     | API 报错/超时/断网、无效路由、XSS、边界输入 |
-| `fuzz-testing.spec.ts`       | 1000 次随机点击/跳转，检测崩溃和白屏        |
+| `fuzz-testing.spec.ts`       | 每个浏览器 50 次随机交互，检测页面异常、记录白屏截图 |
 | `workflow.spec.ts`           | 用户完整流程：首页→作品→个人页→设置等       |
 
 ### 工具
