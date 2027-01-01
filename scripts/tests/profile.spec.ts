@@ -125,7 +125,10 @@ test.describe('用户资料页 (Profile)', () => {
     expect((await rename).postDataJSON()).toMatchObject({ UserID: TEST_USER_ID, Target: 'NewName' })
     await expect(page.locator('.user-name-row')).toContainText('NewName')
     await page.getByRole('button', { name: /个性签名/ }).click()
-    await page.getByRole('textbox').fill('我的新签名')
+    const editor = page.getByRole('textbox', { name: '个性签名' })
+    await expect(editor).toBeFocused()
+    await editor.pressSequentially('我的新签名')
+    await expect(editor).toHaveValue('我的新签名')
     const signature = page.waitForRequest('**/Users/ModifyInformation')
     await button('保存').click()
     expect((await signature).postDataJSON()).toMatchObject({
@@ -159,7 +162,10 @@ test.describe('用户资料页 (Profile)', () => {
     })
     await page.getByRole('button', { name: '基本信息' }).click()
     await page.getByRole('button', { name: /个性签名/ }).click()
-    await page.getByRole('textbox').fill('old signature')
+    const editor = page.getByRole('textbox', { name: '个性签名' })
+    await expect(editor).toBeFocused()
+    await editor.fill('old signature')
+    await expect(editor).toHaveValue('old signature')
     const response = page.waitForResponse('**/Users/ModifyInformation')
     await page.getByRole('button', { name: '保存' }).click()
     await response

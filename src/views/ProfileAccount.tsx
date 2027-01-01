@@ -1,4 +1,4 @@
-import { defineComponent, onBeforeUnmount, ref, toRaw, type PropType } from 'vue'
+import { defineComponent, nextTick, onBeforeUnmount, ref, toRaw, type PropType } from 'vue'
 import { NModal, NButton } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import type { UserInfo } from '../pl-serve-type-main/type/main'
@@ -41,6 +41,7 @@ export default defineComponent({
     const { t } = useI18n()
     const panel = ref<Panel>()
     const draft = ref('')
+    const signatureInput = ref<HTMLTextAreaElement>()
     const busy = ref(false)
     const fileInput = ref<HTMLInputElement>()
     const labels = {
@@ -57,7 +58,10 @@ export default defineComponent({
     function edit(field: Field) {
       draft.value = props.user[field] ?? ''
       panel.value = field
-      if (field !== 'Nickname') return
+      if (field === 'Signature') {
+        void nextTick(() => signatureInput.value?.focus())
+        return
+      }
       closeRename = showInputDialog(
         { title: label('nickname'), placeholder: label('nickname'), initialValue: draft.value },
         (value) => {
@@ -223,6 +227,7 @@ export default defineComponent({
           }}
         >
           <textarea
+            ref={signatureInput}
             rows={4}
             aria-label={label('signature')}
             value={draft.value}
