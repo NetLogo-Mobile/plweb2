@@ -1,0 +1,18 @@
+.content {
+  padding: 7px clamp(6px, 2.85vw, 16px);
+}
+
+.status {
+  padding: 10px;
+  text-align: center;
+  color: #666;
+}
+
+.status button {
+  padding: 8px 20px;
+  border: 0;
+  color: #236da9;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}

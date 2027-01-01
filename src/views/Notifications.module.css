@@ -1,9 +1,61 @@
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  background: #fff;
+}
+
+.filter::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  font-size: 0.9em;
+  font-family: inherit;
+  color: #333;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.chip.active {
+  background: #6e6e6e;
+  color: #fff;
+}
+
+.chipIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.chip.active .chipIcon {
+  color: inherit;
+}
+
 .item {
   box-sizing: border-box;
-  height: calc(100dvh - 150px);
+  height: calc(100dvh - 150px - env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-aspect-ratio: 1/1) {
+  .filter {
+    padding-left: 20px;
+  }
+
   .item {
     padding-left: 20px;
   }
