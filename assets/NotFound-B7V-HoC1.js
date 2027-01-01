@@ -1,1 +1,0 @@
-import{Dr as e,Er as t,H as n,p as r}from"./index-CnRr8hC2.js";var i=e({name:`NotFound`,setup(){let{t:e}=n();return()=>t(`div`,{style:{textAlign:`center`,marginTop:`50px`}},[t(`h1`,null,[e(`notfound.title`)]),t(`img`,{src:r(`/@base/assets/messages/Message-Default.png`)},null)])}});export{i as default};
