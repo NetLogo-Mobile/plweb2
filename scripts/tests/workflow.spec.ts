@@ -2,7 +2,6 @@ import { test, expect } from './fixtures'
 import { faker } from '@faker-js/faker'
 import {
   injectLoginState,
-  injectLoginStateWithoutNavigation,
   waitForPageReady,
   assertNoWhiteScreen,
   TEST_EXPERIMENT_ID,
@@ -11,11 +10,17 @@ import {
 } from './test-helpers'
 
 test.describe('用户操作流程 (Workflows)', () => {
-  test('完整浏览流程: 首页 → 作品 → 返回', async ({ page }) => {
+  test('已登录用户: 首页 → 作品 → 填写评论草稿 → 返回', async ({ page }) => {
+    let requestedCommentsAsUser = false
     await page.route(
       (url) => url.pathname.startsWith('/api/'),
       async (route) => {
         const path = new URL(route.request().url()).pathname
+        if (path.endsWith('/Messages/GetComments')) {
+          requestedCommentsAsUser = Boolean(route.request().headers()['x-api-token'])
+          await route.fulfill({ json: { Status: 200, Message: '', Data: { Comments: [] } } })
+          return
+        }
         const data = path.endsWith('/Users/Authenticate')
           ? {
               Token: 'workflow-token',
@@ -108,10 +113,12 @@ test.describe('用户操作流程 (Workflows)', () => {
     await firstWork.click()
     await page.waitForURL(`**/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
 
-    const currentUrl = page.url()
-    expect(currentUrl).toContain('/p/')
-
-    await assertNoWhiteScreen(page)
+    await expect(page.locator('.cover .title')).toHaveText('Workflow Test Topic')
+    await page.locator('.context .n-tabs-tab').nth(1).click()
+    await expect.poll(() => requestedCommentsAsUser).toBe(true)
+    const draft = page.locator('.sendComment input')
+    await draft.fill('评论草稿')
+    await expect(draft).toHaveValue('评论草稿')
 
     await page.locator('.cover .return').click()
     await expect(firstWork).toBeVisible()
@@ -242,18 +249,6 @@ test.describe('用户操作流程 (Workflows)', () => {
 
     const contextText = await context.textContent()
     expect(contextText).toBeTruthy()
-  })
-
-  test('已登录用户可打开评论区并填写草稿', async ({ page }) => {
-    await injectLoginStateWithoutNavigation(page)
-    await page.route('**/api/Messages/GetComments', (route) =>
-      route.fulfill({ json: { Status: 200, Message: '', Data: { Comments: [] } } }),
-    )
-    await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)
-    await page.locator('.context .n-tabs-tab').nth(1).click()
-    const draft = page.locator('.sendComment input')
-    await draft.fill('评论草稿')
-    await expect(draft).toHaveValue('评论草稿')
   })
 
   test('用户在 BlackHole 页面浏览', async ({ page }) => {

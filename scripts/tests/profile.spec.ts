@@ -65,8 +65,8 @@ async function mockProfileUi(page: Page) {
             Cover: { ID: '', Category: '', Subject: '', Image: 1 },
             CommentCount: 0,
             ExperimentCount: 0,
-            FollowerCount: 0,
-            FollowingCount: 0,
+            FollowerCount: 17,
+            FollowingCount: 23,
           },
         },
       }),
@@ -96,9 +96,11 @@ test.describe('用户资料页 (Profile)', () => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
     const info = page.locator('.userInfo')
-    await expect(info.locator('.user-name-row div').first()).toHaveText('TestUser', { timeout: 10000 })
-    await expect(info.getByText('粉丝 0', { exact: true })).toBeVisible()
-    await expect(info.getByText('关注 0', { exact: true })).toBeVisible()
+    const nickname = info.locator('.user-name-row div').first()
+    await expect(nickname).toHaveText('TestUser', { timeout: 10000 })
+    await expect(nickname).toBeVisible()
+    await expect(info.getByText('粉丝 17', { exact: true })).toBeVisible()
+    await expect(info.getByText('关注 23', { exact: true })).toBeVisible()
     await expect(page.locator('.n-tabs-tab').getByText('作品', { exact: true })).toBeVisible()
     await assertNoWhiteScreen(page)
   })

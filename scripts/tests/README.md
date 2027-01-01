@@ -33,7 +33,7 @@ pixi run npx playwright test --config scripts/tests/playwright.config.ts --proje
 | 共享服务、路由、子模块、工具链、CI 等其他 PR，以及推送到 `main` / `dev` | Chromium、Firefox、WebKit 常规回归，排除 `@fuzz` |
 | 修改随机测试本身的 PR、每天北京时间 03:23、手动运行 | 三浏览器完整套件，含 `@fuzz` |
 
-PR 按[分层规则](../playwright-plan.mjs)取覆盖范围最大的档位；未知路径不走快速档。更新同一 PR 时取消旧检查。`feature/**` 不再因推送单独触发，向 `main`、`dev` 或 `feature/**` 提 PR 时仍会触发。需要在合并前全量验证时，在 Actions → `playwright-checks` → Run workflow 选择分支。失败时下载对应的 `test-results-浏览器-尝试序号` 报告。
+PR 按[分层规则](../playwright-plan.mjs)取覆盖范围最大的档位；未知路径不走快速档。更新同一 PR 时取消旧检查。`feature/**` 不再因推送单独触发，向 `main`、`dev` 或 `feature/**` 提 PR 时仍会触发。需要在合并前全量验证时，在 Actions → `playwright-checks` → Run workflow 选择分支。失败时下载对应的 `test-results-浏览器-尝试序号` 报告。编辑器构建产物保留 1 天，过期后请重跑整个工作流，不能只重跑失败的浏览器任务。
 
 本地默认不裁剪。要复现普通 PR 的范围：
 

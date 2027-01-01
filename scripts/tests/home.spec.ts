@@ -23,7 +23,8 @@ test.describe('首页 (Home)', () => {
   test('首页应显示项目列表', async ({ page }) => {
     await page.goto('/')
     const blockContainer = page.locator('.block-container')
-    await expect(blockContainer).toBeVisible({ timeout: 10000 })
+    // Allow the live guest request its 15 s timeout without sleeping on fast responses.
+    await expect(blockContainer).toBeVisible({ timeout: 20_000 })
   })
 
   test('首页不显示实验室新建入口', async ({ page }) => {

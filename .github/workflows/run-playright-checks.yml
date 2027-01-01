@@ -107,6 +107,9 @@ jobs:
         shell: bash
         env:
           BROWSER: ${{ matrix.browser }}
+          # Firefox requires HOME to belong to the container user. The runner's
+          # /github/home mount can be owned by the host user instead.
+          HOME: /root
           EXCLUDE: ${{ needs.prepare.outputs.exclude }}
           PLWEB_PREBUILT_EDITOR: '1'
           API_TARGET: https://physics-api-us.turtlesim.com
