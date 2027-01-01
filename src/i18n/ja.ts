@@ -150,7 +150,12 @@ export default {
     volunteers: 'ボランティア',
     editors: '編集者と管理者',
     retired: '退職した編集者',
-    baned: 'ブロック済み',
+    baned: '利用停止中',
+    blocklist: 'ブロックリスト',
+    search: '友人を検索',
+    searchPlaceholder: 'ニックネームを入力してください',
+    noMatches: '該当する友人がいません',
+    loadMore: 'さらに読み込む',
   },
   messagesI18n: {
     delete: '削除',

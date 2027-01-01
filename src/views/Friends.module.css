@@ -2,7 +2,7 @@
   width: 100%;
   height: calc(100dvh - 100px - env(safe-area-inset-bottom, 0px));
   overflow: hidden;
-  background-color: #ccc3;
+  background: #eee;
 }
 
 .item {
@@ -14,24 +14,40 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  height: 32px;
-  padding: 0 12px;
+  width: clamp(130px, 37.2vw, 195px);
+  height: 33px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 16px;
-  background: #f1f1f1;
+  border-radius: 14px;
+  background: #e2eaf5;
   color: #333;
-  font-size: 0.9em;
+  font-size: 15px;
   font-family: inherit;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .filterLabel {
-  max-width: 8em;
-  overflow: hidden;
+  flex: 1;
+  min-width: 0;
   text-overflow: ellipsis;
+  overflow: hidden;
 }
 
 .chevron {
-  flex: 0 0 auto;
+  flex: none;
+  color: #2f80c5;
+}
+
+@media (max-width: 639px) {
+  .header :global(.logout),
+  .header :global(.fullScreen) {
+    display: none;
+  }
+
+  .title {
+    color: #333;
+    font-size: 21px;
+    font-weight: normal;
+  }
 }

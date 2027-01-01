@@ -150,6 +150,11 @@ export default {
     editors: 'Editors and Admins',
     retired: 'Retired Editors',
     baned: 'Banned',
+    blocklist: 'My blocklist',
+    search: 'Search friends',
+    searchPlaceholder: 'Enter a nickname',
+    noMatches: 'No matching friends',
+    loadMore: 'Load more',
   },
   messagesI18n: {
     delete: 'Delete',

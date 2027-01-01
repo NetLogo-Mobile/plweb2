@@ -16,6 +16,7 @@ export default defineComponent({
   name: 'ActionSheet',
   props: {
     options: { type: Array as PropType<ActionSheetOption[]>, required: true },
+    variant: String,
     close: { type: Function as PropType<Props['close']>, required: true },
     onSelect: { type: Function as PropType<Props['onSelect']>, required: true },
   },
@@ -62,7 +63,7 @@ export default defineComponent({
 
     return () => (
       <div
-        class={styles['action-sheet-mask']}
+        class={[styles['action-sheet-mask'], props.variant === 'picker' && styles.picker]}
         tabindex={-1}
         role="dialog"
         aria-modal="true"
@@ -77,7 +78,7 @@ export default defineComponent({
               key={idx}
               type="button"
               class={styles['action-sheet-option']}
-              style={{ color: item.color || 'rgb(4 94 229)' }}
+              style={{ color: item.color }}
               onClick={() => select(idx)}
             >
               {item.label}

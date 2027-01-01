@@ -1,0 +1,73 @@
+.dialog {
+  width: min(87vw, 380px);
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: #fff;
+  color: #444;
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px 9px 0;
+  text-align: center;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: normal;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.input {
+  min-width: 0;
+  margin: 0 9px;
+  padding: 4px 6px;
+  border: 1px solid #808080;
+  border-radius: 0;
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  color: #333;
+  background: #fff;
+}
+
+.input:focus {
+  outline: 1px solid #808080;
+  outline-offset: -1px;
+}
+
+.buttons {
+  border-top: 1px solid #ddd;
+  display: flex;
+}
+
+.buttons button {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  border: none;
+  background: transparent;
+  color: #2f80c5;
+  cursor: pointer;
+  font: inherit;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.buttons button + button {
+  border-left: 1px solid #ddd;
+}
+
+.buttons button:active {
+  background: #eef5fc;
+}

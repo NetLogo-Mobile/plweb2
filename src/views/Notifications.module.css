@@ -43,7 +43,7 @@
 }
 
 .chip.active .chipIcon {
-  filter: brightness(0) invert(1);
+  color: inherit;
 }
 
 .item {

@@ -1,119 +1,149 @@
-import { defineComponent, onActivated, onDeactivated, onUnmounted, ref } from 'vue'
+import { defineComponent, onBeforeUnmount, ref, watch } from 'vue'
 import { NGrid, NGi } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import type { RelationList } from '@services/../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
-import { isLoggedIn, isLoginRequired } from '@services/session.ts'
-import { removeToken } from '@services/utils.ts'
+import { getSession, isLoggedIn } from '@services/session.ts'
+import storageManager from '@services/storage'
 import InfiniteScroll from '../utils/infiniteScroll'
-import { useI18n } from 'vue-i18n'
-import { showMessage } from '@popup/naiveui'
 import UserItem from './item'
-import Emitter from '@services/eventEmitter.ts'
+import styles from './list.module.css'
+
+const pageSize = 24
+
+function useRelations(
+  props: { userid: string; type: number; query: string; active: boolean },
+  onSessionChanged: () => void,
+) {
+  const loading = ref(false)
+  const hasMore = ref(true)
+  const failed = ref(false)
+  const items = ref<RelationList[]>([])
+  const token = getSession()?.token
+  let revision = 0
+  let disposed = false
+
+  // Friends keys each list by session, category and nickname. Ignore late responses
+  // and retry callbacks even if the same category has since become active again.
+  function current(requestRevision: number, prefetch = false) {
+    if (disposed || (!prefetch && !props.active) || revision !== requestRevision) return false
+    if (
+      isLoggedIn() &&
+      getSession()?.token === token &&
+      storageManager.getObj('userInfo').value?.ID === props.userid
+    )
+      return true
+    onSessionChanged()
+    return false
+  }
+
+  async function handleLoad(prefetch = false) {
+    const requestRevision = revision
+    if (loading.value || !hasMore.value || !current(requestRevision, prefetch)) return
+    loading.value = true
+    failed.value = false
+    try {
+      const result = await getData(
+        '/Users/GetRelations',
+        {
+          UserID: props.userid,
+          DisplayType: props.type,
+          Skip: items.value.length,
+          Take: pageSize,
+          Query: props.query,
+        },
+        // Never repeat a personal query as a guest or under a subsequent login.
+        { skipAuthRetry: true },
+      ).catch(() => ({ Status: 0, Message: 'Network.Offline', Data: null }))
+      if (!current(requestRevision, prefetch)) return
+      if (result.Status !== 200) {
+        if (!props.active) return
+        failed.value = true
+        showApiError(result, () => {
+          if (current(requestRevision)) return handleLoad()
+        })
+        return
+      }
+      const page = result.Data?.$values ?? []
+      items.value = [...items.value, ...page]
+      hasMore.value = page.length === pageSize
+    } finally {
+      if (requestRevision === revision) loading.value = false
+    }
+  }
+
+  onBeforeUnmount(() => {
+    disposed = true
+  })
+  watch(
+    () => props.active,
+    (active, previous) => {
+      // A visitor can sign in on Home after the Friends login prompt.
+      if (!active && previous === undefined && props.type === 1) {
+        void handleLoad(true)
+      } else if (!active) {
+        revision++
+        loading.value = false
+      } else if (!items.value.length && hasMore.value) {
+        void handleLoad()
+      }
+    },
+    { immediate: true },
+  )
+
+  return { items, loading, hasMore, failed, handleLoad }
+}
 
 export default defineComponent({
   name: 'FriendsList',
   props: {
-    userid: String,
-    type: String,
+    userid: { type: String, required: true },
+    type: { type: Number, required: true },
+    query: { type: String, default: '' },
+    active: { type: Boolean, default: true },
     cols: Number,
   },
-  setup(props) {
-    let loading = ref(false)
-    let skip = ref(0)
-    let noMore = ref(false)
-    let hasInformed = ref(false)
-    const items = ref<RelationList[]>([])
-    const isActive = ref(true)
+  emits: ['sessionChanged'],
+  setup(props, { emit }) {
     const { t } = useI18n()
-    let awaitingLogin = false
-
-    async function handleLoad() {
-      if (!isActive.value || !props.userid || loading.value) return
-      if (noMore.value) {
-        if (!hasInformed.value) showMessage('info', t('ui.messages.noMore'))
-        hasInformed.value = true
-        return
-      }
-      loading.value = true
-      try {
-        const request = {
-          UserID: props.userid,
-          DisplayType: props.type ? Number(props.type) : 0,
-          Skip: skip.value,
-          Take: 24,
-          Query: '',
-        }
-        const getRelationsRes = await getData('/Users/GetRelations', request)
-        if (!isActive.value) {
-          awaitingLogin = true
-          return
-        }
-        if (getRelationsRes.Status !== 200) {
-          showApiError(getRelationsRes, handleLoad)
-          if (isLoginRequired(getRelationsRes)) {
-            awaitingLogin = true
-            return
-          }
-          const _req = removeToken(request)
-          const _res = removeToken(getRelationsRes)
-          window.$ErrorLogger.captureApiError(
-            'POST',
-            '/Users/GetRelations',
-            getRelationsRes.Status,
-            _res,
-            _req,
-          )
-          console.error(`/Users/GetRelations returned ${getRelationsRes.Status}`, _res)
-          return
-        }
-        awaitingLogin = false
-        // Relations use an item offset for Skip.
-        noMore.value = (getRelationsRes.Data?.$values?.length ?? 0) < 24
-        skip.value += 24
-        if (getRelationsRes.Data?.$values) {
-          items.value = [...items.value, ...getRelationsRes.Data.$values]
-        }
-      } finally {
-        loading.value = false
-      }
-    }
-
-    function handleUserLogin() {
-      if (!awaitingLogin || !isActive.value || !isLoggedIn()) return
-      void handleLoad()
-    }
-
-    Emitter.on('userLogin', handleUserLogin)
-    onUnmounted(() => Emitter.off('userLogin', handleUserLogin))
-    onDeactivated(() => {
-      isActive.value = false
-    })
-    onActivated(() => {
-      isActive.value = true
-      if (awaitingLogin) handleUserLogin()
-    })
+    const { items, loading, hasMore, failed, handleLoad } = useRelations(props, () =>
+      emit('sessionChanged'),
+    )
 
     window.$Logger.logPageView({
-      pageLink: `/Social/Friends/${Number(props.type)}/`,
+      pageLink: `/Social/Friends/${props.type}/`,
       timeStamp: Date.now(),
     })
-
-    handleLoad()
 
     return () => (
       <InfiniteScroll
         initialItems={items.value}
-        hasMore={!noMore.value}
-        marginTop={-200}
+        hasMore={props.active && hasMore.value && !failed.value}
+        marginTop={-160}
         onLoad={handleLoad}
         v-slots={{
           default: ({ items: visibleItems }: { items: unknown[] }) => (
-            <NGrid cols={props.cols || 2}>
-              {(visibleItems as RelationList[]).map((user) => (
-                <NGi key={user.User?.ID}>{user.User && <UserItem user={user.User} />}</NGi>
-              ))}
-            </NGrid>
+            <div class={styles.content} aria-busy={loading.value}>
+              <NGrid cols={props.cols || 2}>
+                {(visibleItems as RelationList[]).map(({ User, Relation }) => (
+                  <NGi key={User?.ID}>{User && <UserItem user={User} relation={Relation} />}</NGi>
+                ))}
+              </NGrid>
+              <div class={styles.status} role="status">
+                {loading.value ? (
+                  t('ui.messages.loading')
+                ) : hasMore.value ? (
+                  <button type="button" onClick={() => handleLoad()}>
+                    {failed.value ? t('errors.retry') : t('friends.loadMore')}
+                  </button>
+                ) : props.query && !items.value.length ? (
+                  t('friends.noMatches')
+                ) : (
+                  t('ui.messages.noMore')
+                )}
+              </div>
+            </div>
           ),
         }}
       />

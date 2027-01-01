@@ -1,16 +1,15 @@
-import { defineComponent, ref, onActivated } from 'vue'
+import { defineComponent, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import Notification from './NotificationItem'
 import { getData } from '@services/api/getData.ts'
 import { readOfflineCache } from '@services/api/cache.ts'
-import type { APIResult } from '@services/api/types.ts'
+import type { APIParam, APIResult } from '@services/api/types.ts'
 import { showApiError } from '@popup/index.ts'
-import { removeToken } from '@services/utils.ts'
 import { showMessage } from '@popup/naiveui'
 import InfiniteScroll from '../utils/infiniteScroll'
 import { NDivider } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import storageManager from '@storage/index.ts'
-import { isLoggedIn, isLoginRequired } from '@services/session.ts'
+import { getSession, isLoggedIn, isLoginRequired } from '@services/session.ts'
 import type { Message, MessageTemplate } from '@services/../pl-serve-type-main/type/main'
 import styles from './NotificationList.module.css'
 
@@ -19,6 +18,21 @@ type NotificationMessage = Message & {
   msg_title: string
   msg: string
   msg_type: number
+}
+
+function notificationId(item: NotificationMessage) {
+  return item.ID || item.id
+}
+
+function unseenItems(page: NotificationMessage[], existing: NotificationMessage[] = []) {
+  const seen = new Set(existing.map(notificationId))
+  return page.filter((item) => {
+    const id = notificationId(item)
+    if (!id) return true
+    if (seen.has(id)) return false
+    seen.add(id)
+    return true
+  })
 }
 
 function toLocalDateKey(timestamp: number) {
@@ -39,8 +53,7 @@ function formatSeparatorDate(timestamp: number, appLanguage: string) {
   const date = new Date(timestamp)
   if (Number.isNaN(date.getTime())) return ''
   // main.ts keeps <html lang> synchronized with the app language as a BCP-47 tag.
-  const locale =
-    document.documentElement.lang || INTL_LOCALE_BY_APP_LANGUAGE[appLanguage] || 'en'
+  const locale = document.documentElement.lang || INTL_LOCALE_BY_APP_LANGUAGE[appLanguage] || 'en'
   const dayMonth = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' }).format(
     date,
   )
@@ -53,72 +66,44 @@ export default defineComponent({
   props: {
     CategoryID: { type: Number, required: true },
     active: { type: Boolean, default: true },
+    refresh: { type: Number, default: 0 },
   },
-  setup(props) {
-    onActivated(() => {
-      if (!props.active) return
-      window.$Logger.logPageView({
-        pageLink: `/Social/Notifications/${props.CategoryID}/`,
-        timeStamp: Date.now(),
-      })
+  emits: ['sessionChanged'],
+  setup(props, { emit }) {
+    const { locale, t } = useI18n()
+    const items = ref<NotificationMessage[]>([])
+    // Keep automatic paging suspended during a request and after failure until an explicit retry.
+    const pendingRequest = shallowRef<APIParam<'/Messages/GetMessages'>>()
+    const hasMore = ref(false)
+    const refreshVersion = ref(0)
+    let loading = false
+    const token = getSession()?.token
+    let templates: MessageTemplate[] = []
+    let disposed = false
+    let pendingRefresh = false
+    let nextSkip = 0
+
+    onBeforeUnmount(() => {
+      disposed = true
     })
 
-    const { locale, t } = useI18n()
-
-    const items = ref<NotificationMessage[]>([])
-    const loading = ref(false)
-    const skip = ref(0) // Advance the item offset only after appending a successful page.
-    const noMore = ref(false)
-    let templates: MessageTemplate[] = [
-      {
-        ID: '5c90f172a2409b51dc5cb945',
-        Identifier: 'Letter-Test',
-        CategoryID: 1,
-        Management: false,
-        Subject: {
-          Chinese: '一封测试邮件 {Users}',
-          English: 'A letter for test {Users}',
-          ChineseTraditional: '一封測試郵件 {Users}',
-          German: 'Ein Brief für den Test {Benutzer}',
-          French: 'Une lettre pour le test {Utilisateurs}',
-          Japanese: 'テスト用の手紙{Users}',
-          Italian: 'Una lettera per il test {Utenti}',
-          Polish: null,
-          Spanish: null,
-          Ukrainian: null,
-        },
-        Content: {
-          Chinese: '这是一封测试邮件，用于测试所有功能。{Users}',
-          English: 'This is a letter for test to test every features. {Users}',
-          ChineseTraditional: '這是一封測試郵件，用於測試所有功能。 {Users}',
-          German: 'Dies ist ein Testbrief zum Testen aller Funktionen. {Benutzer}',
-          French:
-            'Ceci est une lettre de test pour tester toutes les fonctionnalités. {Utilisateurs}',
-          Japanese: 'これはすべての機能をテストするためのテスト用の手紙です。 {ユーザー}',
-          Italian: 'Questa è una lettera per test per testare tutte le funzionalità. {} utenti',
-          Polish: null,
-          Spanish: null,
-          Ukrainian: null,
-        },
-        Description: null,
-        Bonuses: {
-          Fragment: 1,
-        },
-        Action: null,
-        CombineLimit: 0,
-        AvailableFrom: 1546322400000,
-        AvailableUntil: 1893477600000,
-        Push: 0,
-      },
-    ]
+    // A cached page or a late response must never cross a login boundary.
+    function ownsList() {
+      if (disposed) return false
+      if (isLoggedIn() && token === getSession()?.token) return true
+      emit('sessionChanged')
+      return false
+    }
 
     function fillInTemplate(data: string | null, message: Message) {
       const re = (data ?? '')
         .replace(
           /{Users}/g,
-          message.Users.map(
-            (user: string, index: number) => `<user=${user}>${message.UserNames[index]}</user>`,
-          ).join(' '),
+          (message.Users ?? [])
+            .map(
+              (user: string, index: number) => `<user=${user}>${message.UserNames?.[index]}</user>`,
+            )
+            .join(' '),
         )
         .replace(
           /{Experiment}/g,
@@ -126,13 +111,13 @@ export default defineComponent({
             ? `<discussion=${message.Fields?.DiscussionID}>${message.Fields?.Discussion}</discussion>`
             : `<experiment=${message.Fields?.ExperimentID}>${message.Fields?.Experiment}</experiment>`,
         )
-        .replace(/{\$Content}/g, message.Fields.Content)
+        .replace(/{\$Content}/g, message.Fields?.Content ?? '')
         .replace(
           /{\$TargetName}/g,
-          message.Fields.TargetName || storageManager.getObj('userInfo').value?.Nickname || '',
+          message.Fields?.TargetName || storageManager.getObj('userInfo').value?.Nickname || '',
         )
-        .replace(/{\$Until}/g, message.Fields.Until)
-        .replace(/{\$Editor}/g, message.Fields.Editor)
+        .replace(/{\$Until}/g, message.Fields?.Until ?? '')
+        .replace(/{\$Editor}/g, message.Fields?.Editor ?? '')
         .replace(/{\$Gold}/g, message.Numbers?.Gold?.toString() || '{error}')
         .replace(/undefined/g, '')
       return re
@@ -160,113 +145,145 @@ export default defineComponent({
         return template
           ? {
               ...message,
-              msg_title: fillInTemplate(template.Subject[lang], message),
-              msg: fillInTemplate(template.Content[lang], message),
+              msg_title: fillInTemplate(
+                template.Subject?.[lang] ?? template.Subject?.English,
+                message,
+              ),
+              msg: fillInTemplate(
+                template.Content?.[lang] ?? template.Content?.English ?? message.Fields?.Content,
+                message,
+              ),
               msg_type: message.CategoryID,
             }
           : {
               ...message,
               msg_title: '',
-              msg: message.Fields.Content,
+              msg: message.Fields?.Content ?? '',
               msg_type: message.CategoryID,
             }
       })
     }
 
-    const handleLoad = async (noTemplates = true): Promise<boolean> => {
-      if (!isLoggedIn() || loading.value || noMore.value) return false
-      loading.value = true
-      const isFirstPage = skip.value === 0
+    async function previewFirstPage(request: APIParam<'/Messages/GetMessages'>) {
       try {
-        const request = {
-          CategoryID: props.CategoryID,
-          Take: 20,
-          Skip: skip.value,
-          NoTemplates: noTemplates,
-        }
-        // Start the request before reading the cache so a cache hit never delays it.
-        const source = getData('/Messages/GetMessages', request).then(
-          (value) => ({ value, error: null }),
-          (error: unknown) => ({ value: null, error }),
+        const cached = await readOfflineCache<APIResult<'/Messages/GetMessages'>>(
+          '/Messages/GetMessages',
+          request,
         )
-        // The first page renders from IndexedDB while the source result is in flight,
-        // then the source result replaces it. Later pages always come from the source.
-        if (isFirstPage) {
-          // A cache read or render must never hide a source response that did arrive.
-          try {
-            const cached = await readOfflineCache<APIResult<'/Messages/GetMessages'>>(
-              '/Messages/GetMessages',
-              request,
-            )
-            const cachedMessages = cached?.Status === 200 ? cached.Data?.Messages : null
-            if (Array.isArray(cachedMessages)) {
-              if (!noTemplates && cached?.Data?.Templates) templates = cached.Data.Templates
-              items.value = buildItems(cachedMessages)
-            }
-          } catch (error) {
-            window.$ErrorLogger.addBreadcrumb('api-cache', 'notification cache read failed', {
-              message: error instanceof Error ? error.message : String(error),
-            })
-          }
-        }
-
-        const { value: response, error: sourceError } = await source
-        if (sourceError) throw sourceError
-        if (!response) return false
-        if (isLoginRequired(response)) {
-          // The session was rejected, so cached rows no longer belong to a signed-in user.
-          items.value = []
-          return false
-        }
-
-        if (response.Status !== 200 || !response.Data) {
-          const errorResponse =
-            response.Status === 200 ? { Status: 500, Message: 'Server.Exception' } : response
-          showApiError(errorResponse, async () => ({
-            Status: (await handleLoad(noTemplates)) ? 200 : 500,
-          }))
-          const safeRequest = removeToken(request)
-          const safeResult = removeToken(response)
-          window.$ErrorLogger.captureApiError(
-            'POST',
-            '/Messages/GetMessages',
-            response.Status,
-            safeResult,
-            safeRequest,
-          )
-          console.error(`/Messages/GetMessages returned ${response.Status}`, safeResult)
-          return false
-        }
-
-        if (!noTemplates) templates = response.Data.Templates
-        const messages = response.Data.Messages
-        if (messages.length === 0) {
-          noMore.value = true
-          showMessage('warning', t('ui.messages.noMore'), { duration: 2000 })
-        }
-        const newItems = buildItems(messages)
-        if (isFirstPage) {
-          items.value = newItems
-          skip.value = newItems.length
-        } else {
-          items.value = [...items.value, ...newItems]
-          skip.value += 20
-        }
-        return true
+        if (cached?.Status !== 200 || !Array.isArray(cached.Data?.Messages) || !ownsList()) return
+        templates = cached.Data.Templates ?? []
+        items.value = unseenItems(buildItems(cached.Data.Messages))
       } catch (error) {
-        showMessage('error', String(error), { duration: 5000 })
-        return false
-      } finally {
-        loading.value = false
+        window.$ErrorLogger.addBreadcrumb('api-cache', 'notification cache read failed', {
+          message: error instanceof Error ? error.message : String(error),
+        })
       }
     }
 
-    handleLoad(false)
+    function applyPage(messages: Message[], request: APIParam<'/Messages/GetMessages'>) {
+      const existing = request.Skip === 0 ? [] : items.value
+      const page = unseenItems(buildItems(messages), existing)
+      const fullPage = messages.length === request.Take
+      if (request.Skip === 0 && fullPage && nextSkip >= request.Take) {
+        // Even an exhausted single page can have its last row pushed off the refreshed head.
+        const last = notificationId(page[page.length - 1])
+        const join = last ? items.value.findIndex((item) => notificationId(item) === last) : -1
+        if (join !== -1) {
+          const tail = unseenItems(items.value.slice(join + 1), page)
+          items.value = [...page, ...tail]
+          nextSkip = messages.length + tail.length
+          return
+        }
+      }
+      items.value = [...existing, ...page]
+      // Inserts can shift a page onto IDs already rendered, but every server row consumes a slot.
+      nextSkip = request.Skip + messages.length
+      hasMore.value = fullPage
+    }
+
+    async function handleLoad(firstPage = false, overlapBudget = 1): Promise<boolean> {
+      if (!props.active || !ownsList() || (!firstPage && !hasMore.value)) return false
+      if (loading) {
+        if (firstPage) pendingRefresh = true
+        return false
+      }
+      loading = true
+      let fullyOverlapped = false
+      const request = {
+        CategoryID: props.CategoryID,
+        Take: 20,
+        Skip: firstPage ? 0 : nextSkip,
+        NoTemplates: !firstPage,
+      }
+      pendingRequest.value = request
+      const retry = async () => {
+        // A refresh, a newer retry or a login change supersedes this dialog's request.
+        if (pendingRequest.value !== request || !props.active || !ownsList()) return
+        return { Status: (await handleLoad(firstPage, overlapBudget)) ? 200 : 500 }
+      }
+      try {
+        // Start the source first. On a revisit retain the live list, not an older cached copy.
+        const [source] = await Promise.allSettled([
+          getData('/Messages/GetMessages', request),
+          firstPage && !items.value.length && previewFirstPage(request),
+        ])
+        if (!ownsList()) return false
+        if (source.status === 'rejected') throw source.reason
+        const response = source.value
+        if (isLoginRequired(response)) {
+          emit('sessionChanged')
+          return false
+        }
+        if (response.Status !== 200 || !Array.isArray(response.Data?.Messages)) {
+          const failure =
+            response.Status === 200 ? { Status: 500, Message: 'Server.Exception' } : response
+          if (props.active && !pendingRefresh) showApiError(failure, retry)
+          return false
+        }
+        if (firstPage) templates = response.Data.Templates ?? []
+        const previousCount = items.value.length
+        applyPage(response.Data.Messages, request)
+        if (firstPage && previousCount && hasMore.value) refreshVersion.value++
+        fullyOverlapped = !firstPage && hasMore.value && items.value.length === previousCount
+        pendingRequest.value = undefined
+        if (props.active && !response.Data.Messages.length) {
+          showMessage('warning', t('ui.messages.noMore'), { duration: 2000 })
+        }
+        return true
+      } catch {
+        if (props.active && !pendingRefresh && ownsList()) showApiError({ Status: 0 }, retry)
+        return false
+      } finally {
+        loading = false
+        if (pendingRefresh) {
+          pendingRefresh = false
+          void handleLoad(true)
+        } else if (fullyOverlapped && overlapBudget > 0) {
+          // The sentinel did not move. Cross one repeated page, never loop on a stale response.
+          void handleLoad(false, overlapBudget - 1)
+        }
+      }
+    }
+
+    watch(
+      [() => props.active, () => props.refresh],
+      ([active]) => {
+        if (!active) return
+        window.$Logger.logPageView({
+          pageLink: `/Social/Notifications/${props.CategoryID}/`,
+          timeStamp: Date.now(),
+        })
+        void handleLoad(true)
+      },
+      { immediate: true },
+    )
 
     return () => (
       <InfiniteScroll
-        hasMore={!noMore.value}
+        hasMore={props.active && hasMore.value && !pendingRequest.value}
+        recheckKey={refreshVersion.value}
         initialItems={items.value}
+        marginTop={-80}
         onLoad={handleLoad}
         v-slots={{
           default: ({ items: visibleItems }: { items: unknown[] }) => {
@@ -283,12 +300,9 @@ export default defineComponent({
               const nextDateKey = nextItem ? toLocalDateKey(nextItem.Timestamp) : ''
               const nextStartsNewDate = nextDateKey !== '' && nextDateKey !== dateKey
               return (
-                <div key={item.ID || item.id || index}>
+                <div key={notificationId(item) || index}>
                   {separatorLabel && (
-                    <div
-                      class={styles['date-separator']}
-                      data-testid="notification-date-separator"
-                    >
+                    <div class={styles['date-separator']} data-testid="notification-date-separator">
                       {separatorLabel}
                     </div>
                   )}

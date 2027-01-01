@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test'
 import { test, expect } from './fixtures'
 import {
   injectLoginStateWithoutNavigation,
@@ -5,6 +6,16 @@ import {
   assertNoWhiteScreen,
   TEST_USER_ID,
 } from './test-helpers'
+
+async function openSearch(page: Page) {
+  await page.getByTestId('friends-filter').click()
+  await page.getByRole('button', { name: '搜索好友' }).click()
+  return page.getByPlaceholder('请输入好友昵称')
+}
+
+function relation(Nickname: string) {
+  return { Relation: 3, User: { ID: Nickname, Nickname, Avatar: 0, Signature: '签名' } }
+}
 
 test.describe('好友/社交页 (Friends)', () => {
   test.beforeEach(async ({ page }, testInfo) => {
@@ -128,6 +139,11 @@ test.describe('好友/社交页 (Friends)', () => {
 
     const filter = page.getByTestId('friends-filter')
     await expect(filter).toBeVisible({ timeout: 10000 })
+    await filter.click()
+    await filter.dispatchEvent('click')
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test('通过右上角筛选按钮切换好友分类不白屏', async ({ page }) => {
@@ -135,9 +151,10 @@ test.describe('好友/社交页 (Friends)', () => {
     await waitForPageReady(page)
 
     const options = [
-      { label: '粉丝', key: 'follower' },
-      { label: '志愿者', key: 'volunteers' },
+      { label: '我的粉丝', key: 'follower' },
+      { label: '我的黑名单', key: 'blocklist' },
       { label: '编辑和管理员', key: 'editors' },
+      { label: '志愿者', key: 'volunteers' },
       { label: '荣休编辑', key: 'retired' },
       { label: '小黑屋', key: 'baned' },
     ]
@@ -149,13 +166,187 @@ test.describe('好友/社交页 (Friends)', () => {
 
       const dialog = page.getByRole('dialog', { name: new RegExp(label) })
       await expect(dialog).toBeVisible()
+      await expect(dialog.getByRole('button')).toHaveText([
+        '我的关注',
+        ...options.map((option) => option.label),
+        '搜索好友',
+      ])
       await dialog.getByRole('button', { name: label }).click()
-      await page.waitForTimeout(1500)
 
       await assertNoWhiteScreen(page)
       await expect(page.getByTestId(`friends-list-${key}`)).toBeVisible()
       await expect(filter).toContainText(label)
     }
+  })
+
+  test('窄屏双列，黑名单内按昵称搜索并从正确位置继续加载', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 520 })
+    const requests: { DisplayType: number; Query: string; Skip: number; Take: number }[] = []
+    await page.route('**/api/Users/GetRelations', async (route) => {
+      const body = route.request().postDataJSON()
+      requests.push(body)
+      const names = body.Query
+        ? Array.from({ length: 25 }, (_, i) => `小猫${i}`)
+        : ['甲', '乙', '丙']
+      const rows = names.slice(body.Skip, body.Skip + body.Take).map(relation)
+      await route.fulfill({ json: { Status: 200, Message: '', Data: { $values: rows } } })
+    })
+    await page.goto('/#/f')
+    await expect(page.getByText('甲', { exact: true })).toBeVisible()
+    const [a, b, c] = await Promise.all(
+      ['甲', '乙', '丙'].map((name) => page.getByText(name, { exact: true }).boundingBox()),
+    )
+    expect(a?.y).toBe(b?.y)
+    expect(c!.y).toBeGreaterThan(a!.y)
+    const filter = page.getByTestId('friends-filter')
+    await expect(filter).toHaveText('我的关注')
+    await filter.click()
+    await page.getByRole('button', { name: '我的黑名单' }).click()
+    const list = page.getByTestId('friends-list-blocklist')
+    await expect(list).toContainText('甲')
+    const input = await openSearch(page)
+    await expect(input).toBeFocused()
+    await input.fill('取消查询')
+    await page.getByRole('button', { name: '取消' }).click()
+    await expect(filter).toBeFocused()
+    await openSearch(page)
+    await expect(input).toHaveValue('')
+    await input.fill('  小猫  ')
+    await input.press('Enter')
+    await expect(list).toContainText('小猫23')
+    await list.locator('.scroll-container').evaluate((el) => {
+      el.scrollTop = el.scrollHeight
+    })
+    await expect(list).toContainText('小猫24')
+    await expect(list).toContainText('没有更多了')
+    expect(
+      requests.map(({ DisplayType, Query, Skip, Take }) => [DisplayType, Query, Skip, Take]),
+    ).toEqual([
+      [1, '', 0, 24],
+      [-1, '', 0, 24],
+      [-1, '小猫', 0, 24],
+      [-1, '小猫', 24, 24],
+    ])
+    await openSearch(page)
+    await expect(input).toHaveValue('小猫')
+    await input.fill('   ')
+    await page.getByRole('button', { name: '确定' }).click()
+    await expect(list).toContainText('甲')
+    expect(requests[requests.length - 1]).toMatchObject({ DisplayType: -1, Query: '', Skip: 0 })
+  })
+
+  test('分类切换忽略旧搜索，退出账号清空结果和未提交的昵称', async ({ page }) => {
+    let release!: () => void
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/api/Users/GetRelations', async (route) => {
+      const { Query, DisplayType } = route.request().postDataJSON()
+      if (Query === '旧昵称') await pending
+      const rows = [relation(Query || (DisplayType === 2 ? '封禁账号' : '默认关注'))]
+      await route.fulfill({ json: { Status: 200, Message: '', Data: { $values: rows } } })
+    })
+    await page.goto('/#/f')
+    await expect(page.getByText('默认关注')).toBeVisible()
+    const input = await openSearch(page)
+    await input.fill('旧昵称')
+    const stale = page.waitForRequest(
+      (request) =>
+        request.url().endsWith('/GetRelations') && request.postDataJSON().Query === '旧昵称',
+    )
+    await input.press('Enter')
+    await stale
+    await page.getByTestId('friends-filter').click()
+    await page.getByRole('button', { name: '小黑屋' }).click()
+    await expect(page.getByText('封禁账号')).toBeVisible()
+    const finished = page.waitForResponse(
+      (response) =>
+        response.url().endsWith('/GetRelations') &&
+        response.request().postDataJSON().Query === '旧昵称',
+    )
+    release()
+    await finished
+    await openSearch(page)
+    await expect(input).toHaveValue('')
+    await input.fill('新昵称')
+    await page.getByRole('button', { name: '确定' }).click()
+    await expect(page.getByText('新昵称')).toBeVisible()
+    await expect(page.getByText('旧昵称')).toHaveCount(0)
+    await openSearch(page)
+    await input.fill('私密草稿')
+    await page.evaluate(() => {
+      localStorage.removeItem('userAuthInfo')
+      window.dispatchEvent(new StorageEvent('storage', { key: 'userAuthInfo' }))
+    })
+    await expect(input).toHaveCount(0)
+    await expect(page.getByText('新昵称')).toHaveCount(0)
+    await expect(page.getByTestId('login-dialog')).toBeVisible()
+  })
+
+  test('旧搜索返回登录失效时不向新账号或游客重发', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.assign(window, { __DISABLE_REQUEST_THROTTLE__: true })
+    })
+    const queries: string[] = []
+    await page.route('**/api/Users/GetRelations', async (route) => {
+      const { UserID, Query } = route.request().postDataJSON()
+      if (!Query) {
+        const rows = [relation(UserID === TEST_USER_ID ? '原账号列表' : '新账号列表')]
+        return route.fulfill({ json: { Status: 200, Message: '', Data: { $values: rows } } })
+      }
+      queries.push(Query)
+      if (queries.length === 1) {
+        // Replace A while its search is in flight, before its 403 reaches recovery.
+        await page.evaluate(async () => {
+          const session = '/src/services/session.ts'
+          const { saveSession } = await import(/* @vite-ignore */ session)
+          saveSession('new-token', 'code', { ID: 'b'.repeat(24), Nickname: 'New' })
+          window.dispatchEvent(new StorageEvent('storage', { key: 'userAuthInfo' }))
+        })
+      }
+      await route.fulfill({ json: { Status: 403, Message: 'Login.Expired', Data: null } })
+    })
+    await page.goto('/#/f')
+    await expect(page.getByText('原账号列表')).toBeVisible()
+    const input = await openSearch(page)
+    await input.fill('原账号查询')
+    await input.press('Enter')
+    await expect(page.getByText('新账号列表')).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(queries).toEqual(['原账号查询'])
+    await openSearch(page)
+    await expect(input).toHaveValue('')
+    await input.fill('新账号查询')
+    await input.press('Enter')
+    await expect(page.getByTestId('login-dialog')).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(queries).toEqual(['原账号查询', '新账号查询'])
+    await expect(page.locator('#api-error-dialog-title')).toHaveCount(0)
+  })
+
+  test('搜索失败可原条件重试，空结果及 Esc 取消不保留上次结果', async ({ page }) => {
+    let attempts = 0
+    await page.route('**/api/Users/GetRelations', async (route) => {
+      const { Query, Skip } = route.request().postDataJSON()
+      const fail = Query === '不存在' && Skip === 0 && ++attempts === 1
+      await route.fulfill({
+        json: fail
+          ? { Status: 500, Message: 'Server.Exception', Data: null }
+          : { Status: 200, Message: '', Data: { $values: Query ? [] : [relation('原列表')] } },
+      })
+    })
+    await page.goto('/#/f')
+    await expect(page.getByText('原列表')).toBeVisible()
+    const input = await openSearch(page)
+    await input.fill('不存在')
+    await input.press('Enter')
+    await page.getByRole('dialog').getByRole('button', { name: '重试' }).click()
+    await expect(page.getByText('没有找到匹配的好友')).toBeVisible()
+    await expect(page.getByText('原列表')).toHaveCount(0)
+    await openSearch(page)
+    await input.press('Escape')
+    await expect(input).toHaveCount(0)
+    expect(attempts).toBe(2)
   })
 
   test('从底部导航进入好友页', async ({ page }) => {
