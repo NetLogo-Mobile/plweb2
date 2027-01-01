@@ -1,97 +1,52 @@
 name: Sync Phy-Engine-Web
 
+# Daily direct push to main. No pull request, no GitHub App and no stored
+# secrets: the workflow uses its own GITHUB_TOKEN. A token push does not start
+# push-triggered workflows, so the deployment is dispatched explicitly.
 on:
   schedule:
-    - cron: '43 * * * *'
+    - cron: '43 3 * * *'
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+  actions: write
 
 concurrency:
-  group: sync-phy-engine-web-main
+  group: sync-phy-engine-web
   cancel-in-progress: false
 
 jobs:
-  check:
-    if: >-
-      vars.SYNC_APP_ID != '' && github.repository == 'NetLogo-Mobile/plweb2' &&
-      github.ref == 'refs/heads/main' && github.event.repository.default_branch == 'main' &&
-      github.event.repository.private == false
+  sync:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    outputs:
-      pin: ${{ steps.plan.outputs.pin }}
-      target: ${{ steps.plan.outputs.target }}
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@v4
         with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
+          ref: main
           submodules: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24
-      - name: Check sync policy offline
-        run: node --test --test-concurrency=1 .github/scripts/*.test.mjs
-      - name: Inspect the gitlink and public upstream history
-        id: plan
-        run: node .github/scripts/sync-phy-engine-web.mjs plan
-
-  propose:
-    needs: check
-    if: needs.check.outputs.target != '' && github.repository == 'NetLogo-Mobile/plweb2' && github.ref == 'refs/heads/main'
-    environment: upstream-sync
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          submodules: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24
-      - name: Mint a short-lived token for this repository only
-        id: app
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
-        with:
-          app-id: ${{ vars.SYNC_APP_ID }}
-          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
-          owner: NetLogo-Mobile
-          repositories: plweb2
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Propose only the pinned gitlink
-        id: publish
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          SYNC_BOT: ${{ steps.app.outputs.app-slug }}[bot]
-          SYNC_PIN: ${{ needs.check.outputs.pin }}
-          SYNC_TARGET: ${{ needs.check.outputs.target }}
-        run: node .github/scripts/sync-phy-engine-web.mjs publish
-      # Missing optional App grants must not prevent ordinary review PRs.
-      - name: Mint the guard token with additional read permissions
-        if: vars.SYNC_AUTO_MERGE == 'true' && steps.publish.outputs.pr != ''
-        id: guard
-        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
-        with:
-          app-id: ${{ vars.SYNC_APP_ID }}
-          private-key: ${{ secrets.SYNC_APP_PRIVATE_KEY }}
-          owner: NetLogo-Mobile
-          repositories: plweb2
-          permission-contents: write
-          permission-pull-requests: write
-          permission-administration: read
-          permission-actions: read
-          permission-checks: read
-      - name: Request protected native auto-merge if eligible
-        if: vars.SYNC_AUTO_MERGE == 'true' && steps.publish.outputs.pr != ''
-        env:
-          GH_TOKEN: ${{ steps.guard.outputs.token }}
-          SYNC_PR: ${{ steps.publish.outputs.pr }}
-          SYNC_HEAD: ${{ steps.publish.outputs.head }}
-          SYNC_BRANCH: ${{ steps.publish.outputs.branch }}
-          SYNC_BOT: ${{ steps.app.outputs.app-slug }}[bot]
-        run: node .github/scripts/enable-sync-merge.mjs
+          lfs: false
+      - name: Advance the editor pin
+        id: pin
+        run: |
+          set -euo pipefail
+          target="$(git ls-remote https://github.com/wsxiaolin/Phy-Engine-Web.git refs/heads/main | cut -f1)"
+          [[ "$target" =~ ^[0-9a-f]{40}$ ]]
+          test "$(gh api "repos/wsxiaolin/Phy-Engine-Web/commits/${target}" --jq .sha)" = "$target"
+          current="$(git ls-tree HEAD vendor/phy-engine-web | awk '{print $3}')"
+          if [ "$current" = "$target" ]; then
+            echo "Editor already pinned at ${target}"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git update-index --cacheinfo 160000,"${target}",vendor/phy-engine-web
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: sync phy-engine-web to ${target}"
+          git push origin HEAD:main
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+      - name: Deploy the new pin
+        if: steps.pin.outputs.changed == 'true'
+        run: gh workflow run build.yml --ref main
