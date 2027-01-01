@@ -70,9 +70,11 @@ test('关闭弹窗后旧登录响应不得覆盖新会话', async ({ page }) => 
   await submit('new')
   await expect(page.locator('.username')).toHaveText('new')
   const response = page.waitForResponse(authenticate)
+  const loading = page.locator('.n-message--loading-type')
+  await expect(loading.first()).toBeVisible()
   release()
   await (await response).finished()
-  await expect(page.locator('.n-message--loading')).toHaveCount(0)
+  await expect(loading).toHaveCount(0)
   const session = await page.evaluate(() => ({
     token: JSON.parse(localStorage.getItem('userAuthInfo')!).value.token,
     id: JSON.parse(localStorage.getItem('userInfo')!).value.ID,
@@ -93,13 +95,13 @@ test('退出登录后保留偏好和其他存储，清除会话和账号缓存',
       wrapped({ language: 'Japanese', languageManuallySelected: true }),
     )
     localStorage.setItem('other-key', 'keep')
-    localStorage.setItem('apiResponseCache', wrapped({ private: true }))
+    localStorage.setItem('userIDAndAvatarIDMap', wrapped({ mock: [1, Date.now()] }))
   })
   await Promise.all([page.waitForEvent('load'), page.locator('.logout').click()])
   const saved = await page.evaluate(() => ({
     auth: localStorage.getItem('userAuthInfo'),
     user: localStorage.getItem('userInfo'),
-    cache: localStorage.getItem('apiResponseCache'),
+    cache: localStorage.getItem('userIDAndAvatarIDMap'),
     language: JSON.parse(localStorage.getItem('userConfig')!).value.language,
     other: localStorage.getItem('other-key'),
   }))

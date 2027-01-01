@@ -3,6 +3,15 @@ import { injectLoginStateWithoutNavigation, TEST_EXPERIMENT_ID, TEST_USER_ID } f
 
 const user = { ID: TEST_USER_ID, Nickname: 'Profile author', Avatar: 1, Signature: '' }
 
+test.beforeEach(async ({ page }) => {
+  await page.route('**/experiments/images/**', (route) =>
+    route.fulfill({
+      contentType: 'image/svg+xml',
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"/>',
+    }),
+  )
+})
+
 test('同一用户的资料卡只挂载一次，路由切换清除资料卡，头像失败使用默认头像', async ({ page }) => {
   await injectLoginStateWithoutNavigation(page)
   await page.route('**/users/avatars/**', (route) => route.fulfill({ status: 404 }))
