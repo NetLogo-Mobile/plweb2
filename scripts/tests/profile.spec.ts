@@ -1,7 +1,6 @@
 import { test, expect } from './fixtures'
 import type { Page } from '@playwright/test'
 import {
-  injectLoginState,
   injectLoginStateWithoutNavigation,
   waitForPageReady,
   assertNoWhiteScreen,
@@ -67,7 +66,7 @@ async function mockProfileUi(page: Page) {
             CommentCount: 0,
             ExperimentCount: 0,
             FollowerCount: 17,
-            FollowingCount: 8,
+            FollowingCount: 23,
           },
         },
       }),
@@ -93,21 +92,17 @@ test.describe('用户资料页 (Profile)', () => {
     await mockProfileUi(page)
   })
 
-  test('应正常加载用户资料页', async ({ page }) => {
+  test('资料页应显示昵称、粉丝、关注和作品标签', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-
+    const info = page.locator('.userInfo')
+    const nickname = info.locator('.user-name-row div').first()
+    await expect(nickname).toHaveText('TestUser', { timeout: 10000 })
+    await expect(nickname).toBeVisible()
+    await expect(info.getByText('粉丝 17', { exact: true })).toBeVisible()
+    await expect(info.getByText('关注 23', { exact: true })).toBeVisible()
+    await expect(page.locator('.n-tabs-tab').getByText('作品', { exact: true })).toBeVisible()
     await assertNoWhiteScreen(page)
-  })
-
-  test('应显示用户昵称', async ({ page }) => {
-    await injectLoginStateWithoutNavigation(page)
-    await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(1500)
-    const userName = page.locator('.user-name-row div').first()
-    await expect(userName).toBeVisible({ timeout: 10000 })
   })
 
   for (const id of [TEST_USER_ID, '640000000000000000000123']) {
@@ -129,7 +124,7 @@ test.describe('用户资料页 (Profile)', () => {
       const relations = tabs.last()
       await expect(page.locator('#project-list')).toBeVisible()
       const fansButton = page.locator('.userInfo button').filter({ hasText: '17' })
-      const followsButton = page.locator('.userInfo button').filter({ hasText: '8' })
+      const followsButton = page.locator('.userInfo button').filter({ hasText: '23' })
       await expect(relations).toHaveText(await fansButton.innerText())
       await relations.click()
       const followers = page.getByText(`${id}-0-0`, { exact: true })
@@ -151,35 +146,15 @@ test.describe('用户资料页 (Profile)', () => {
     })
   }
 
-  test('查看自己的资料页应显示设置按钮', async ({ page }) => {
-    await injectLoginState(page)
-    await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(1500)
-    await assertNoWhiteScreen(page)
-  })
-
-  test('点击设置按钮应导航到设置页', async ({ page }) => {
-    await injectLoginState(page)
-    await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(1500)
-    const settingsBtn = page.locator('.settings-btn').first()
-    if (await settingsBtn.isVisible()) {
-      await settingsBtn.click()
-      await page.waitForTimeout(1000)
-      const url = page.url()
-      expect(url).toContain('/s')
-    }
-  })
-
-  test('应显示作品标签页', async ({ page }) => {
+  test('自己的资料页应显示设置按钮并能进入设置页', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    await page.waitForTimeout(1500)
-    const tabs = page.locator('.n-tabs').first()
-    await expect(tabs).toBeVisible({ timeout: 10000 })
+    // The header and portrait buttons are mutually exclusive at this viewport.
+    const settings = page.locator('.settings-btn:visible')
+    await expect(settings).toBeVisible({ timeout: 10000 })
+    await settings.click()
+    await expect(page).toHaveURL(/#\/s$/)
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
   })
 
   test('资料页应触发 GetProfile 和 GetUser API', async ({ page }) => {
@@ -379,9 +354,8 @@ test.describe('更换头像 (Change Avatar)', () => {
     await mockProfileUi(page)
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/u/${TEST_USER_ID}`)
-    await waitForPageReady(page)
-    // Allow GetUser to populate the cache before testing the avatar refresh.
-    await page.waitForTimeout(1500)
+    // The nickname is rendered only after the mocked GetUser response is applied.
+    await expect(page.locator('.user-name-row div').first()).toHaveText('TestUser', { timeout: 10000 })
   })
 
   test('应拒绝非图片与超过 1MB 的文件且不发起上传', async ({ page }) => {
