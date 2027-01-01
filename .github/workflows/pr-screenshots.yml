@@ -15,6 +15,8 @@ jobs:
   capture:
     runs-on: ubuntu-24.04
     timeout-minutes: 25
+    outputs:
+      capture: ${{ steps.plan.outputs.capture }}
     env:
       SCREENSHOT_DIR: ${{ github.workspace }}/pr-images
       PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -66,7 +68,7 @@ jobs:
   publish:
     needs: capture
     # The automatic token is read-only for fork pull requests.
-    if: github.event.pull_request.head.repo.id == github.repository_id
+    if: needs.capture.outputs.capture == 'true' && github.event.pull_request.head.repo.id == github.repository_id
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
