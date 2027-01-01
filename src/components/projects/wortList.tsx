@@ -1,4 +1,12 @@
-import { computed, defineComponent, onActivated, onDeactivated, onUnmounted, ref, type PropType } from 'vue'
+import {
+  computed,
+  defineComponent,
+  onActivated,
+  onDeactivated,
+  onUnmounted,
+  ref,
+  type PropType,
+} from 'vue'
 import { NButton, NGrid, NGi } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import type { ExperimentQuery, Summary } from '@services/../pl-serve-type-main/type/main'
@@ -18,7 +26,7 @@ function pageQuery(q: Partial<ExperimentQuery> | undefined, from: string, skip: 
     Category: 'Discussion',
     Languages: [],
     ExcludeLanguages: null,
-    Tags: [],
+    Tags: ['精选'],
     ModelTags: null,
     ExcludeTags: null,
     ModelID: null,
@@ -58,9 +66,11 @@ export default defineComponent({
     // QueryExperiments supports users and tags, but not title keywords. Apply the
     // keyword to all pages loaded so far without discarding the pagination cursor.
     const keyword = computed(() => props.titleFilter.trim().toLowerCase())
-    const visible = computed(() => keyword.value
-      ? items.value.filter((item) => item.Subject?.toLowerCase().includes(keyword.value))
-      : items.value)
+    const visible = computed(() =>
+      keyword.value
+        ? items.value.filter((item) => item.Subject?.toLowerCase().includes(keyword.value))
+        : items.value,
+    )
 
     function appendPage(page: Summary[]) {
       const previousSize = seen.size
@@ -89,19 +99,35 @@ export default defineComponent({
         if (result.Status !== 200 || !Array.isArray(result.Data?.$values)) {
           failed.value = true
           awaitingLogin = isLoginRequired(result)
-          const error = result.Status === 200 ? { Status: 500, Message: 'Server.Exception' } : result
+          const error =
+            result.Status === 200 ? { Status: 500, Message: 'Server.Exception' } : result
           showApiError(error, handleLoad)
           if (!awaitingLogin) {
-            window.$ErrorLogger.captureApiError('POST', '/Contents/QueryExperiments', error.Status,
-              removeToken(error), removeToken(request))
+            window.$ErrorLogger.captureApiError(
+              'POST',
+              '/Contents/QueryExperiments',
+              error.Status,
+              removeToken(error),
+              removeToken(request),
+            )
           }
           return
         }
         awaitingLogin = false
         appendPage(result.Data.$values)
-      } catch {
-        if (!active) resumeLoad = true
-        else failed.value = true
+      } catch (error) {
+        if (!active) {
+          resumeLoad = true
+          return
+        }
+        failed.value = true
+        window.$ErrorLogger.captureApiError(
+          'POST',
+          '/Contents/QueryExperiments',
+          0,
+          { message: error instanceof Error ? error.message : String(error) },
+          removeToken(request),
+        )
       } finally {
         loading.value = false
       }
@@ -115,7 +141,9 @@ export default defineComponent({
       active = false
       Emitter.off('userLogin', handleUserLogin)
     })
-    onDeactivated(() => { active = false })
+    onDeactivated(() => {
+      active = false
+    })
     onActivated(() => {
       active = true
       if (resumeLoad) void handleLoad()
@@ -125,8 +153,12 @@ export default defineComponent({
     void handleLoad()
 
     return () => (
-      <InfiniteScroll initialItems={visible.value} marginTop={-120}
-        hasMore={!noMore.value && !keyword.value && !failed.value} onLoad={handleLoad}>
+      <InfiniteScroll
+        initialItems={visible.value}
+        marginTop={-120}
+        hasMore={!noMore.value && !keyword.value && !failed.value}
+        onLoad={handleLoad}
+      >
         {{
           default: ({ items: rows }: { items: unknown[] }) => (
             <>
@@ -140,10 +172,20 @@ export default defineComponent({
               <div role="status" style={{ padding: '16px 0', textAlign: 'center' }}>
                 {!loading.value && !failed.value && !rows.length && <p>{t('worklist.empty')}</p>}
                 {!noMore.value ? (
-                  <NButton data-testid="load-more-works" disabled={loading.value} onClick={handleLoad}>
-                    {loading.value ? t('ui.messages.loading') : failed.value ? t('errors.retry') : t('worklist.loadMore')}
+                  <NButton
+                    data-testid="load-more-works"
+                    disabled={loading.value}
+                    onClick={handleLoad}
+                  >
+                    {loading.value
+                      ? t('ui.messages.loading')
+                      : failed.value
+                        ? t('errors.retry')
+                        : t('worklist.loadMore')}
                   </NButton>
-                ) : rows.length > 0 && t('ui.messages.noMore')}
+                ) : (
+                  rows.length > 0 && t('ui.messages.noMore')
+                )}
               </div>
             </>
           ),

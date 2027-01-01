@@ -30,7 +30,10 @@ function listTitle(query: Query, t: Translate) {
   if (query.Special === 'Favorite') parts.push(t('worklist.specialFavorite'))
   if (query.Special === 'Support') parts.push(t('worklist.specialSupport'))
   if (query.Special === 'Star') parts.push(t('worklist.specialStar'))
-  if (tags.length) parts.push(tags.map((tag) => tag.startsWith('C-') ? tag.slice(2) : getTagName(tag) || tag).join(', '))
+  if (tags.length)
+    parts.push(
+      tags.map((tag) => (tag.startsWith('C-') ? tag.slice(2) : getTagName(tag) || tag)).join(', '),
+    )
   else if (query.Category === 'Experiment') parts.push(t('worklist.categoryExperiment'))
   else if (query.Category === 'Discussion') parts.push(t('worklist.categoryDiscussion'))
   else if (query.Category === 'Model') parts.push(t('worklist.categoryModel'))
@@ -39,11 +42,13 @@ function listTitle(query: Query, t: Translate) {
 }
 
 function initialFilters(source: Query) {
+  // Legacy lists omitted Tags for the featured feed. Search and author links explicitly use null.
+  const tags = source.Tags === undefined ? ['精选'] : source.Tags
   return {
     category: source.Category ?? 'Discussion',
     sort: sortCode(source.Sort),
     author: typeof source.UserID === 'string' ? source.UserID : '',
-    tags: Array.isArray(source.Tags) ? source.Tags.filter((tag) => typeof tag === 'string').join(', ') : '',
+    tags: Array.isArray(tags) ? tags.filter((tag) => typeof tag === 'string').join(', ') : '',
   }
 }
 
@@ -64,11 +69,15 @@ export default defineComponent({
     })
 
     function buildQuery(): Query {
+      const tags = filters.tags
+        .split(/[,，]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean)
       return {
         ...source,
         Category: filters.category,
         Sort: Number(filters.sort),
-        Tags: filters.tags.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean),
+        Tags: tags.length ? tags : null,
         UserID: filters.author.trim() || undefined,
       }
     }
@@ -94,20 +103,45 @@ export default defineComponent({
             style={{ width: '2.7em' }}
             onClick={() => window.history.back()}
           />
-          <h2 class={['title', styles.heading]} title={heading.value}>{heading.value}</h2>
+          <h2 class={['title', styles.heading]} title={heading.value}>
+            {heading.value}
+          </h2>
         </Header>
         <main class={styles.list}>
-          <form class={styles.filters} role="search" aria-label={t('worklist.search')} onSubmit={apply}>
-            <input type="search" name="title" ref={searchField} v-model={titleFilter.value}
-              placeholder={t('worklist.titleFilter')} aria-label={t('worklist.titleFilter')} />
-            <input type="search" name="author" v-model={filters.author}
-              placeholder={t('worklist.author')} aria-label={t('worklist.author')} />
-            <input type="search" name="tags" v-model={filters.tags}
-              placeholder={t('worklist.tag')} aria-label={t('worklist.tag')} />
+          <form
+            class={styles.filters}
+            role="search"
+            aria-label={t('worklist.search')}
+            onSubmit={apply}
+          >
+            <input
+              type="search"
+              name="title"
+              ref={searchField}
+              v-model={titleFilter.value}
+              placeholder={t('worklist.titleFilter')}
+              aria-label={t('worklist.titleFilter')}
+            />
+            <input
+              type="search"
+              name="author"
+              v-model={filters.author}
+              placeholder={t('worklist.author')}
+              aria-label={t('worklist.author')}
+            />
+            <input
+              type="search"
+              name="tags"
+              v-model={filters.tags}
+              placeholder={t('worklist.tag')}
+              aria-label={t('worklist.tag')}
+            />
             <select name="category" v-model={filters.category} aria-label={t('worklist.category')}>
               <option value="Experiment">{t('worklist.categoryExperiment')}</option>
               <option value="Discussion">{t('worklist.categoryDiscussion')}</option>
-              {source.Category === 'Model' && <option value="Model">{t('worklist.categoryModel')}</option>}
+              {source.Category === 'Model' && (
+                <option value="Model">{t('worklist.categoryModel')}</option>
+              )}
             </select>
             <select name="sort" v-model={filters.sort} aria-label={t('worklist.sort')}>
               <option value={0}>{t('worklist.sortDefault')}</option>
@@ -115,10 +149,16 @@ export default defineComponent({
               <option value={2}>{t('worklist.sortRandom')}</option>
             </select>
             <button type="submit">{t('worklist.search')}</button>
-            <button type="button" onClick={reset}>{t('worklist.reset')}</button>
+            <button type="button" onClick={reset}>
+              {t('worklist.reset')}
+            </button>
           </form>
-          <WorksList key={JSON.stringify(applied.value)} row={maxProjectsPerLine.value}
-            q={applied.value} titleFilter={titleFilter.value} />
+          <WorksList
+            key={JSON.stringify(applied.value)}
+            row={maxProjectsPerLine.value}
+            q={applied.value}
+            titleFilter={titleFilter.value}
+          />
         </main>
       </>
     )

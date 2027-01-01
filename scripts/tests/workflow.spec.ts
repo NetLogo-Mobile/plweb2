@@ -222,6 +222,7 @@ test.describe('用户操作流程 (Workflows)', () => {
     const passwordInput = loginDialog.locator('input[name="password"]')
     await passwordInput.fill(fakePassword)
 
+    await loginDialog.getByRole('checkbox').check()
     const loginButton = loginDialog.getByTestId('login-submit')
     await expect(loginButton).toBeVisible()
     await loginButton.click()

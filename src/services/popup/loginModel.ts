@@ -14,9 +14,10 @@ export default async function showLoginModel() {
     close: () => {
       // A response from a dismissed dialog must not release a newer dialog's guard.
       if (activeLogin !== div) return
-      activeLogin = null
+      // Closing a native dialog restores focus, which can synchronously request login again.
       app.unmount()
       div.remove()
+      activeLogin = null
     },
   })
   app.use(i18n)

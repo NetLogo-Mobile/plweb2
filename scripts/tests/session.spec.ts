@@ -265,8 +265,55 @@ test.describe('登录状态与会话 (Session)', () => {
     await waitForPageReady(page)
 
     await expect(page.getByRole('tablist')).toBeVisible({ timeout: 10000 })
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await page.locator('main [role="status"] button').click()
+    await expect(page.getByTestId('login-dialog')).toBeVisible()
     expect(requested).not.toContain('/api/Messages/GetMessages')
     await expect(page.locator('#api-error-dialog-title')).toHaveCount(0)
+  })
+
+  test('评论页的登录框关闭后不会因焦点恢复而反复弹出', async ({ page }) => {
+    await mockRemainingApi(page)
+    await mockDetailPage(page)
+    await page.goto(`/#/c/Discussion/${TEST_EXPERIMENT_ID}/Topic`)
+    const input = page.locator('.comments-page__composer input')
+    await input.waitFor({ state: 'visible' })
+    await expect(input).not.toBeEditable()
+    await input.click()
+    const dialog = page.getByTestId('login-dialog')
+    await expect(dialog).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await page.locator('.comments-page__composer button').click()
+    await expect(dialog).toBeVisible()
+  })
+
+  test('评论页会话过期，重新登录后可继续编辑未提交的草稿', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    await mockRemainingApi(page)
+    await mockDetailPage(page)
+    await page.route('**/api/Users/Authenticate', (route) =>
+      route.fulfill(envelope(accountSession())),
+    )
+    await page.route('**/api/Messages/PostComment', (route) =>
+      route.fulfill(envelope({ Status: 403, Message: 'Login.Expired', Data: null })),
+    )
+    await page.goto(`/#/c/Discussion/${TEST_EXPERIMENT_ID}/Topic`)
+    const input = page.locator('.comments-page__composer input')
+    await input.fill('保留这段草稿')
+    await input.press('Enter')
+    const dialog = page.getByTestId('login-dialog')
+    await expect(dialog).toBeVisible()
+    await expect(input).not.toBeEditable()
+    await dialog.locator('[name="username"]').fill('test@example.test')
+    await dialog.locator('[name="password"]').fill('mock-password')
+    await dialog.getByRole('checkbox').check()
+    await dialog.getByTestId('login-submit').click()
+    await expect(dialog).toHaveCount(0)
+    await expect(input).toBeEditable()
+    await expect(input).toHaveValue('保留这段草稿')
   })
 
   test('匿名用户发表评论时应提示登录而不发送请求', async ({ page }) => {

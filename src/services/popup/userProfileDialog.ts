@@ -5,10 +5,6 @@ import i18n from '@i18n/index'
 
 let closeCurrentCard: (() => void) | undefined
 
-// The card is mounted outside RouterView, so close it from the router's committed
-// navigation hook instead of relying on the card app's own component lifecycle.
-router.afterEach(() => closeCurrentCard?.())
-
 /** Mounts a user profile card in an independent Vue app.
  * @param userid - ID of the user whose profile to display.
  */
@@ -19,6 +15,10 @@ export default async function showUserProfileDialog(userid: string) {
   const div = document.createElement('div')
   document.body.appendChild(div)
   const app = createApp(UserCard, { userid, close })
+  // The independent card is not unmounted by RouterView. Only close on committed navigation.
+  const stopWatchingRoute = router.afterEach((_to, _from, failure) => {
+    if (!failure) close()
+  })
   closeCurrentCard = close
   app.use(i18n)
   app.mount(div)
@@ -27,6 +27,7 @@ export default async function showUserProfileDialog(userid: string) {
   function close() {
     if (closeCurrentCard !== close) return
     closeCurrentCard = undefined
+    stopWatchingRoute()
     const restoreFocus = div.contains(document.activeElement)
     app.unmount()
     div.remove()

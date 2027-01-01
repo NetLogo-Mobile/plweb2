@@ -53,6 +53,39 @@ test.describe('作品详情页 (ExperimentSummary)', () => {
     await expect(page.locator('.cover .title').first()).toHaveText('Deterministic Test Title')
   })
 
+  test('讨论详情确认后才会打开应用，取消时保留网页', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    await page.route('**/api/Contents/GetSummary', (route) =>
+      route.fulfill({
+        json: {
+          Status: 200,
+          Data: {
+            ID: TEST_EXPERIMENT_ID,
+            Category: 'Discussion',
+            Subject: 'Discussion',
+            Description: ['Test'],
+            Tags: [],
+            Image: 0,
+            Comments: 0,
+            User: { ID: TEST_USER_ID, Nickname: 'TestUser', Avatar: 0 },
+            Coauthors: [],
+          },
+        },
+      }),
+    )
+    const path = `/#/p/Discussion/${TEST_EXPERIMENT_ID}`
+    await page.goto(path)
+    const prompts: string[] = []
+    page.on('dialog', async (dialog) => {
+      prompts.push(dialog.type())
+      await dialog.dismiss()
+    })
+    await page.getByRole('button', { name: '阅读全文' }).click()
+    await expect.poll(() => prompts).toEqual(['confirm'])
+    await expect(page).toHaveURL(path)
+    await expect(page.locator('.intro')).toContainText('Test')
+  })
+
   test('应显示标签', async ({ page }) => {
     await injectLoginStateWithoutNavigation(page)
     await page.goto(`/#/p/${TEST_CATEGORY}/${TEST_EXPERIMENT_ID}`)

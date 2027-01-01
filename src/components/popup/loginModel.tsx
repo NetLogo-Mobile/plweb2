@@ -135,7 +135,7 @@ export default defineComponent({
 
     function renderClose() {
       return (
-        <button type="button" class={styles.close} aria-label={t('ui.cancel')} onClick={props.close}>
+        <button type="button" class={styles.close} aria-label={t('ui.close')} onClick={props.close}>
           ×
         </button>
       )

@@ -1,5 +1,6 @@
 import { computed, defineComponent, nextTick, ref, withKeys } from 'vue'
 import { NButton, NInput } from 'naive-ui'
+import { useI18n } from 'vue-i18n'
 import { useResponsive } from '../../layout/useResponsive'
 import styles from './CommentComposer.module.css'
 
@@ -19,6 +20,7 @@ export default defineComponent({
     loginRequired: () => true,
   },
   setup(props, { emit }) {
+    const { t } = useI18n()
     const inputRef = ref<{ $el?: HTMLElement } | null>(null)
     const { isCompact, isUltraCompact } = useResponsive()
     const isSubmitDisabled = computed(() => props.disabled || props.loading)
@@ -43,10 +45,8 @@ export default defineComponent({
     }
 
     async function handleFocus() {
-      if (props.loginRequired) {
-        requestLogin()
-        return
-      }
+      // Restoring focus when a dialog closes must not open it again.
+      if (props.loginRequired) return
       await nextTick()
       setTimeout(() => {
         inputRef.value?.$el?.scrollIntoView({
@@ -58,7 +58,13 @@ export default defineComponent({
     }
 
     return () => (
-      <div class={[styles.container, isCompact.value && styles.compact, props.loginRequired && styles.locked]}>
+      <div
+        class={[
+          styles.container,
+          isCompact.value && styles.compact,
+          props.loginRequired && styles.locked,
+        ]}
+      >
         <div class={styles.surface}>
           <NInput
             ref={inputRef}
@@ -67,7 +73,7 @@ export default defineComponent({
             type="text"
             clearable
             readonly={props.loginRequired}
-            aria-disabled={props.loginRequired ? 'true' : undefined}
+            inputProps={{ onClick: props.loginRequired ? requestLogin : undefined }}
             showCount={!isUltraCompact.value}
             maxlength={props.maxlength}
             loading={props.loading}
@@ -82,6 +88,7 @@ export default defineComponent({
             strong
             secondary
             class={styles.send}
+            aria-label={props.loginRequired ? t('errors.goLogin') : t('comments.send')}
             loading={props.loading}
             disabled={isSubmitDisabled.value}
             onClick={handleSubmit}

@@ -1,12 +1,6 @@
-import {
-  defineComponent,
-  onMounted,
-  ref,
-  watch,
-  withModifiers,
-  type PropType,
-} from 'vue'
+import { defineComponent, onMounted, ref, watch, withModifiers, type PropType } from 'vue'
 import parse from '@services/pltxt2htm/advancedParser'
+import { escapePlainText } from '@services/pltxt2htm/sizeGuard'
 import showUserCard from '@popup/userProfileDialog.ts'
 import { getAvatarUrl } from '@services/getUserCurentAvatarByID'
 import storageManager from '@storage/index.ts'
@@ -44,7 +38,6 @@ export default defineComponent({
 
     const setCurrentAvatar = async () => {
       const request = ++avatarRequest
-      avatarLoaded.value = false
       const isAnonymous = props.message.Flags?.includes('Anonymous')
       let nextAvatar = defaultAvatarUrl
 
@@ -55,7 +48,8 @@ export default defineComponent({
         nextAvatar = getAnonymousAvatarByNickname(props.message.Nickname)
       }
 
-      if (request !== avatarRequest) return
+      if (request !== avatarRequest || nextAvatar === avatarUrl.value) return
+      avatarLoaded.value = false
       avatarUrl.value = nextAvatar
     }
 
@@ -67,15 +61,6 @@ export default defineComponent({
         return
       }
       avatarLoaded.value = true
-    }
-
-    function escapePlainText(value: string): string {
-      return value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&#39;')
     }
 
     async function renderCommentContent() {
@@ -106,7 +91,7 @@ export default defineComponent({
       () => void setCurrentAvatar(),
     )
     watch(
-      () => props.message.Content,
+      () => [props.message.Content, props.message.UserID],
       () => void renderCommentContent(),
     )
 
@@ -135,9 +120,7 @@ export default defineComponent({
         <div class={[styles.notification, 'notification']}>
           <div class={[styles.title, 'notification_title']}>
             <div class="name">{props.message.Nickname}</div>
-            <div class={[styles.timeLabel, 'time']}>
-              {formatDate(props.message.ID, true)}
-            </div>
+            <div class={[styles.timeLabel, 'time']}>{formatDate(props.message.ID, true)}</div>
             {currentUserId === props.message.UserID && (
               <div
                 class={[styles.deleteAction, 'delete']}

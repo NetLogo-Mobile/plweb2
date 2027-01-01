@@ -28,12 +28,12 @@
 }
 
 .locked .input {
-  cursor: not-allowed;
+  cursor: pointer;
 }
 
 .locked .input :global(input) {
   color: #5f6368;
-  cursor: not-allowed;
+  cursor: pointer;
 }
 
 .container .input {

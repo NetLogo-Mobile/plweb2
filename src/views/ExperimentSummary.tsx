@@ -53,7 +53,7 @@ export default defineComponent({
     const summaryId = Array.isArray(routeId) ? routeId[0] || '' : routeId || ''
     const summaryCategory = getRouteCategory(route, 'Experiment')
     const isActive = ref(true)
-    const { t, locale } = useI18n()
+    const { t } = useI18n()
     const returnImagePath = ref(getPath('/@base/assets/library/Navigation-Return.png'))
     const defaultAvatarUrl = getPath('/@base/assets/user/default-avatar.png')
     const routeCategory = computed(() => summaryCategory)
@@ -123,9 +123,13 @@ export default defineComponent({
     const contentIntroLabel = computed(() =>
       isDiscussion.value ? t('expeSummary.introTab') : t('expeSummary.intro'),
     )
-    const contentActionLabel = computed(() =>
-      isDiscussion.value ? t('expeSummary.readContent') : t('expeSummary.enterExp'),
-    )
+    const contentActionLabel = computed(() => {
+      // A discussion may itself contain an experiment that opens in the web lab.
+      const type = data.value.Type
+      return isDiscussion.value && type !== 0 && type !== 4 && type !== 3
+        ? t('expeSummary.readContent')
+        : t('expeSummary.enterExp')
+    })
 
     function countReadableWords(source: string): number {
       const plainText = source
@@ -204,8 +208,11 @@ export default defineComponent({
         summaryUnavailable.value = false
         data.value = res.Data
         summaryLoaded.value = true
-        avatarUrl.value = getUserUrl(data.value.User) || defaultAvatarUrl
-        avatarLoaded.value = false
+        const avatar = getUserUrl(data.value.User) || defaultAvatarUrl
+        if (avatar !== avatarUrl.value) {
+          avatarLoaded.value = false
+          avatarUrl.value = avatar
+        }
         await fetch(getCoverUrl(res.Data), {
           referrerPolicy: 'no-referrer',
           mode: 'no-cors',
@@ -267,12 +274,8 @@ export default defineComponent({
       const category = routeCategory.value.toLowerCase()
       const contentType = category === 'experiment' ? 'experiment' : 'discussion'
       const target = `physics://chinese/${contentType}/${summaryId}`
-      const message =
-        locale.value === 'Chinese'
-          ? '将尝试打开物理实验室应用；若未安装，请取消并留在网页端阅读详情。是否继续？'
-          : 'This will try to open the Physics Lab app. If it is not installed, cancel and read the detail page here. Continue?'
       selectedTab.value = 'Intro'
-      if (!window.confirm(message)) return
+      if (!window.confirm(t('expeSummary.confirmOpenApp'))) return
       window.location.href = target
     }
 
@@ -296,10 +299,6 @@ export default defineComponent({
           showMessage('info', t('expeSummary.unsupportedExperiment'), { duration: 2000 })
           return
         }
-      }
-      if (!summaryLoaded.value) {
-        showMessage('info', t('ui.messages.openLinkFailed'), { duration: 2000 })
-        return
       }
       openPhysicsContent()
     }
