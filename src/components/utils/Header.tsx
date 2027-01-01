@@ -1,6 +1,6 @@
 import { defineComponent, ref } from 'vue'
 import router from '../../router/index'
-import { clearSession, clearSessionCaches } from '@services/session.ts'
+import { logoutForReload } from '@services/session.ts'
 import styles from './Header.module.css'
 
 export default defineComponent({
@@ -25,8 +25,7 @@ export default defineComponent({
      * returning to Home. User preferences and cookie consent intentionally survive.
      */
     function logout() {
-      clearSession()
-      clearSessionCaches()
+      logoutForReload()
       router.push({ name: 'Home' }).then(() => {
         window.location.reload()
       })

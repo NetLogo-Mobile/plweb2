@@ -89,7 +89,10 @@ export function isLoggedIn(): boolean {
  * Removes account-specific caches without discarding user preferences. Language, editor
  * options, and other settings intentionally survive logout and can be reused next time.
  */
-export function clearSessionCaches(): void {
+export function logoutForReload(): void {
+  // The page reload resets listeners. Emitting userLogout here would immediately
+  // open the login dialog on protected pages before navigation finishes.
+  removeSessionData()
   storageManager.remove('userIDAndAvatarIDMap')
   storageManager.remove('requestHistoryMap')
   storageManager.remove('apiResponseCache')
@@ -110,10 +113,14 @@ export function clearSession(rejected?: Session | null): boolean {
   const current = getSession()
   if (rejected && current && current.token !== rejected.token) return false
   const hadSession = current != null || storageManager.getObj('userInfo').value != null
-  storageManager.remove('userAuthInfo')
-  storageManager.remove('userInfo')
+  removeSessionData()
   if (!hadSession) return false
-  clearNotificationUnread()
   Emitter.emit('userLogout')
   return true
+}
+
+function removeSessionData() {
+  storageManager.remove('userAuthInfo')
+  storageManager.remove('userInfo')
+  clearNotificationUnread()
 }
