@@ -187,8 +187,12 @@ export default defineComponent({
         summaryUnavailable.value = false
         data.value = res.Data
         summaryLoaded.value = true
-        avatarUrl.value = getUserUrl(data.value.User)
-        avatarLoaded.value = false
+        const nextAvatar = getUserUrl(data.value.User)
+        // An unchanged default avatar won't fire another load event.
+        if (nextAvatar !== avatarUrl.value) {
+          avatarLoaded.value = false
+          avatarUrl.value = nextAvatar
+        }
         await fetch(getCoverUrl(res.Data), {
           referrerPolicy: 'no-referrer',
           mode: 'no-cors',
@@ -637,7 +641,7 @@ export default defineComponent({
                       }}
                     />
                   </div>
-                  <div style={{ textAlign: 'left' }}>
+                  <div class={styles.authorInfo}>
                     <p
                       style={{
                         color: '#007bff',

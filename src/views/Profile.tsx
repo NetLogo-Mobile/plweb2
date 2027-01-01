@@ -108,6 +108,7 @@ export default defineComponent({
     const avatarChanging = ref(false)
     const selectedTab = ref('Intro')
     const defaultCoverUrl = getPath('/@base/assets/messages/Experiment-Default.png')
+    const defaultAvatarUrl = getPath('/@base/assets/user/default-avatar.png')
     const coverUrl = ref(defaultCoverUrl)
     const userData = ref<ProfileUserData>(initialUserData)
     const expData = ref<Record<string, Summary[]>>({})
@@ -366,7 +367,7 @@ export default defineComponent({
         <div
           class={[styles.cover, 'cover', styles.profileDiv]}
           style={{
-            backgroundImage: `url(${coverUrl.value}), url(${defaultCoverUrl})`,
+            backgroundImage: `url(${coverUrl.value}), url(${userData.value.Statistic.Cover ? defaultCoverUrl : defaultAvatarUrl})`,
             backgroundRepeat: 'no-repeat',
             backgroundSize: 'cover',
             backgroundPosition: 'center',
@@ -384,7 +385,7 @@ export default defineComponent({
           <div class={[styles.userInfo, 'userInfo', styles.profileDiv]}>
             <div class={[styles.userNameRow, 'user-name-row', styles.profileDiv]}>
               <div
-                class={styles.profileDiv}
+                class={[styles.profileDiv, styles.nickname]}
                 style={{ color: 'white', fontSize: '2em', textAlign: 'left', flex: 1 }}
                 onClick={copyUser}
               >

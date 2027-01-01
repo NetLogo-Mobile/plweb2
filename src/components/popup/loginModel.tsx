@@ -68,25 +68,59 @@ export default defineComponent({
     const { t } = useI18n()
     const emailOrPhone = ref('')
     const loginPassword = ref('')
+    const submitting = ref(false)
+    let loginIsCurrent = true
+
+    function closeLogin() {
+      // A response that arrives after this dialog closes must not commit its session.
+      loginIsCurrent = false
+      props.close()
+    }
 
     async function handlePasswordLogin() {
-      const res = await login(emailOrPhone.value, loginPassword.value, false)
-      // login() already persists credentials and profile. Require this response to succeed
-      // and the stored session to agree, so neither a downgraded 200 nor a still-present
-      // old session can fake a successful sign-in.
-      if (res.Status === 200 && isLoggedIn()) {
-        Emitter.emit('userLogin', res)
-        props.close()
-      } else if (res.Status === 200) {
-        showMessage('error', t('login.autoLoginFailed'))
-      } else if (res.Message) {
-        // Login failures (wrong password, unbound method, ...) carry a message key.
-        showMessage('error', describeApiError(res).message)
+      if (submitting.value) return
+      const account = emailOrPhone.value.trim()
+      if (!account) {
+        showMessage('error', t('login.accountRequired'))
+        return
+      }
+      // Allow international prefixes and common phone number separators.
+      const validAccount = account.includes('@')
+        ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account)
+        : /^\+?\d+$/.test(account.replace(/[\s().-]/g, ''))
+      if (!validAccount) {
+        showMessage('error', t('login.accountInvalid'))
+        return
+      }
+      if (!loginPassword.value.trim()) {
+        showMessage('error', t('login.passwordRequired'))
+        return
+      }
+
+      submitting.value = true
+      try {
+        const res = await login(account, loginPassword.value, false, {
+          canCommit: () => loginIsCurrent,
+        })
+        if (!loginIsCurrent) return
+        // Require this response to create the current account session. An HTTP 200 guest
+        // response or a previous user's session must not make this login look successful.
+        if (res.Status === 200 && res.Token && res.Data?.User?.Nickname != null && isLoggedIn()) {
+          Emitter.emit('userLogin', res)
+          closeLogin()
+        } else if (res.Status === 200) {
+          showMessage('error', t('login.autoLoginFailed'))
+        } else if (res.Message) {
+          // Login failures (wrong password, unbound method, ...) carry a message key.
+          showMessage('error', describeApiError(res).message)
+        }
+      } finally {
+        submitting.value = false
       }
     }
 
     return () => (
-      <div class={styles.container} data-testid="login-overlay" onClick={props.close}>
+      <div class={styles.container} data-testid="login-overlay" onClick={closeLogin}>
         <div
           class={styles.card}
           role="dialog"

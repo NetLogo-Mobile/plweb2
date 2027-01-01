@@ -15,6 +15,13 @@
   gap: 12px;
 }
 
+.nickname,
+.coverProject p {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .profileRole {
   display: inline-block;
   border-radius: 5px;
@@ -126,7 +133,7 @@
   right: 20px;
   color: white;
   height: 55px;
-  background-color: rgba(128, 128, 128, 0.4);
+  background-color: rgba(0, 0, 0, 0.58);
   border-radius: 10px;
   padding: 8px;
 }

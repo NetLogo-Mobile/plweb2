@@ -27,7 +27,8 @@
 }
 
 .notification {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -49,6 +50,11 @@
   margin-right: auto;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.title > :global(.name) {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 :global(.delete).deleteAction {

@@ -1,5 +1,6 @@
 import { defineComponent, ref } from 'vue'
 import router from '../../router/index'
+import { clearSession, clearSessionCaches } from '@services/session.ts'
 import styles from './Header.module.css'
 
 export default defineComponent({
@@ -20,14 +21,12 @@ export default defineComponent({
     }
 
     /**
-     * Clear local storage, restore cookie consent, and reload the home page.
-     * @deprecated Replace the full storage reset with targeted session cleanup.
+     * End the current account session and discard account-specific caches before
+     * returning to Home. User preferences and cookie consent intentionally survive.
      */
     function logout() {
-      localStorage.clear()
-      // Logout doubles as a recovery path for storage errors.
-      // Restore cookie consent to keep the notice dismissed.
-      localStorage.setItem('cookieConsent', '{"value":true,"time":1785328995457}')
+      clearSession()
+      clearSessionCaches()
       router.push({ name: 'Home' }).then(() => {
         window.location.reload()
       })

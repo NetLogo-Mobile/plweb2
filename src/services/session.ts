@@ -85,6 +85,16 @@ export function isLoggedIn(): boolean {
   return !session.userId || session.userId === user.ID
 }
 
+/**
+ * Removes account-specific caches without discarding user preferences. Language, editor
+ * options, and other settings intentionally survive logout and can be reused next time.
+ */
+export function clearSessionCaches(): void {
+  storageManager.remove('userIDAndAvatarIDMap')
+  storageManager.remove('requestHistoryMap')
+  storageManager.remove('apiResponseCache')
+}
+
 /** Stores credentials together with the account they authenticate. */
 export function saveSession(token: string, authCode: string, user: UserInfo): void {
   storageManager.setObj('userAuthInfo', { token, authCode, userId: user.ID }, SESSION_TTL_MS)

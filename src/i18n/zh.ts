@@ -18,7 +18,10 @@ export default {
     loginRequired: '需要登录',
     loginContent: '您需要登录才能访问此页面，或者可以关闭此弹窗暂时不登录',
     terms:
-      "请阅读并同意我们的<a href='http://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>使用条款</a>和<a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>隐私政策</a>",
+      "请阅读并同意我们的<a href='https://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>使用条款</a>和<a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>隐私政策</a>",
+    accountRequired: '请输入邮箱或手机号',
+    accountInvalid: '请输入有效的邮箱或手机号',
+    passwordRequired: '请输入密码',
     reLogin: '重新登录以启用最新配置',
     reLoginContent: '配置项需要重新登录以后才能启用，也可以关闭此弹窗暂时不启用',
   },

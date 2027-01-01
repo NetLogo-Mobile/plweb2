@@ -19,7 +19,10 @@ export default {
     loginContent:
       'Sie müssen sich anmelden, um auf diese Seite zuzugreifen, oder Sie können dieses Pop-up schließen',
     terms:
-      "Bitte lesen und akzeptieren Sie unsere <a href='http://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>Nutzungsbedingungen</a> und <a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>Datenschutzrichtlinie</a>",
+      "Bitte lesen und akzeptieren Sie unsere <a href='https://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>Nutzungsbedingungen</a> und <a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>Datenschutzrichtlinie</a>",
+    accountRequired: 'Geben Sie Ihre E-Mail-Adresse oder Telefonnummer ein.',
+    accountInvalid: 'Geben Sie eine gültige E-Mail-Adresse oder Telefonnummer ein.',
+    passwordRequired: 'Geben Sie Ihr Passwort ein.',
     reLogin: 'Melden Sie sich erneut an, um die neueste Konfiguration zu aktivieren',
     reLoginContent:
       'Die Konfiguration muss erneut aktiviert werden, oder Sie können dieses Pop-up schließen',
