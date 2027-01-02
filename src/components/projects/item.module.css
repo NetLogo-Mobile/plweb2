@@ -26,7 +26,9 @@
   right: 8px;
   color: white;
   font-size: 1em;
-  /* TODO: Improve timestamp contrast on light cover images. */
+  padding: 0 0.35em;
+  border-radius: 4px;
+  background-color: rgba(0, 0, 0, 0.58);
 }
 
 .info {
@@ -39,6 +41,7 @@
 
 .title {
   overflow: hidden;
+  text-overflow: ellipsis;
   color: #333;
   font-size: 14px;
   font-weight: 500;
@@ -67,5 +70,5 @@
   overflow: hidden;
   margin-left: 8px;
   white-space: nowrap;
-  text-overflow: hidden;
+  text-overflow: ellipsis;
 }

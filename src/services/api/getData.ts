@@ -31,6 +31,12 @@ export interface ApiRequestOptions {
   timeoutMs?: number
 }
 
+/** Controls whether an asynchronous login response may update local session state. */
+export interface LoginOptions {
+  /** Return false when the dialog that started the login is no longer current. */
+  canCommit?: () => boolean
+}
+
 const USER_CACHE_PATH = '/Users/GetUser'
 const API_REQUEST_TIMEOUT_MS = 15_000
 const LONG_REQUEST_TIMEOUT_MS = 60_000
@@ -433,12 +439,15 @@ function storeLoginResult(data: ResultOf<Users['Authenticate']>, isTokenLogin: b
  * @param arg1 - Login name, or API token when is_token is true; null for a guest.
  * @param arg2 - Password, or API auth code when is_token is true; null for a guest.
  * @param is_token - Uses token headers instead of login/password fields; defaults to false.
+ * @param options - Prevents a stale dialog response from changing the current session.
  */
 export async function login(
   arg1: string | null,
   arg2: string | null,
   is_token = false,
+  options: LoginOptions = {},
 ): Promise<ResultOf<Users['Authenticate']>> {
+  const canCommit = options.canCommit ?? (() => true)
   const messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
     duration: getApiRequestTimeoutMs('/Users/Authenticate') + 6000,
   })
@@ -488,11 +497,13 @@ export async function login(
           Message: '',
           Data: null,
         } as unknown as Result)
+      if (!canCommit()) return failure as ResultOf<Users['Authenticate']>
       storeLoginResult(failure as ResultOf<Users['Authenticate']>, is_token)
       return failure as ResultOf<Users['Authenticate']>
     }
 
     const data = body as ResultOf<Users['Authenticate']>
+    if (!canCommit()) return data
     storeLoginResult(data, is_token)
 
     const userConfig = sm.getObj('userConfig').value || {}

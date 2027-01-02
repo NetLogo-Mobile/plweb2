@@ -20,7 +20,10 @@ export default {
     loginContent:
       'Vous devez vous connecter pour accéder à cette page, ou vous pouvez fermer cette fenêtre contextuelle',
     terms:
-      "Veuillez lire et accepter nos <a href='http://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>Conditions d'utilisation</a> et notre <a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>Politique de confidentialité</a>",
+      "Veuillez lire et accepter nos <a href='https://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>Conditions d'utilisation</a> et notre <a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>Politique de confidentialité</a>",
+    accountRequired: 'Saisissez votre adresse e-mail ou votre numéro de téléphone.',
+    accountInvalid: 'Saisissez une adresse e-mail ou un numéro de téléphone valide.',
+    passwordRequired: 'Saisissez votre mot de passe.',
     reLogin: 'Reconnectez-vous pour activer la dernière configuration',
     reLoginContent:
       'La configuration doit être réactivée, ou vous pouvez fermer cette fenêtre contextuelle',

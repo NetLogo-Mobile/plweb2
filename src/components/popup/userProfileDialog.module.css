@@ -36,6 +36,8 @@
 }
 
 .username {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   font-size: 1.5em;
   margin: 5px;
   text-align: center;

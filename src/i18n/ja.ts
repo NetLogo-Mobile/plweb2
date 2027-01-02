@@ -20,7 +20,10 @@ export default {
     loginContent:
       'このページにアクセスするにはログインする必要があります。ポップアップを閉じてスキップすることもできます',
     terms:
-      "<a href='http://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>利用規約</a>と<a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>プライバシーポリシー</a>をお読みになり、同意してください",
+      "<a href='https://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>利用規約</a>と<a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>プライバシーポリシー</a>をお読みになり、同意してください",
+    accountRequired: 'メールアドレスまたは電話番号を入力してください。',
+    accountInvalid: '有効なメールアドレスまたは電話番号を入力してください。',
+    passwordRequired: 'パスワードを入力してください。',
     reLogin: '最新の設定を有効にするために再度ログインしてください',
     reLoginContent:
       '設定を有効にするには再度ログインする必要があります。ポップアップを閉じてスキップすることもできます',

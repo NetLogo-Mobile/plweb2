@@ -31,8 +31,8 @@ const openEditorSidebar = async (page) => {
 }
 
 // The default state is already captured under the view name.
-const categories = (view, select, states) => [
-  { id: view, view },
+const categories = (view, select, states, includeDefault = true) => [
+  ...(includeDefault ? [{ id: view, view }] : []),
   ...Object.entries(states).map(([slug, label]) => ({
     id: `${view}-${slug}`,
     view,
@@ -55,14 +55,33 @@ export const SCREENS = {
     works: '作品',
     admin: '管理通知',
   }),
-  Friends: categories('Friends', filterFriends, {
-    follower: '我的粉丝',
-    editors: '编辑和管理员',
-    volunteers: '志愿者',
-    retired: '荣休编辑',
-    blocked: '小黑屋',
-  }),
-  Profile: categories('Profile', clickTab, { comments: '留言板', followers: '粉丝' }),
+  Friends: categories(
+    'Friends',
+    filterFriends,
+    {
+      editors: '编辑和管理员',
+      blocked: '小黑屋',
+    },
+    false,
+  ),
+  Profile: [
+    ...categories('Profile', clickTab, { comments: '留言板', followers: '粉丝' }),
+    {
+      id: 'Profile-own',
+      view: 'Profile',
+      own: true,
+      setup: (page) => page.getByRole('button', { name: '基本信息', exact: true }).waitFor(),
+    },
+    ...Object.entries({ basic: '基本信息', security: '安全中心' }).map(([key, name]) => ({
+      id: `Profile-${key}`,
+      view: 'Profile',
+      own: true,
+      setup: async (page) => {
+        await page.getByRole('button', { name, exact: true }).click()
+        await page.getByRole('dialog', { name, exact: true }).waitFor()
+      },
+    })),
+  ],
   Settings: [{ id: 'Settings', view: 'Settings' }],
   Comments: [{ id: 'Comments', view: 'Comments' }],
   About: [{ id: 'About', view: 'About' }],
@@ -116,3 +135,8 @@ export const SCREENS = {
 }
 
 export const screensFor = (view) => SCREENS[view] ?? []
+
+export function routeFor(shot, routes, session) {
+  if (!session && (shot.own || LOGIN_REQUIRED.has(shot.view))) return null
+  return shot.own ? `/u/${encodeURIComponent(session.user.ID)}` : routes[shot.view]
+}

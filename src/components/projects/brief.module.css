@@ -24,7 +24,13 @@
   display: flex;
   flex-direction: column;
   text-align: left;
+  min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+}
+
+.title,
+.nickname {
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -34,13 +40,12 @@
   font-weight: 500;
   color: white;
   margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .subtitle {
+  display: flex;
+  gap: 0.5em;
   font-size: 13px;
   color: white;
-  margin: 0 0 0 0;
+  margin: 0;
 }

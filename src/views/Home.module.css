@@ -1,6 +1,7 @@
 .user {
   display: flex;
   align-items: center;
+  min-width: 0;
 }
 
 .avatar {
@@ -11,11 +12,14 @@
 
 .user-info {
   flex-grow: 1;
+  min-width: 0;
   padding-left: 10px;
 }
 
 .username {
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: center;
 }
 

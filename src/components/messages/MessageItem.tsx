@@ -98,7 +98,8 @@ export default defineComponent({
                 [
                   richTextDirective!,
                   () =>
-                    parse(props.message.Content, {
+                    // Native inline objects have no payload here. Keep the surrounding words apart.
+                    parse(props.message.Content?.replace(/\uFFFC+/g, ' '), {
                       visitorId: currentUserId,
                       authorId: props.message.UserID,
                     }),

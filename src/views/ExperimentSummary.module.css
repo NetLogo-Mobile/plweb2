@@ -36,6 +36,17 @@
   min-height: 0;
 }
 
+.authorInfo {
+  min-width: 0;
+  text-align: left;
+}
+
+.authorInfo > p:first-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .intro {
   max-width: 100%;
   min-width: 0;

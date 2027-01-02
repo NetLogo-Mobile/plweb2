@@ -1,7 +1,7 @@
-import { cloneVNode, defineComponent, KeepAlive, onUnmounted } from 'vue'
-import { RouterView, type RouteLocationNormalizedLoaded } from 'vue-router'
+import { cloneVNode, defineComponent, KeepAlive, onUnmounted, watch } from 'vue'
+import { RouterView, useRoute, type RouteLocationNormalizedLoaded } from 'vue-router'
 import type { VNode } from 'vue'
-import showUserCard from '@popup/userProfileDialog.ts'
+import showUserCard, { closeUserProfileDialog } from '@popup/userProfileDialog.ts'
 import { showLoginModel } from '@popup/index'
 import Emitter from '@services/eventEmitter'
 import CookieNotice from './components/utils/CookieNotice.tsx'
@@ -10,12 +10,16 @@ import styles from './App.module.css'
 export default defineComponent({
   name: 'App',
   setup() {
+    const route = useRoute()
+    watch(() => route.fullPath, closeUserProfileDialog)
+
     function handleLoginRequired() {
       showLoginModel()
     }
 
     Emitter.on('loginRequired', handleLoginRequired)
     onUnmounted(() => {
+      closeUserProfileDialog()
       Emitter.off('loginRequired', handleLoginRequired)
     })
 

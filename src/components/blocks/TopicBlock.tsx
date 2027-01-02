@@ -38,13 +38,15 @@ export default defineComponent({
           </div>
         </div>
         {/* Activity clicks use a separate optional parent callback. */}
-        <div
-          class={styles.activity}
-          style={{ backgroundImage: `url(${getPath('/@base/assets/support.png')})` }}
-          onClick={props.activityProc}
-        >
-          <h1 class={styles['activity-text']}>{props.block.AuxiliaryText}</h1>
-        </div>
+        {props.block.AuxiliaryText?.trim() && (
+          <div
+            class={styles.activity}
+            style={{ backgroundImage: `url(${getPath('/@base/assets/support.png')})` }}
+            onClick={props.activityProc}
+          >
+            <h1 class={styles['activity-text']}>{props.block.AuxiliaryText}</h1>
+          </div>
+        )}
       </div>
     )
   },

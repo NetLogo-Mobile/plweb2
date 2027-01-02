@@ -20,7 +20,10 @@ export default {
     loginContent:
       'You need to log in to access this page, or you can close this pop-up window and not log in for now',
     terms:
-      "Please read and agree to our <a href='http://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>Terms of Use</a> and <a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>Privacy Policy</a>",
+      "Please read and agree to our <a href='https://www.turtlesim.com/products/Term-Of-Use.txt' target='_blank'>Terms of Use</a> and <a href='https://turtlesim.com/products/Privacy-Policy.txt' target='_blank'>Privacy Policy</a>",
+    accountRequired: 'Enter your email address or phone number.',
+    accountInvalid: 'Enter a valid email address or phone number.',
+    passwordRequired: 'Enter your password.',
     reLogin: 'Log back in to enable the latest configuration',
     reLoginContent:
       'The configuration item needs to be logged in again before it can be enabled, or you can close this pop-up window and not enable it for the time being',

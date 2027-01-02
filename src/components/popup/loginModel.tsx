@@ -19,20 +19,48 @@ export default defineComponent({
   setup(props) {
     const { t } = useI18n()
     const submitting = ref(false)
+    let loginIsCurrent = true
+
+    function closeLogin() {
+      // A response that arrives after this dialog closes must not commit its session.
+      loginIsCurrent = false
+      props.close()
+    }
 
     async function handlePasswordLogin(event: Event) {
       event.preventDefault()
       if (submitting.value) return
       const data = new FormData(event.currentTarget as HTMLFormElement)
+      const account = String(data.get('username') ?? '').trim()
+      const password = String(data.get('password') ?? '')
+      if (!account) {
+        showMessage('error', t('login.accountRequired'))
+        return
+      }
+      // Allow international prefixes and common phone number separators.
+      const validAccount = account.includes('@')
+        ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(account)
+        : /^\+?\d+$/.test(account.replace(/[\s().-]/g, ''))
+      if (!validAccount) {
+        showMessage('error', t('login.accountInvalid'))
+        return
+      }
+      if (!password.trim()) {
+        showMessage('error', t('login.passwordRequired'))
+        return
+      }
+
       submitting.value = true
       try {
-        const res = await login(String(data.get('username')), String(data.get('password')), false)
-        // login() already persists credentials and profile. Require this response to succeed
-        // and the stored session to agree, so neither a downgraded 200 nor a still-present
-        // old session can fake a successful sign-in.
-        if (res.Status === 200 && isLoggedIn()) {
+        const res = await login(account, password, false, {
+          canCommit: () => loginIsCurrent,
+        })
+        if (!loginIsCurrent) return
+        // Require this response to create the current account session. An HTTP 200 guest
+        // response or a previous user's session must not make this login look successful.
+        if (res.Status === 200 && res.Token && res.Data?.User?.Nickname != null && isLoggedIn()) {
           Emitter.emit('userLogin', res)
-          props.close()
+          closeLogin()
         } else if (res.Status === 200) {
           showMessage('error', t('login.autoLoginFailed'))
         } else if (res.Message) {
@@ -45,7 +73,7 @@ export default defineComponent({
     }
 
     return () => (
-      <div class={styles.container} data-testid="login-overlay" onClick={props.close}>
+      <div class={styles.container} data-testid="login-overlay" onClick={closeLogin}>
         <form
           class={styles.card}
           role="dialog"
@@ -79,7 +107,7 @@ export default defineComponent({
           </div>
           <p class={styles.terms} innerHTML={t('login.terms')} />
           <div class={styles.actions}>
-            <button type="button" onClick={props.close}>
+            <button type="button" onClick={closeLogin}>
               {t('login.back')}
             </button>
             <button type="submit" data-testid="login-submit" disabled={submitting.value}>

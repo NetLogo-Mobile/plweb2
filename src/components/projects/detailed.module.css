@@ -29,7 +29,13 @@
   display: flex;
   flex-direction: column;
   text-align: left;
+  min-width: 0;
   white-space: nowrap;
+  overflow: hidden;
+}
+
+.title,
+p.subtitle {
   overflow: hidden;
   text-overflow: ellipsis;
 }
