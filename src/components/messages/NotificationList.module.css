@@ -4,3 +4,9 @@
   color: #666;
   line-height: 23px;
 }
+
+.status {
+  padding: 12px;
+  color: #666;
+  text-align: center;
+}

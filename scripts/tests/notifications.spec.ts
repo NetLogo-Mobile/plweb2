@@ -228,6 +228,7 @@ test.describe('通知中心 (Notifications)', () => {
   test('窄桌面可用普通纵向滚轮左右移动通知分类', async ({ page }) => {
     await page.setViewportSize({ width: 420, height: 800 })
     await page.goto('/#/n')
+    await expect(page.getByRole('tabpanel').getByRole('status')).toHaveText('没有更多了')
     const row = page.getByRole('tablist')
     await row.hover()
     await page.mouse.wheel(0, 240)
