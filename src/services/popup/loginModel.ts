@@ -9,16 +9,6 @@ export default async function showLoginModel() {
   if (loginOverlayOpen) return
   loginOverlayOpen = true
   const div = document.createElement('div')
-  Object.assign(div.style, {
-    position: 'fixed',
-    inset: '0',
-    width: '100%',
-    height: '100%',
-    // Keep the full-screen login overlay above app content.
-    zIndex: '8000',
-    pointerEvents: 'auto',
-    background: 'transparent',
-  })
   document.body.appendChild(div)
   const app = createApp(loginModel, {
     close: () => {
