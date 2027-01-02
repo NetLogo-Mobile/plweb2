@@ -1,0 +1,40 @@
+name: OpenCode protocol experiment
+
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install OpenCode and skills
+        run: |
+          npm install -g opencode-ai@1.19.6
+          npx skills update --bypass-audit
+
+      - name: Try every protocol and base path with the real review task
+        env:
+          OPENCODE_BASE_URL_1: ${{ secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1 }}
+          OPENCODE_API_KEY_1: ${{ secrets.OPENCODE_API_KEY_1 }}
+          OPENCODE_MODEL_1: ${{ vars.OPENCODE_MODEL_1 }}
+          OPENCODE_BASE_URL_2: ${{ secrets.OPENCODE_BASE_URL_2 || vars.OPENCODE_BASE_URL_2 }}
+          OPENCODE_API_KEY_2: ${{ secrets.OPENCODE_API_KEY_2 }}
+          OPENCODE_MODEL_2: ${{ vars.OPENCODE_MODEL_2 }}
+          OPENCODE_BASE_URL_3: ${{ secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3 }}
+          OPENCODE_API_KEY_3: ${{ secrets.OPENCODE_API_KEY_3 }}
+          OPENCODE_MODEL_3: ${{ vars.OPENCODE_MODEL_3 }}
+        run: node scripts/opencode-experiment.mjs
