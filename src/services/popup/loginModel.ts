@@ -12,6 +12,8 @@ export default async function showLoginModel() {
   document.body.appendChild(div)
   const app = createApp(loginModel, {
     close: () => {
+      // A pending login can finish after this dialog was closed and another opened.
+      if (!div.isConnected) return
       loginOverlayOpen = false
       app.unmount()
       div.remove()
