@@ -1,1 +1,0 @@
-import{wr as e}from"./index-BaaGMe_r.js";function t(t,n){return e(()=>{for(let e of n)if(t[e]!==void 0)return t[e];return t[n[n.length-1]]})}export{t};
