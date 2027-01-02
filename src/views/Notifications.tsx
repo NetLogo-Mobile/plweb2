@@ -98,7 +98,7 @@ export default defineComponent({
 
     return () => (
       <div class={page.withFooter}>
-        <header class={page.titleBar}>
+        <header class={[page.titleBar, styles.titleBar]}>
           <h1>{t('notifications.title')}</h1>
         </header>
         <main class={styles.content}>

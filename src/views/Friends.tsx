@@ -187,31 +187,6 @@ export default defineComponent({
       <div class={page.withFooter}>
         <header class={[page.toolbar, styles.header]}>
           <h1 class={styles.title}>{t('friends.title')}</h1>
-          <button
-            type="button"
-            class={styles.filterButton}
-            data-testid="friends-filter"
-            aria-haspopup="dialog"
-            onClick={openFilter}
-          >
-            <span class={styles.filterLabel}>{t(`friends.${selected.value}`)}</span>
-            <svg
-              class={styles.chevron}
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              aria-hidden="true"
-            >
-              <path
-                d="m2 5 6 6 6-6"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                fill="none"
-              />
-            </svg>
-          </button>
           {!isPortrait.value && userID.value && (
             <form class={styles.search} role="search" onSubmit={onSubmit}>
               <input
@@ -238,6 +213,31 @@ export default defineComponent({
               </button>
             </form>
           )}
+          <button
+            type="button"
+            class={styles.filterButton}
+            data-testid="friends-filter"
+            aria-haspopup="dialog"
+            onClick={openFilter}
+          >
+            <span class={styles.filterLabel}>{t(`friends.${selected.value}`)}</span>
+            <svg
+              class={styles.chevron}
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
+              aria-hidden="true"
+            >
+              <path
+                d="m2 5 6 6 6-6"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                fill="none"
+              />
+            </svg>
+          </button>
         </header>
         <main class={styles.list}>
           {filterOptions.map(({ key, type }) => {
