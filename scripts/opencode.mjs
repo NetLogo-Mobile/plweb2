@@ -6,39 +6,57 @@ import https from 'node:https'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
-function normalizeApiMode(value) {
-  return value?.trim().toLowerCase() || 'chat'
-}
+const sdks = new Map([
+  ['chat', '@ai-sdk/openai-compatible'],
+  ['responses', '@ai-sdk/openai'],
+  ['gemini', '@ai-sdk/google'],
+])
 
 export function providers(env) {
   return [1, 2, 3]
-    .map((slot) => ({
-      slot,
-      base: env[`OPENCODE_BASE_URL_${slot}`]?.trim().replace(/\/+$/, ''),
-      key: env[`OPENCODE_API_KEY_${slot}`]?.trim(),
-      model: env[`OPENCODE_MODEL_${slot}`]?.trim(),
-      mode: normalizeApiMode(env[`OPENCODE_API_MODE_${slot}`]),
-    }))
+    .map((slot) => {
+      const base = env[`OPENCODE_BASE_URL_${slot}`]?.trim().replace(/\/+$/, '')
+      const mode = env[`OPENCODE_API_MODE_${slot}`]?.trim().toLowerCase()
+      return {
+        slot,
+        base,
+        key: env[`OPENCODE_API_KEY_${slot}`]?.trim(),
+        model: env[`OPENCODE_MODEL_${slot}`]?.trim(),
+        mode: mode || (base?.endsWith('/v1beta') ? 'gemini' : 'chat'),
+      }
+    })
     .filter(({ base, key }) => base && key)
 }
 
-async function selectModel({ base, key, model }) {
+function credentials(mode, key) {
+  return mode === 'gemini' ? { 'x-goog-api-key': key } : { authorization: `Bearer ${key}` }
+}
+
+async function selectModel({ base, key, model }, mode) {
   const url = new URL(base)
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
     throw new Error('Invalid HTTPS base URL')
   }
-  validateHeaderValue('authorization', `Bearer ${key}`)
-  if (model) return model
-  const response = await fetch(`${base}/models`, {
-    headers: { Authorization: `Bearer ${key}` },
-    redirect: 'manual',
-    signal: AbortSignal.timeout(15000),
-  })
-  if (!response.ok) throw new ProviderHttpError([response.status])
-  const { data } = await response.json()
-  const id = data?.find(({ id }) => typeof id === 'string' && id.trim())?.id
-  if (!id) throw new Error('Missing model')
-  return id.trim()
+  const headers = credentials(mode, key)
+  for (const [name, value] of Object.entries(headers)) validateHeaderValue(name, value)
+  if (!model) {
+    const response = await fetch(`${base}/models`, {
+      headers,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!response.ok) throw new ProviderHttpError([response.status])
+    const { data, models } = await response.json()
+    const ids = mode === 'gemini' ? models?.map((item) => item.name) : data?.map((item) => item.id)
+    model = ids?.find((id) => typeof id === 'string' && id.trim())?.trim()
+    if (!model) throw new Error('Missing model')
+  }
+  if (mode === 'gemini') {
+    // Gemini puts the model in the URL. Only allow a single model ID, not an arbitrary path.
+    model = model.replace(/^models\//, '')
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(model)) throw new Error('Invalid Gemini model')
+  }
+  return model
 }
 
 // Gateways may route a requested alias to another model. Read the public model
@@ -49,7 +67,7 @@ function observeModel(response, models) {
   function record(data, streaming = false) {
     try {
       const payload = JSON.parse(data)
-      const model = payload?.response?.model ?? payload?.model
+      const model = payload?.response?.model ?? payload?.model ?? payload?.modelVersion
       if (typeof model === 'string' && model.trim()) {
         // A gateway may echo an alias until it reports the final route on completion.
         if (streaming && payload.response && payload.type !== 'response.completed') {
@@ -70,7 +88,7 @@ function observeModel(response, models) {
     const lines = createInterface({ input: response })
     lines.on('error', () => {}) // The forwarding stream handles network errors.
     const onLine = (line) => {
-      if (line.startsWith('data:') && line.includes('"model"') && record(line.slice(5), true)) {
+      if (line.startsWith('data:') && line.includes('"model') && record(line.slice(5), true)) {
         lines.off('line', onLine)
       }
     }
@@ -110,18 +128,21 @@ class ProviderHttpError extends Error {
 // Auto Fix runs shell tools. Keep provider credentials out of their environment,
 // command lines, OpenCode config and working tree. Forward only the selected API
 // protocol to the endpoint for the lifetime of this pass, without redirects.
-async function withEndpoint({ base, key }, mode, run) {
-  const path = mode === 'responses' ? '/responses' : '/chat/completions'
+async function withEndpoint({ base, key }, mode, model, run) {
+  const paths =
+    mode === 'gemini'
+      ? [`/models/${model}:generateContent`, `/models/${model}:streamGenerateContent?alt=sse`]
+      : [mode === 'responses' ? '/responses' : '/chat/completions']
   const models = new Set()
   const failureStatuses = new Set()
   const server = createServer((req, res) => {
-    if (req.method !== 'POST' || req.url !== path) {
+    if (req.method !== 'POST' || !paths.includes(req.url)) {
       res.writeHead(404).end()
       return
     }
-    const upstream = https.request(`${base}${path}`, {
+    const upstream = https.request(`${base}${req.url}`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
+      headers: { ...credentials(mode, key), 'content-type': 'application/json' },
     })
     upstream.on('response', (response) => {
       if (response.statusCode >= 300) failureStatuses.add(response.statusCode)
@@ -192,16 +213,15 @@ ${body ?? ''}`
 }
 
 async function runAgent(mode, event, baseURL, id, apiMode) {
-  const responses = apiMode === 'responses'
   const config = {
     enabled_providers: ['plweb'],
     model: 'plweb/selected',
     small_model: 'plweb/selected',
     provider: {
       plweb: {
-        npm: responses ? '@ai-sdk/openai' : '@ai-sdk/openai-compatible',
-        // The OpenAI SDK requires a key. Only the proxy has the real credential.
-        options: responses ? { baseURL, apiKey: 'local-proxy' } : { baseURL },
+        npm: sdks.get(apiMode),
+        // The OpenAI and Google SDKs require a key. Only the proxy has the real credential.
+        options: apiMode === 'chat' ? { baseURL } : { baseURL, apiKey: 'local-proxy' },
         models: { selected: { id } },
       },
     },
@@ -276,10 +296,10 @@ export async function runPasses(mode, event, slots, run = runAgent) {
     let stage = 'endpoint validation or model discovery'
     try {
       const apiMode = provider.mode ?? 'chat'
-      if (apiMode !== 'chat' && apiMode !== 'responses') throw new Error('Unsupported API mode')
-      const model = await selectModel(provider)
+      if (!sdks.has(apiMode)) throw new Error('Unsupported API mode')
+      const model = await selectModel(provider, apiMode)
       stage = 'OpenCode execution'
-      const { text, models } = await withEndpoint(provider, apiMode, (url) =>
+      const { text, models } = await withEndpoint(provider, apiMode, model, (url) =>
         run(mode, event, url, model, apiMode),
       )
       const label = `Group ${slot} · ${modelLabel(models, model)}`.replaceAll(provider.key, '***')

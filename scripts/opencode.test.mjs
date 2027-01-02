@@ -47,7 +47,7 @@ test('gaps keep their numbers and only groups without a model query /models', as
   })
   const discovery = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, `${slots[0].base}/models`)
-    assert.equal(options.headers.Authorization, `Bearer ${slots[0].key}`)
+    assert.equal(options.headers.authorization, `Bearer ${slots[0].key}`)
     return Response.json({ data: [{ id: 'auto' }, { id: 'second' }] })
   })
   const report = await runPasses('review', event, groups, async (_, __, url, id) => id)
@@ -58,6 +58,30 @@ test('gaps keep their numbers and only groups without a model query /models', as
     report.models,
     '- Group 1 · Requested model: `auto`\n- Group 3 · Requested model: `vendor/model-3`',
   )
+})
+
+test('a Gemini root selects native discovery unless the protocol is explicit', async (t) => {
+  const env = {
+    OPENCODE_BASE_URL_1: 'https://example.invalid/v1beta/',
+    OPENCODE_API_KEY_1: 'fixture',
+  }
+  const [google] = providers(env)
+  assert.equal(google.mode, 'gemini')
+  assert.equal(providers({ ...env, OPENCODE_API_MODE_1: 'chat' })[0].mode, 'chat')
+  t.mock.method(globalThis, 'fetch', async (url, { headers }) => {
+    assert.equal(url, `${google.base}/models`)
+    assert.deepEqual(headers, { 'x-goog-api-key': google.key })
+    return Response.json({ models: [{ name: 'models/gemini-test' }] })
+  })
+  const run = t.mock.fn(async (_, __, url, id) => id)
+  const report = await runPasses('review', event, [google], run)
+  assert.match(report.models, /Requested model: `gemini-test`/)
+  t.mock.method(console, 'warn', () => {})
+  await assert.rejects(
+    runPasses('review', event, [{ ...google, model: '../other' }], run),
+    /group\(s\): 1/,
+  )
+  assert.equal(run.mock.callCount(), 1)
 })
 
 test('model discovery reports a redirect without following it or logging its contents', async (t) => {
@@ -127,17 +151,38 @@ test('the proxy routes each pass to its configured API and reports the model ret
     let body = ''
     for await (const chunk of req) body += chunk
     const payload = JSON.parse(body)
-    const { model, stream, messages, input } = payload
+    const { stream, messages, input, contents } = payload
+    const model = payload.model ?? req.url.match(/\/models\/([^:]+):/)?.[1]
     const actualModel = `actual-${model}`
     calls.push({
       path: req.url,
       url: req.headers['x-fixture-url'],
       auth: req.headers.authorization,
+      googleKey: req.headers['x-goog-api-key'],
+      contents,
       model,
       actualModel,
       messages,
       input,
     })
+    if (contents) {
+      assert.ok(Array.isArray(contents))
+      const part = { text: `Completed ${model}` }
+      const candidate = {
+        index: 0,
+        content: { role: 'model', parts: [part] },
+        finishReason: 'STOP',
+      }
+      const result = JSON.stringify({
+        candidates: [candidate],
+        modelVersion: actualModel,
+        usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 2, totalTokenCount: 3 },
+      })
+      const streaming = req.url.endsWith(':streamGenerateContent?alt=sse')
+      res.setHeader('content-type', streaming ? 'text/event-stream' : 'application/json')
+      res.end(streaming ? `data: ${result}\n\n` : result)
+      return
+    }
     if (model === 'http-error') {
       res.statusCode = 401
       res.setHeader('content-type', 'application/json')
@@ -212,13 +257,24 @@ test('the proxy routes each pass to its configured API and reports the model ret
   t.after(() => api.close())
   t.mock.method(https, 'request', (url, options) => {
     const target = new URL(url)
-    return request(`http://127.0.0.1:${api.address().port}${target.pathname}`, {
+    return request(`http://127.0.0.1:${api.address().port}${target.pathname}${target.search}`, {
       ...options,
       headers: { ...options.headers, 'x-fixture-url': url },
     })
   })
-  const groups = [slots[0], { ...slots[2], mode: 'responses' }]
+  const groups = [
+    slots[0],
+    { ...slots[1], model: 'gemini-test', mode: 'gemini' },
+    { ...slots[2], mode: 'responses' },
+  ]
   const run = async (_, __, url, model, apiMode) => {
+    if (apiMode === 'gemini') {
+      const body = JSON.stringify({ contents: [] })
+      const wrong = await fetch(`${url}/models/other:generateContent`, { method: 'POST', body })
+      assert.equal(wrong.status, 404)
+      const result = await fetch(`${url}/models/${model}:generateContent`, { method: 'POST', body })
+      return (await result.json()).candidates[0].content.parts[0].text
+    }
     const responses = apiMode === 'responses'
     const path = responses ? '/responses' : '/chat/completions'
     const body = responses ? { model, input: [], stream: true } : { model, messages: [] }
@@ -228,22 +284,23 @@ test('the proxy routes each pass to its configured API and reports the model ret
   }
   const report = await runPasses('review', event, groups, run)
   assert.match(report.models, /Group 1 · Model: `actual-vendor\/model-1`/)
+  assert.match(report.models, /Group 2 · Model: `actual-gemini-test`/)
   assert.match(report.models, /Group 3 · Model: `actual-vendor\/model-3`/)
   assert.deepEqual(
     calls.map(({ path }) => path),
-    ['/v1/chat/completions', '/v3/responses'],
+    ['/v1/chat/completions', '/v2/models/gemini-test:generateContent', '/v3/responses'],
   )
   const warnings = []
   t.mock.method(console, 'warn', (message) => warnings.push(message))
   await assert.rejects(
-    runPasses('fix', event, [{ ...groups[1], model: 'http-error' }], run),
+    runPasses('fix', event, [{ ...groups[2], model: 'http-error' }], run),
     /group\(s\): 3/,
   )
   assert.match(warnings[0], /Provider HTTP 401/)
   assert.doesNotMatch(warnings[0], /fixture body must not be logged/)
 
   await t.test(
-    'the pinned OpenCode CLI uses both protocols for review and fix',
+    'the pinned OpenCode CLI uses all three protocols for review and fix',
     { skip: !process.env.GITHUB_ACTIONS },
     async () => {
       for (const mode of ['review', 'fix']) {
@@ -253,19 +310,33 @@ test('the proxy routes each pass to its configured API and reports the model ret
           [...new Set(calls.map((c) => c.model))],
           groups.map((group) => group.model),
         )
-        for (const { path, url, auth, model, actualModel } of calls) {
+        for (const { path, url, auth, googleKey, model, actualModel } of calls) {
           const slot = groups.find((group) => group.model === model)
-          const expectedPath = slot.mode === 'responses' ? '/responses' : '/chat/completions'
-          assert.equal(url, `${slot.base}${expectedPath}`)
-          assert.equal(path, new URL(url).pathname)
-          assert.equal(auth, `Bearer ${slot.key}`)
+          if (slot.mode === 'gemini') {
+            assert.ok(
+              [
+                `${slot.base}/models/${model}:generateContent`,
+                `${slot.base}/models/${model}:streamGenerateContent?alt=sse`,
+              ].includes(url),
+            )
+            assert.equal(googleKey, slot.key)
+            assert.equal(auth, undefined)
+          } else {
+            const expectedPath = slot.mode === 'responses' ? '/responses' : '/chat/completions'
+            assert.equal(url, `${slot.base}${expectedPath}`)
+            assert.equal(auth, `Bearer ${slot.key}`)
+            assert.equal(googleKey, undefined)
+          }
+          assert.equal(path, url.slice(new URL(url).origin.length))
           assert.ok(report.body.includes(`Group ${slot.slot} · Model: \`${actualModel}\``))
           assert.ok(report.models.includes(actualModel))
           assert.ok(!report.body.includes(slot.key))
         }
         for (const group of groups) {
           const prompts = JSON.stringify(
-            calls.filter((c) => c.model === group.model).map((c) => c.messages ?? c.input),
+            calls
+              .filter((c) => c.model === group.model)
+              .map((c) => c.messages ?? c.input ?? c.contents),
           )
           assert.match(prompts, /Do not ask the user questions/)
           assert.match(prompts, /batch as many independent tool calls/)

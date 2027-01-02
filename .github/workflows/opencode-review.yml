@@ -55,45 +55,6 @@ jobs:
           npm install -g opencode-ai@1.19.6
           npx skills update --bypass-audit
 
-      - name: Check standard API compatibility for PR 321 (status only)
-        if: steps.config.outputs.configured == 'true' && github.event.pull_request.number == 321 && github.event.pull_request.head.repo.full_name == github.repository
-        env: *providers
-        timeout-minutes: 3
-        run: |
-          node --input-type=module <<'JS'
-          import https from 'node:https'
-          import { providers } from './scripts/opencode.mjs'
-          function status(url, auth, body) {
-            return new Promise((resolve) => {
-              const req = https.request(url, {
-                method: 'POST',
-                signal: AbortSignal.timeout(30000),
-                headers: { ...auth, 'content-type': 'application/json' },
-              }, (res) => {
-                resolve(res.statusCode)
-                res.destroy()
-              })
-              req.on('error', () => resolve('network-error'))
-              req.end(body && JSON.stringify(body))
-            }).catch(() => 'invalid-request')
-          }
-          for (const { slot, base, key, model } of providers(process.env)) {
-            const parsed = URL.parse(base)
-            if (slot !== 1 || !model || !parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname !== '/v1beta') continue
-            const text = 'Reply only OK.'
-            const google = { contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { maxOutputTokens: 16 } }
-            const chat = { model, messages: [{ role: 'user', content: text }], stream: true, max_tokens: 16 }
-            const target = `${base}/models/${encodeURIComponent(model)}`
-            for (const [label, url, auth, body] of [
-              ['native-stream', `${target}:streamGenerateContent?alt=sse`, { 'x-goog-api-key': key }, google],
-              ['native-json', `${target}:generateContent`, { 'x-goog-api-key': key }, google],
-              ['v1-chat', new URL('/v1/chat/completions', base), { authorization: `Bearer ${key}` }, chat],
-            ]) {
-              console.log(`API check group ${slot} ${label}: ${await status(url, auth, body)}`)
-            }
-          }
-          JS
-
       - name: Review with each configured provider
         if: steps.config.outputs.configured == 'true'
         id: review
