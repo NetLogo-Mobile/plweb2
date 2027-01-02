@@ -2,6 +2,7 @@ import { test, expect } from './fixtures'
 import { faker } from '@faker-js/faker'
 import {
   injectLoginState,
+  injectLoginStateWithoutNavigation,
   waitForPageReady,
   assertNoWhiteScreen,
   TEST_EXPERIMENT_ID,
@@ -267,10 +268,24 @@ test.describe('用户操作流程 (Workflows)', () => {
     await expect(headerTitle).toBeVisible()
   })
 
-  test('导航到 About 页面', async ({ page }) => {
+  test('About 自动进站，支持重播和手动发车', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/#/about')
-    await waitForPageReady(page)
-    await assertNoWhiteScreen(page)
+
+    const frame = page.getByTestId('about-scene')
+    await expect(frame).toHaveAttribute('title', 'plweb · 雨夜列车')
+    await expect(page.getByTestId('about-version')).toHaveAttribute(
+      'href',
+      /github\.com\/NetLogo-Mobile\/plweb2/,
+    )
+    const scene = frame.contentFrame()
+    const station = scene.locator('#home.on:not([inert])')
+    await expect(station).toBeVisible({ timeout: 10000 })
+    await expect(station.getByRole('heading')).toHaveText('今年是物实十周年哦')
+    await station.press('r')
+    await scene.getByRole('button', { name: '驶入雨夜' }).click()
+    await expect(station).toBeVisible()
   })
 
   test('浏览器前进后退导航不白屏', async ({ page }) => {

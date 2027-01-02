@@ -118,7 +118,7 @@ const routes: RouteRecordRaw[] = [
     path: '/about',
     name: 'about',
     component: () => import('../views/About.tsx'),
-    meta: { keepAlive: true },
+    meta: { keepAlive: false },
   },
   {
     path: '/:catchAll(.*)',
