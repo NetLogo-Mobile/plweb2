@@ -12,7 +12,7 @@ import { NTabs, NTabPane, NInput } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
-import { isLoggedIn, isLoginRequired } from '@services/session.ts'
+import { getSession, isLoggedIn, isLoginRequired } from '@services/session.ts'
 import Emitter from '@services/eventEmitter.ts'
 import { removeToken } from '@services/utils.ts'
 import storageManager from '@services/storage'
@@ -219,7 +219,13 @@ export default defineComponent({
       }
     }
 
+    let relationToken = getSession()?.token
     function syncOwner() {
+      const token = getSession()?.token
+      if (token !== relationToken) {
+        relationToken = token
+        relationVersion.value++
+      }
       isOwnProfile.value =
         isCurrentProfile() &&
         userData.value.User.ID === initialUserId &&
@@ -229,7 +235,6 @@ export default defineComponent({
 
     function handleUserLogin() {
       syncOwner()
-      relationVersion.value++
       if (!awaitingLogin || !isCurrentProfile() || !isLoggedIn()) return
       void fetchProfile()
     }
@@ -497,6 +502,7 @@ export default defineComponent({
                   profile
                   userid={profileUserId.value}
                   type={relationType.value}
+                  onSessionChanged={syncOwner}
                 />
               )}
             </NTabPane>

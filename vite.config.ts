@@ -2,7 +2,8 @@ import { defineConfig } from 'vite'
 import vueJsx from '@vitejs/plugin-vue-jsx'
 import { VitePWA } from 'vite-plugin-pwa'
 import { execSync } from 'child_process'
-import { readFileSync } from 'fs'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import electron from 'vite-plugin-electron'
 import { notBundle, esmShim } from 'vite-plugin-electron/plugin'
 
@@ -21,6 +22,10 @@ export default defineConfig(({ mode }) => {
   const apiTarget = process.env.API_TARGET || 'https://physics-api-cn.turtlesim.com'
   const staticTarget = process.env.STATIC_TARGET || 'https://physics-static-cn.turtlesim.com'
 
+  let portalChunks = new Set<string>()
+  let shellFile = ''
+  let shellIntegrity = ''
+
   return {
     base: './',
     define: {
@@ -30,7 +35,47 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       vueJsx(),
+      {
+        name: 'plweb:offline-shell',
+        apply: 'build',
+        generateBundle: {
+          order: 'post',
+          handler(_, bundle) {
+            if (isElectron) return
+            // Pin the final HTML to the same release as its chunks, even when the
+            // mutable index and the worker arrive via different proxy caches.
+            const html = bundle['index.html']
+            if (html?.type !== 'asset') throw new Error('Missing portal HTML')
+            const hash = createHash('sha256').update(html.source).digest()
+            shellFile = `pwa-shell-${hash.toString('hex')}.html`
+            shellIntegrity = `sha256-${hash.toString('base64')}`
+            this.emitFile({ type: 'asset', fileName: shellFile, source: html.source })
+
+            // Follow static imports from the app and its own lazy routes. A vendor's
+            // optional dynamic imports (e.g. individual diagrams) must not gate install.
+            const required = new Set<string>()
+            function include(file: string) {
+              const chunk = bundle[file]
+              if (chunk?.type !== 'chunk' || required.has(file)) return
+              required.add(file)
+              chunk.imports.forEach(include)
+            }
+            for (const chunk of Object.values(bundle)) {
+              if (chunk.type !== 'chunk') continue
+              const source = chunk.facadeModuleId?.replaceAll('\\', '/')
+              if (
+                chunk.isEntry ||
+                (source?.includes('/src/') && !source.includes('/node_modules/'))
+              ) {
+                include(chunk.fileName)
+              }
+            }
+            portalChunks = required
+          },
+        },
+      },
       VitePWA({
+        disable: isElectron,
         strategies: 'injectManifest',
         srcDir: 'src',
         filename: 'sw.ts',
@@ -78,9 +123,26 @@ export default defineConfig(({ mode }) => {
         },
 
         injectManifest: {
-          // Include wasm so the rich-text parser remains available when the app is offline.
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,jpg,jpeg,webp,wasm}'],
-          globIgnores: ['assets/icons/logo-192.png', 'assets/icons/logo-512.png', 'circuit-editor/**'],
+          globPatterns: [
+            'pwa-shell-*.html',
+            'assets/**/*.{js,css,wasm}',
+            'assets/user/default-avatar.png',
+            'assets/messages/Experiment-Default.png',
+          ],
+          // Public images do not carry a content hash in their filename.
+          dontCacheBustURLsMatching: /^assets\/.+-[\w-]{8}\.(js|css|wasm)$/,
+          manifestTransforms: [
+            (entries) => {
+              const shell = entries.find((entry) => entry.url === shellFile)
+              if (!shell || !portalChunks.size) throw new Error('Incomplete portal precache')
+              shell.integrity = shellIntegrity
+              return {
+                manifest: entries.filter(
+                  ({ url }) => !url.endsWith('.js') || portalChunks.has(url),
+                ),
+              }
+            },
+          ],
         },
       }),
       // The Electron plugin is enabled in development and packaged-build modes.

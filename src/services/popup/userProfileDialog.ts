@@ -1,15 +1,24 @@
 import { createApp } from 'vue'
 import UserCard from '../../components/popup/userProfileDialog.tsx'
 import i18n from '@i18n/index'
+import type { Statistic } from '../../pl-serve-type-main/type/main'
 
-/** Mounts a user profile card in an independent Vue app.
- * @param userid - ID of the user whose profile to display.
- */
-export default async function showUserProfileDialog(userid: string) {
+export interface UserProfilePreview {
+  nickname?: string
+  signature?: string | null
+  avatarUrl?: string
+  fragment?: number
+  statistic?: Statistic
+}
+
+/** Show known fields immediately while refreshing the profile in the background. */
+export default async function showUserProfileDialog(userid: string, preview?: UserProfilePreview) {
+  if (!userid) return
   const div = document.createElement('div')
   document.body.appendChild(div)
   const app = createApp(UserCard, {
     userid,
+    preview,
     close: () => {
       app.unmount()
       div.remove()

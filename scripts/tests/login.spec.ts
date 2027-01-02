@@ -42,7 +42,9 @@ test.describe('登录流程', () => {
     await passwordInput.fill('wrongpassword')
     await loginDialog.getByTestId('login-submit').click()
     // The client shows a localized, human message for the message key, never the raw key.
-    await expect(page.getByText(/incorrect|密码/)).toBeVisible({ timeout: 5000 })
+    await expect(page.locator('.n-message').filter({ hasText: /incorrect|密码/ })).toBeVisible({
+      timeout: 5000,
+    })
   })
 
   test('登录弹窗应可通过点击遮罩关闭', async ({ page }) => {

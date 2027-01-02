@@ -147,6 +147,149 @@ test.describe('好友/社交页 (Friends)', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
+  test('右侧按钮直接回关，立即更新互关图标，失败时回滚', async ({ page }) => {
+    const row = { ...relation('小猫'), Relation: 2 }
+    const actions: unknown[] = []
+    let release!: () => void
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/api/Users/GetRelations', (route) =>
+      route.fulfill({ json: { Status: 200, Data: { $values: [row] } } }),
+    )
+    await page.route('**/api/Users/Follow', async (route) => {
+      actions.push(route.request().postDataJSON())
+      await pending
+      await route.fulfill({
+        json:
+          actions.length === 2
+            ? { Status: 500, Message: 'Server.Exception', Data: null }
+            : { Status: 200, Data: true },
+      })
+    })
+    await page.goto('/#/f')
+    const list = page.getByTestId('friends-list-following')
+    const button = list.getByRole('button', { name: /关注用户 小猫/ })
+    const icon = button.locator('img')
+    await expect(icon).toHaveAttribute('src', /Status-Followed\.png/)
+    await expect(page.locator('.n-message').getByText('加载中...')).toHaveCount(0, {
+      timeout: 10000,
+    })
+    await button.click()
+    await expect(icon).toHaveAttribute('src', /Status-Friend\.png/)
+    await expect(button).toBeDisabled()
+    await button.dispatchEvent('click')
+    await expect.poll(() => actions).toEqual([{ TargetID: '小猫', Action: 1 }])
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('.n-message').getByText('加载中...')).toHaveCount(0)
+    release()
+    await expect(button).toBeEnabled()
+    await button.click()
+    await expect(button).toBeEnabled()
+    await expect(icon).toHaveAttribute('src', /Status-Friend\.png/)
+    await button.click()
+    await expect(icon).toHaveAttribute('src', /Status-Followed\.png/)
+    await expect(button).toBeEnabled()
+    expect(actions).toEqual([
+      { TargetID: '小猫', Action: 1 },
+      { TargetID: '小猫', Action: 0 },
+      { TargetID: '小猫', Action: 0 },
+    ])
+  })
+
+  test('关系查询失败可在原位重试，不猜测关注动作', async ({ page }) => {
+    const { User } = relation('小鱼')
+    let attempts = 0
+    const actions: unknown[] = []
+    await page.route('**/api/Users/GetRelations', (route) =>
+      route.fulfill({ json: { Status: 200, Data: { $values: [{ User }] } } }),
+    )
+    await page.route('**/api/Users/GetUser', (route) =>
+      route.fulfill({
+        json:
+          ++attempts === 1
+            ? { Status: 500, Message: 'Server.Exception', Data: null }
+            : { Status: 200, Data: { User, Relation: 1 } },
+      }),
+    )
+    await page.route('**/api/Users/Follow', (route) => {
+      actions.push(route.request().postDataJSON())
+      return route.fulfill({ json: { Status: 200, Data: true } })
+    })
+    await page.goto('/#/f')
+    const list = page.getByTestId('friends-list-following')
+    await list.getByRole('button', { name: '重试 小鱼' }).click()
+    await expect(list.getByRole('button', { name: '取消关注用户 小鱼' })).toBeEnabled()
+    expect(attempts).toBe(2)
+    expect(actions).toEqual([])
+  })
+
+  test('资料卡立即展示已知字段并允许复制 ID 和关注，慢响应不覆盖新关系', async ({ page }) => {
+    const user = { ...relation('小鹿').User, ID: '640000000000000000000123', Fragment: 5 }
+    const row = { User: user, Relation: 0, Statistic: { FollowingCount: 0, FollowerCount: 17 } }
+    let release!: () => void
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route('**/api/Users/GetRelations', (route) =>
+      route.fulfill({ json: { Status: 200, Data: { $values: [row] } } }),
+    )
+    await page.route('**/api/Users/GetUser', async (route) => {
+      await pending
+      await route.fulfill({
+        json: { Status: 200, Data: { ...row, User: { ...user, Signature: '更新的签名' } } },
+      })
+    })
+    await page.goto('/#/f')
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', {
+        value: {
+          writeText: async (text: string) => {
+            document.documentElement.dataset.copied = text
+          },
+        },
+      })
+    })
+    const list = page.getByTestId('friends-list-following')
+    const icon = list.getByRole('button', { name: /关注用户 小鹿/ }).locator('img')
+    await expect(icon).toHaveAttribute('src', /Status-None\.png/)
+    const lookup = page.waitForRequest('**/api/Users/GetUser')
+    await list.getByText('小鹿').click()
+    await lookup
+    const card = page.getByRole('dialog', { name: '小鹿' })
+    await expect(card).toContainText('签名')
+    await expect(card).toContainText('关注0')
+    await expect(card).toContainText('粉丝17')
+    await expect(card).toContainText(user.ID)
+    await expect(card).not.toContainText('加载中')
+    await card.getByText('小鹿', { exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-copied', user.ID)
+    const follow = page.waitForRequest('**/api/Users/Follow')
+    await card.getByRole('button', { name: '关注用户', exact: true }).click()
+    expect((await follow).postDataJSON()).toEqual({ TargetID: user.ID, Action: 1 })
+    const unfollow = card.getByRole('button', { name: '取消关注用户' })
+    await expect(unfollow).toBeEnabled()
+    await expect(icon).toHaveAttribute('src', /Status-Following\.png/)
+    release()
+    await expect(card).toContainText('更新的签名')
+    await expect(unfollow).toBeEnabled()
+    await expect(icon).toHaveAttribute('src', /Status-Following\.png/)
+
+    // The delayed response cached Relation=0. A failed refresh must not restore it.
+    await page.mouse.click(4, 4)
+    await expect(card).toHaveCount(0)
+    await page.route('**/api/Users/GetUser', (route) => route.fulfill({ body: 'invalid JSON' }))
+    const refresh = page.waitForResponse('**/api/Users/GetUser')
+    await list.getByText('小鹿').click()
+    await refresh
+    await page.waitForLoadState('networkidle')
+    await expect(unfollow).toBeEnabled()
+    await expect(icon).toHaveAttribute('src', /Status-Following\.png/)
+    await unfollow.click()
+    await expect(card.getByRole('button', { name: '关注用户', exact: true })).toBeEnabled()
+    await expect(icon).toHaveAttribute('src', /Status-None\.png/)
+  })
+
   test('通过右上角筛选按钮切换好友分类不白屏', async ({ page }) => {
     await page.goto('/#/f')
     await waitForPageReady(page)
@@ -245,7 +388,7 @@ test.describe('好友/社交页 (Friends)', () => {
     const input = await openSearch(page)
     await expect(input).toBeFocused()
     await input.fill('取消查询')
-    await page.getByRole('button', { name: '取消' }).click()
+    await page.getByRole('button', { name: '取消', exact: true }).click()
     await expect(filter).toBeFocused()
     await openSearch(page)
     await expect(input).toHaveValue('')

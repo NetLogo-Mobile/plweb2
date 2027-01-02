@@ -50,6 +50,13 @@ export default defineComponent({
       setCurrentAvatar,
     )
 
+    function openAuthor() {
+      const { UserID, Nickname, Flags } = props.message
+      if (!Flags?.includes('Anonymous')) {
+        showUserCard(UserID, { nickname: Nickname, avatarUrl: avatarUrl.value })
+      }
+    }
+
     function handleReply() {
       emit('msgClick', props.message)
     }
@@ -68,7 +75,7 @@ export default defineComponent({
             <img
               class={styles.avatar}
               src={avatarUrl.value}
-              onClick={withModifiers(() => showUserCard(props.message.UserID), ['stop'])}
+              onClick={withModifiers(openAuthor, ['stop'])}
             />
           </div>
           <div class={[styles.notification, 'notification']}>
