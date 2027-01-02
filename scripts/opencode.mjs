@@ -47,7 +47,8 @@ async function selectModel({ base, key, model }, mode) {
     })
     if (!response.ok) throw new ProviderHttpError([response.status])
     const { data, models } = await response.json()
-    const ids = mode === 'gemini' ? models?.map((item) => item.name) : data?.map((item) => item.id)
+    const ids =
+      mode === 'gemini' ? models?.map((item) => item?.name) : data?.map((item) => item?.id)
     model = ids?.find((id) => typeof id === 'string' && id.trim())?.trim()
     if (!model) throw new Error('Missing model')
   }

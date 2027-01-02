@@ -84,7 +84,7 @@ Playwright CI installs the Pixi environment with `--locked` and runs `pixi run -
 
 ### Configure OpenCode review and Auto Fix
 
-In **Settings → Secrets and variables → Actions**, configure up to three independent OpenAI-compatible endpoints. Replace `N` with `1`, `2` or `3`:
+In **Settings → Secrets and variables → Actions**, configure up to three independent API endpoints. Replace `N` with `1`, `2` or `3`:
 
 | Setting | Where | Value |
 |---|---|---|

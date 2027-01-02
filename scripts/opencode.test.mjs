@@ -48,7 +48,7 @@ test('gaps keep their numbers and only groups without a model query /models', as
   const discovery = t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(url, `${slots[0].base}/models`)
     assert.equal(options.headers.authorization, `Bearer ${slots[0].key}`)
-    return Response.json({ data: [{ id: 'auto' }, { id: 'second' }] })
+    return Response.json({ data: [{ id: 'auto' }, null, { id: 'second' }] })
   })
   const report = await runPasses('review', event, groups, async (_, __, url, id) => id)
   assert.equal(discovery.mock.callCount(), 1)
@@ -71,7 +71,7 @@ test('a Gemini root selects native discovery unless the protocol is explicit', a
   t.mock.method(globalThis, 'fetch', async (url, { headers }) => {
     assert.equal(url, `${google.base}/models`)
     assert.deepEqual(headers, { 'x-goog-api-key': google.key })
-    return Response.json({ models: [{ name: 'models/gemini-test' }] })
+    return Response.json({ models: [null, { name: 'models/gemini-test' }] })
   })
   const run = t.mock.fn(async (_, __, url, id) => id)
   const report = await runPasses('review', event, [google], run)
@@ -152,7 +152,7 @@ test('the proxy routes each pass to its configured API and reports the model ret
     for await (const chunk of req) body += chunk
     const payload = JSON.parse(body)
     const { stream, messages, input, contents } = payload
-    const model = payload.model ?? req.url.match(/\/models\/([^:]+):/)?.[1]
+    const model = payload.model ?? req.url.split('/models/')[1]?.split(':')[0]
     const actualModel = `actual-${model}`
     calls.push({
       path: req.url,
