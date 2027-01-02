@@ -1,1 +1,0 @@
-import{Er as e,Tr as t,f as n,lr as r}from"./index-C3Mrvuli.js";var i=e({name:`NotFound`,setup(){let{t:e}=r();return()=>t(`div`,{style:{textAlign:`center`,marginTop:`50px`}},[t(`h1`,null,[e(`notfound.title`)]),t(`img`,{src:n(`/@base/assets/messages/Message-Default.png`)},null)])}});export{i as default};
