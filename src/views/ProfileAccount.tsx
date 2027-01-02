@@ -1,6 +1,7 @@
 import { defineComponent, nextTick, onBeforeUnmount, ref, toRaw, type PropType } from 'vue'
 import { NModal, NButton } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import type { UserInfo } from '../pl-serve-type-main/type/main'
 import { getData } from '@services/api/getData'
 import type { APIResult } from '@services/api/types'
@@ -10,7 +11,7 @@ import {
   AVATAR_FILE_SIZE_EXCEEDED,
   AVATAR_FILE_TYPE_INVALID,
 } from '@services/changeAvatar'
-import { isLoggedIn } from '@services/session'
+import { isLoggedIn, logoutForReload } from '@services/session'
 import storageManager from '@services/storage'
 import { getUserUrl, getPath } from '@services/utils'
 import { showApiError, showInputDialog } from '@popup/index'
@@ -39,6 +40,7 @@ export default defineComponent({
   emits: { updated: (user: UserInfo) => !!user.ID },
   setup(props, { emit }) {
     const { t } = useI18n()
+    const router = useRouter()
     const panel = ref<Panel>()
     const draft = ref('')
     const signatureInput = ref<HTMLTextAreaElement>()
@@ -208,12 +210,23 @@ export default defineComponent({
       )
     }
 
+    async function logout() {
+      if (busy.value || !owns(props.user.ID)) return
+      logoutForReload()
+      await router.push({ name: 'Home' })
+      window.location.reload()
+    }
+
     function content(current: Panel) {
       if (current === 'basic' || current === 'Nickname') return basic()
       if (current === 'security')
         return (
           <>
-            {disabledRows(['email', 'phone', 'password', 'logout', 'deleteAccount'])}
+            {disabledRows(['email', 'phone', 'password'])}
+            <button type="button" class={styles.row} disabled={busy.value} onClick={logout}>
+              {label('logout')}
+            </button>
+            {disabledRows(['deleteAccount'])}
             <div class={styles.heading}>{label('linked')}</div>
             {disabledRows(['qq', 'wechat'])}
           </>

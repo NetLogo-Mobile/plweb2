@@ -1,6 +1,4 @@
 import { defineComponent, ref } from 'vue'
-import router from '../../router/index'
-import { logoutForReload } from '@services/session.ts'
 import styles from './Header.module.css'
 
 export default defineComponent({
@@ -20,27 +18,11 @@ export default defineComponent({
       }
     }
 
-    /**
-     * End the current account session and discard account-specific caches before
-     * returning to Home. User preferences and cookie consent intentionally survive.
-     */
-    function logout() {
-      logoutForReload()
-      router.push({ name: 'Home' }).then(() => {
-        window.location.reload()
-      })
-    }
-
     return () => (
       <div class={styles['header-container']}>
         {slots.default?.()}
         {/* @see https://icomoon.io/app/ */}
         <div class={styles.buttons}>
-          <div class="logout" onClick={logout}>
-            <svg width="25" height="25" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-              <path d="M24 20v-4h-10v-4h10v-4l6 6zM22 18v8h-10v6l-12-6v-26h22v10h-2v-8h-16l8 4v18h8v-6z"></path>
-            </svg>
-          </div>
           <div
             style={{ display: isFullScreen.value ? 'none' : undefined }}
             class="fullScreen"

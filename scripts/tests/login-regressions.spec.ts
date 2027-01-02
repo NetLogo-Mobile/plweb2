@@ -84,6 +84,20 @@ test('关闭弹窗后旧登录响应不得覆盖新会话', async ({ page }) => 
 
 test('退出登录后保留偏好和其他存储，清除会话和账号缓存', async ({ page }) => {
   await page.route(authenticate, (route) => route.fulfill({ json: guest }))
+  await page.route('**/api/Contents/GetProfile', (route) =>
+    route.fulfill({ json: { Status: 200, Data: { Experiments: {} } } }),
+  )
+  await page.route('**/api/Users/GetUser', (route) =>
+    route.fulfill({
+      json: {
+        Status: 200,
+        Data: {
+          User: { ID: 'mock', Nickname: 'Test', Avatar: 1, Verification: 'user' },
+          Statistic: { FollowerCount: 0, FollowingCount: 0, CommentCount: 0 },
+        },
+      },
+    }),
+  )
   await page.goto('/')
   await waitForPageReady(page)
   await page.evaluate(() => {
@@ -97,7 +111,11 @@ test('退出登录后保留偏好和其他存储，清除会话和账号缓存',
     localStorage.setItem('other-key', 'keep')
     localStorage.setItem('userIDAndAvatarIDMap', wrapped({ mock: [1, Date.now()] }))
   })
-  await Promise.all([page.waitForEvent('load'), page.locator('.logout').click()])
+  await page.goto('/#/u/mock')
+  await page.getByRole('button', { name: /^(安全中心|セキュリティ)$/ }).click()
+  const logout = page.getByRole('button', { name: /^(登出账号|ログアウト)$/ })
+  await Promise.all([page.waitForEvent('load'), logout.click()])
+  await expect(page).toHaveURL(/#\/$/)
   const saved = await page.evaluate(() => ({
     auth: localStorage.getItem('userAuthInfo'),
     user: localStorage.getItem('userInfo'),
