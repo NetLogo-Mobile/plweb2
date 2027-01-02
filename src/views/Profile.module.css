@@ -180,3 +180,22 @@
     height: 20px;
   }
 }
+
+.ownCover {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: auto;
+  min-height: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ownCover .coverProject {
+  position: static;
+  height: auto;
+  margin-top: auto;
+}
+
+.ownCover .coverProject + div {
+  margin-top: 0;
+}
