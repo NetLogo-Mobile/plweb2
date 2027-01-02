@@ -13,6 +13,17 @@ if (result.Status === 200) {
 }
 ```
 
+## Console overrides
+
+To override the API or image host for the current page, set either value in the developer console:
+
+```js
+window.$BaseUrls.api = 'https://api.example.com'
+window.$BaseUrls.static = 'https://images.example.com'
+```
+
+These apply to newly resolved URLs. Delete a property (e.g. `delete window.$BaseUrls.api`) to restore its build default, or reload to reset both. Saved user preferences are ignored for these URLs.
+
 ## Files & What They Do
 
 ### `getData.ts` — The one function you'll use most

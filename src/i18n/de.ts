@@ -24,9 +24,6 @@ export default {
     accountRequired: 'Geben Sie Ihre E-Mail-Adresse oder Telefonnummer ein.',
     accountInvalid: 'Geben Sie eine gültige E-Mail-Adresse oder Telefonnummer ein.',
     passwordRequired: 'Geben Sie Ihr Passwort ein.',
-    reLogin: 'Melden Sie sich erneut an, um die neueste Konfiguration zu aktivieren',
-    reLoginContent:
-      'Die Konfiguration muss erneut aktiviert werden, oder Sie können dieses Pop-up schließen',
   },
   cookieNotice: {
     title: 'Cookie-Hinweis',
@@ -645,9 +642,6 @@ export default {
     general: 'Allgemein',
     developer: 'Entwickleroptionen',
     mermaid: 'Mermaid-Rendering',
-    apiBaseUrl: 'Benutzerdefinierte Server-Base-URL',
-    staticBaseUrl: 'Bild-Host-Base-URL',
-    debugger: 'Debug-Protokolle sammeln',
     autoOpenCopiedLink: 'Kopierte Werk-/Benutzerlinks automatisch öffnen',
     exportLogs: 'Fehlerprotokolle exportieren',
     languageChangeTitle: 'Sprache geändert',
@@ -660,7 +654,7 @@ export default {
       japanese: '日本語',
       french: 'Français',
     },
-    debuggerOptions: {
+    binaryOptions: {
       on: 'Ein',
       off: 'Aus',
     },

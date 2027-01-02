@@ -78,7 +78,6 @@ class ErrorLogger {
   private breadcrumbs: Breadcrumb[] = []
   private maxBreadcrumbs = 20
   private sessionId: string
-  private debugMode = true
   private maxJsonDepth = 4
   private isDev = false
   private logTextBuffer = ''
@@ -91,7 +90,6 @@ class ErrorLogger {
   constructor(app: any) {
     this.sessionId = this.generateSessionId()
     this.isDev = import.meta.env.DEV
-    this.initDebugMode()
 
     // Load persisted logs before registering handlers; future writes use a bounded snapshot.
     this.loadLogsFromStorage()
@@ -108,11 +106,6 @@ class ErrorLogger {
     if (log.requestData) this.logTextBuffer += `Request: ${JSON.stringify(log.requestData)}\n`
     if (log.responseData) this.logTextBuffer += `Response: ${JSON.stringify(log.responseData)}\n`
     this.logTextBuffer += `${'='.repeat(50)}\n\n`
-  }
-
-  private initDebugMode() {
-    const debugConfig = storageManager.getObj('userConfig').value?.debugger
-    this.debugMode = debugConfig === 'on' || debugConfig === 'export'
   }
 
   private generateId(prefix: string): string {
@@ -166,11 +159,11 @@ class ErrorLogger {
 
   private loadLogsFromStorage() {
     try {
+      // Read directly to avoid relying on StorageManager while handling storage-related errors.
       const stored = localStorage.getItem('error_logs')
-      if (stored) {
-        this.logs.value = JSON.parse(stored)
-        // Read directly to avoid relying on StorageManager while handling storage-related errors.
-      }
+      if (!stored) return
+      const logs: unknown = JSON.parse(stored)
+      if (Array.isArray(logs)) this.logs.value = logs.slice(-this.maxLogs)
     } catch (e) {
       console.error('Failed to load error logs from storage', e)
     }
@@ -258,10 +251,6 @@ class ErrorLogger {
   captureError(context: ErrorContext) {
     // Retain interrupted requests for diagnostics without error-level output or notifications.
     const isInterruption = this.isBenignRequestInterruption(context)
-    // Debug mode gates custom logs; Vue, window, promise, API, and network errors are always retained.
-    if (!this.debugMode && !['vue', 'window', 'promise', 'api', 'network'].includes(context.type)) {
-      return
-    }
 
     // Bound request/response data and breadcrumb details before storing the entry.
     const errorLog: ErrorLog = {
@@ -331,8 +320,6 @@ class ErrorLogger {
       } else if (context.stack) {
         console.error('Stack:', context.stack)
       }
-    }
-    if (this.debugMode && !isInterruption) {
       console.debug('Full context (sanitized):', errorLog)
     }
     console.groupEnd()
@@ -359,10 +346,8 @@ class ErrorLogger {
     }
   }
 
-  /** Records a custom diagnostic message when debug mode is enabled. */
+  /** Records a custom diagnostic message with its recent breadcrumbs. */
   writeLog(message: any, category = 'info', data?: any) {
-    if (!this.debugMode) return
-
     const messageStr =
       typeof message === 'string' ? message : JSON.stringify(this.limitJsonDepth(message))
     this.addBreadcrumb(category, messageStr, data)
@@ -411,14 +396,10 @@ class ErrorLogger {
       description: shortDescription,
     })
 
-    // Include stored context and any original error when debug mode is enabled.
-    if (this.debugMode) {
-      console.group(`Error details: ${errorLog.id}`)
-      console.log('Sanitized context:', errorLog)
-      const raw = (errorLog as any).error
-      if (raw) console.log('Original error:', raw)
-      console.groupEnd()
-    }
+    console.group(`Error details: ${errorLog.id}`)
+    console.log('Sanitized context:', errorLog)
+    if (errorLog.error) console.log('Original error:', errorLog.error)
+    console.groupEnd()
   }
 
   /** Returns the live array of retained error logs. */

@@ -250,6 +250,8 @@ test.describe('用户资料页 (Profile)', () => {
     await settings.click()
     await expect(page).toHaveURL(/#\/s$/)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+    await expect(page.getByRole('button', { name: '导出错误日志' })).toBeVisible()
+    await expect(page.getByText(/Base URL|收集调试信息/)).toHaveCount(0)
   })
 
   test('资料页应触发 GetProfile 和 GetUser API', async ({ page }) => {

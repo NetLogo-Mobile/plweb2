@@ -17,6 +17,9 @@ if (import.meta.env.PROD && typeof __ELECTRON__ === 'undefined' && navigator.ser
 }
 
 const app = createApp(App)
+window.$BaseUrls = {}
+window.$ErrorLogger = new ErrorLogger(app)
+window.$Logger = LogManager
 app.use(router)
 app.use(i18n)
 
@@ -50,8 +53,6 @@ app.directive('richText', {
 })
 
 app.mount('#app')
-window.$ErrorLogger = new ErrorLogger(app)
-window.$Logger = LogManager
 
 // Opaque image responses hide HTTP errors from the service worker.
 // Handle image decoding failures here by switching to the appropriate fallback.

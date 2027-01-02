@@ -80,7 +80,7 @@ The TypeScript type `StorageKey` restricts valid keys to the keys of the `Storag
 |---|---|
 | `userInfo` | Cached profile of the signed-in account; only trusted while `userAuthInfo` holds its session (see `@services/session`) |
 | `tagConfig` | Content tag configuration |
-| `userConfig` | User preferences (language, mermaid, debugger, API base URL, ...) |
+| `userConfig` | User preferences (language, Mermaid rendering, and opening copied links) |
 | `visitorId` | Legacy FingerprintJS device ID — no longer written; device ID is generated on-the-fly by `@api/getDevice` |
 | `requestHistoryMap` | API request timestamps for rate limiting (2 days) |
 | `apiResponseCache` | Legacy offline API response cache — no longer written; removed on startup (see `@api/cache`) |

@@ -6,7 +6,6 @@ import {
   differenceInHours,
 } from 'date-fns'
 import i18n from '@i18n/index'
-import storageManager from './storage'
 import { isLoggedIn } from '@services/session.ts'
 import { showDialog } from '@popup/naiveui'
 import router from '../router/index'
@@ -108,20 +107,20 @@ export function registerNetworkListener() {
   })
 }
 
+function resolveBaseUrl(override: unknown, fallback: string): string {
+  const url = typeof override === 'string' ? override.trim() : ''
+  return url ? url.replace(/\/+$/, '') : fallback
+}
+
 /**
  * Replaces supported path markers with configured API/static URLs or app base/root URLs.
  * @param path - Path containing any of the `/@api`, `/@static`, `/@base`, or `/@root` markers.
  * @returns The path with all supported markers replaced.
  */
-
 export function getPath(path: string): string {
-  const userConfig = storageManager.getObj('userConfig')?.value || {}
-  const apiUrl = (userConfig.apiBaseUrl as string) || defaultApiUrl
-  const staticUrl = (userConfig.staticBaseUrl as string) || defaultStaticUrl
-
   return path
-    .replace(/\/@api/g, apiUrl)
-    .replace(/\/@static/g, staticUrl)
+    .replace(/\/@api/g, () => resolveBaseUrl(window.$BaseUrls?.api, defaultApiUrl))
+    .replace(/\/@static/g, () => resolveBaseUrl(window.$BaseUrls?.static, defaultStaticUrl))
     .replace(/\/@base/g, baseUrl)
     .replace(/\/@root/g, rootUrl)
 }

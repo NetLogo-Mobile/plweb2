@@ -1,5 +1,5 @@
 import { defineComponent, onActivated, reactive } from 'vue'
-import { NInput, NSelect } from 'naive-ui'
+import { NSelect } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { settingsConfig as sharedSettingsConfig } from '../config/user.config'
 import sysConfig from '../config/system.config'
@@ -10,7 +10,7 @@ import styles from './Settings.module.css'
 
 type SettingsItem = {
   key: string
-  type: 'link' | 'toggle' | 'button' | 'input'
+  type: 'link' | 'toggle' | 'button'
   value?: string
   options?: Array<{ label: string; value: string }>
   callBack?: (value?: string) => void
@@ -23,7 +23,6 @@ type SettingsSection = {
 
 type SettingsHandlers = {
   selectChange: (item: SettingsItem, newValue: string) => void
-  inputChange: (item: SettingsItem, newValue: string) => void
   toggleChange: (item: SettingsItem, event: Event) => void
   buttonClick: (item: SettingsItem) => void
   goBack: () => void
@@ -68,16 +67,6 @@ function renderSettingsPage(
                           onUpdate:value={(newValue) =>
                             handlers.selectChange(item, newValue as string)
                           }
-                        />
-                      </div>
-                    ) : item.type === 'input' ? (
-                      <div class={styles['item-control']}>
-                        <NInput
-                          value={(item.value as string) || ''}
-                          size="small"
-                          clearable
-                          style={{ width: '250px' }}
-                          onUpdate:value={(newValue) => handlers.inputChange(item, newValue)}
                         />
                       </div>
                     ) : item.type === 'toggle' ? (
@@ -166,14 +155,6 @@ export default defineComponent({
       }
     }
 
-    function handleInputChange(item: SettingsItem, newValue: string) {
-      item.value = newValue
-      saveSettings()
-      if (item.callBack) {
-        item.callBack(newValue)
-      }
-    }
-
     function handleButtonClick(item: SettingsItem) {
       if (item.callBack) {
         item.callBack()
@@ -195,7 +176,6 @@ export default defineComponent({
 
     const handlers: SettingsHandlers = {
       selectChange: handleSelectChange,
-      inputChange: handleInputChange,
       toggleChange: handleToggleChange,
       buttonClick: handleButtonClick,
       goBack,

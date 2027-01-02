@@ -1,6 +1,5 @@
 import i18n from '@i18n/index'
 import storageManager from '../services/storage'
-import { clearSession } from '../services/session.ts'
 import { showDialog, showNotification } from '@popup/naiveui'
 
 type SupportedLocale = 'English' | 'Chinese' | 'German' | 'Japanese' | 'French'
@@ -32,8 +31,8 @@ function createLanguageOptions() {
 
 function createBinaryOptions() {
   return [
-    { label: i18n.global.t('settings.debuggerOptions.on'), value: 'on' },
-    { label: i18n.global.t('settings.debuggerOptions.off'), value: 'off' },
+    { label: i18n.global.t('settings.binaryOptions.on'), value: 'on' },
+    { label: i18n.global.t('settings.binaryOptions.off'), value: 'off' },
   ]
 }
 
@@ -51,7 +50,7 @@ export const settingsConfig = [
           i18n.global.locale.value = newValue as SupportedLocale
           const generalItems = settingsConfig[0]?.items || []
           const languageItem = generalItems.find((item) => item.key === 'language')
-          if (languageItem?.type === 'link') {
+          if (languageItem && 'options' in languageItem) {
             languageItem.options = createLanguageOptions()
           }
           const userConfig = storageManager.getObj('userConfig')?.value || {}
@@ -88,42 +87,6 @@ export const settingsConfig = [
   {
     title: 'developer',
     items: [
-      {
-        key: 'apiBaseUrl',
-        label: i18n.global.t('settings.apiBaseUrl'),
-        type: 'input',
-        value: '',
-      },
-      {
-        key: 'staticBaseUrl',
-        label: i18n.global.t('settings.staticBaseUrl'),
-        type: 'input',
-        value: '',
-      },
-      {
-        key: 'debugger',
-        label: i18n.global.t('settings.debugger'),
-        type: 'link',
-        value: 'on',
-        options: createBinaryOptions(),
-        callBack: (newValue: string) => {
-          if (newValue === 'off') localStorage.removeItem('error_logs')
-          showDialog('warning', {
-            title: i18n.global.t('login.reLogin'),
-            content: i18n.global.t('login.reLoginContent'),
-            positiveText: i18n.global.t('login.confirm'),
-            onPositiveClick: async () => {
-              clearSession()
-              window.$Logger.logEvent({
-                category: 'Account',
-                action: 'Toggle-Error-Logger',
-                label: newValue,
-                timestamp: Date.now(),
-              })
-            },
-          })
-        },
-      },
       {
         key: 'autoOpenCopiedLink',
         label: i18n.global.t('settings.autoOpenCopiedLink'),

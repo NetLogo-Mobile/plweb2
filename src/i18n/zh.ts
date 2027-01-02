@@ -23,8 +23,6 @@ export default {
     accountRequired: '请输入邮箱或手机号',
     accountInvalid: '请输入有效的邮箱或手机号',
     passwordRequired: '请输入密码',
-    reLogin: '重新登录以启用最新配置',
-    reLoginContent: '配置项需要重新登录以后才能启用，也可以关闭此弹窗暂时不启用',
   },
   cookieNotice: {
     title: 'Cookie 提示',
@@ -611,9 +609,6 @@ export default {
     general: '通用设置',
     developer: '开发人员选项',
     mermaid: 'Mermaid 渲染',
-    apiBaseUrl: '自定义服务器 Base URL',
-    staticBaseUrl: '图床 Base URL',
-    debugger: '收集调试信息',
     autoOpenCopiedLink: '粘贴后自动打开作品/用户链接',
     exportLogs: '导出错误日志',
     languageChangeTitle: '语言已切换',
@@ -625,7 +620,7 @@ export default {
       japanese: '日本語',
       french: 'Français',
     },
-    debuggerOptions: {
+    binaryOptions: {
       on: '开启',
       off: '关闭',
     },

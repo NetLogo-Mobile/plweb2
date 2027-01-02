@@ -9,9 +9,6 @@ export interface UserConfig {
   language?: AppLanguage
   languageManuallySelected?: boolean
   mermaid?: 'on' | 'off'
-  apiBaseUrl?: string
-  staticBaseUrl?: string
-  debugger?: 'on' | 'off' | 'export'
   autoOpenCopiedLink?: 'on' | 'off'
   [key: string]: string | boolean | undefined
 }
