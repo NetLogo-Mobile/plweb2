@@ -1,5 +1,11 @@
+.content {
+  display: flex;
+  flex-direction: column;
+}
+
 .filter {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
@@ -47,16 +53,12 @@
 }
 
 .item {
-  box-sizing: border-box;
-  height: calc(100dvh - 150px - env(safe-area-inset-bottom, 0px));
+  flex: 1;
+  min-height: 0;
 }
 
 @media (min-aspect-ratio: 1/1) {
   .filter {
-    padding-left: 20px;
-  }
-
-  .item {
     padding-left: 20px;
   }
 }

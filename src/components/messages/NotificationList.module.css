@@ -1,6 +1,6 @@
 .date-separator {
-  padding: 6px 12px;
+  padding: 4px 12px 4px max(12px, env(safe-area-inset-left, 0px));
   background: #f5f5f5;
   color: #666;
-  font-size: 0.85em;
+  line-height: 23px;
 }

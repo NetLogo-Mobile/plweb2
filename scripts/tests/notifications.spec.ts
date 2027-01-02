@@ -288,6 +288,28 @@ test.describe('通知中心 (Notifications)', () => {
     const separator = page.getByTestId('notification-date-separator')
     await expect(separator).toHaveCount(1)
     await expect(separator).toContainText('12/25')
+    await expect(page.locator('.fullScreen, .logout')).toHaveCount(0)
+    for (const viewport of [
+      { width: 960, height: 540 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport)
+      const bar = await separator.boundingBox()
+      expect(bar?.x).toBe(0)
+      expect(bar?.height).toBeCloseTo(31, 0)
+      await expect(separator).toHaveCSS('font-size', '14px')
+      const avatar = page.locator('.notification_container .img').first()
+      expect((await avatar.boundingBox())?.x).toBe(0)
+      const header = await page.locator('header').boundingBox()
+      const title = await page.getByRole('heading', { level: 1 }).boundingBox()
+      expect(header?.height).toBe(title?.height)
+      expect(header?.height).toBeLessThan(32)
+      const scroll = await page.getByRole('tabpanel').locator('.scroll-container').boundingBox()
+      expect(scroll!.y + scroll!.height).toBeCloseTo(
+        (await page.locator('footer').boundingBox())!.y,
+        0,
+      )
+    }
   })
 
   test('从底部导航进入通知页', async ({ page }) => {

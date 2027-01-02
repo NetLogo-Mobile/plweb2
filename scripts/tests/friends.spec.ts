@@ -139,6 +139,7 @@ test.describe('好友/社交页 (Friends)', () => {
 
     const filter = page.getByTestId('friends-filter')
     await expect(filter).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('.fullScreen, .logout')).toHaveCount(0)
     await filter.click()
     await filter.dispatchEvent('click')
     await expect(page.getByRole('dialog')).toHaveCount(1)
@@ -169,7 +170,6 @@ test.describe('好友/社交页 (Friends)', () => {
       await expect(dialog.getByRole('button')).toHaveText([
         '我的关注',
         ...options.map((option) => option.label),
-        '搜索好友',
       ])
       await dialog.getByRole('button', { name: label }).click()
 
@@ -177,6 +177,43 @@ test.describe('好友/社交页 (Friends)', () => {
       await expect(page.getByTestId(`friends-list-${key}`)).toBeVisible()
       await expect(filter).toContainText(label)
     }
+  })
+
+  test('横屏在页头右侧提交和清除搜索，竖屏保留菜单入口和已提交的昵称', async ({ page }) => {
+    const queries: string[] = []
+    await page.route('**/api/Users/GetRelations', async (route) => {
+      const { Query } = route.request().postDataJSON()
+      queries.push(Query)
+      const rows = [relation(Query || '默认好友')]
+      await route.fulfill({ json: { Status: 200, Message: '', Data: { $values: rows } } })
+    })
+    await page.setViewportSize({ width: 568, height: 320 })
+    await page.goto('/#/f')
+    await expect(page.getByText('默认好友')).toBeVisible()
+    const filter = page.getByTestId('friends-filter')
+    const input = page.locator('header').getByRole('searchbox', { name: '搜索好友' })
+    await expect(input).toBeVisible()
+    const button = await filter.boundingBox()
+    expect((await input.boundingBox())!.x).toBeGreaterThan(button!.x + button!.width)
+    await input.fill('  小猫  ')
+    await input.press('Enter')
+    await expect(page.getByText('小猫', { exact: true })).toBeVisible()
+    await expect(input).toHaveValue('小猫')
+    await filter.click()
+    await expect(page.getByRole('dialog').getByRole('button', { name: '搜索好友' })).toHaveCount(0)
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await expect(input).toHaveCount(0)
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    const dialogInput = await openSearch(page)
+    await expect(dialogInput).toHaveValue('小猫')
+    await dialogInput.fill('小狗')
+    await dialogInput.press('Enter')
+    await expect(page.getByText('小狗', { exact: true })).toBeVisible()
+    await page.setViewportSize({ width: 1024, height: 768 })
+    await expect(input).toHaveValue('小狗')
+    await input.fill('')
+    await expect(page.getByText('默认好友')).toBeVisible()
+    expect(queries).toEqual(['', '小猫', '小狗', ''])
   })
 
   test('窄屏双列，黑名单内按昵称搜索并从正确位置继续加载', async ({ page }) => {
@@ -248,7 +285,7 @@ test.describe('好友/社交页 (Friends)', () => {
     })
     await page.goto('/#/f')
     await expect(page.getByText('默认关注')).toBeVisible()
-    const input = await openSearch(page)
+    const input = page.getByRole('searchbox', { name: '搜索好友' })
     await input.fill('旧昵称')
     const stale = page.waitForRequest(
       (request) =>
@@ -266,13 +303,11 @@ test.describe('好友/社交页 (Friends)', () => {
     )
     release()
     await finished
-    await openSearch(page)
     await expect(input).toHaveValue('')
     await input.fill('新昵称')
-    await page.getByRole('button', { name: '确定' }).click()
+    await page.getByRole('button', { name: '搜索好友' }).click()
     await expect(page.getByText('新昵称')).toBeVisible()
     await expect(page.getByText('旧昵称')).toHaveCount(0)
-    await openSearch(page)
     await input.fill('私密草稿')
     await page.evaluate(() => {
       localStorage.removeItem('userAuthInfo')
@@ -284,6 +319,7 @@ test.describe('好友/社交页 (Friends)', () => {
   })
 
   test('旧搜索返回登录失效时不向新账号或游客重发', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
     await page.addInitScript(() => {
       Object.assign(window, { __DISABLE_REQUEST_THROTTLE__: true })
     })
@@ -325,6 +361,7 @@ test.describe('好友/社交页 (Friends)', () => {
   })
 
   test('搜索失败可原条件重试，空结果及 Esc 取消不保留上次结果', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
     let attempts = 0
     await page.route('**/api/Users/GetRelations', async (route) => {
       const { Query, Skip } = route.request().postDataJSON()

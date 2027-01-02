@@ -2,7 +2,7 @@ import { computed, defineComponent, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import MessagesList from '../components/messages/MessageList.tsx'
-import Header from '../components/utils/Header.tsx'
+import page from '../layout/Page.module.css'
 import CommentComposer from '../components/utils/CommentComposer.tsx'
 import parse from '@services/pltxt2htm/commonParser'
 import postComment from '@services/postComment.ts'
@@ -53,20 +53,18 @@ export default defineComponent({
 
     return () => (
       <>
-        <Header>
-          <div class={styles.header}>
-            <img
-              src={getPath('/@base/assets/library/Navigation-Return.png')}
-              style={{ width: '3em' }}
-              onClick={goBack}
-            />
-            <div class={styles.title}>{title.value}</div>
-            <img
-              src={getPath('/@base/assets/library/Button-Category.png')}
-              style={{ width: '3em', marginLeft: 'auto' }}
-            />
-          </div>
-        </Header>
+        <header class={[page.toolbar, styles.header]}>
+          <img
+            src={getPath('/@base/assets/library/Navigation-Return.png')}
+            style={{ width: '3em' }}
+            onClick={goBack}
+          />
+          <div class={styles.title}>{title.value}</div>
+          <img
+            src={getPath('/@base/assets/library/Button-Category.png')}
+            style={{ width: '3em', marginLeft: 'auto' }}
+          />
+        </header>
 
         <div class={styles.content}>
           <div class={styles.list}>

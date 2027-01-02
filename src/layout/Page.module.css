@@ -1,0 +1,31 @@
+/* Leave room for the fixed bottom navigation and its top border. */
+.withFooter {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 51px - env(safe-area-inset-bottom, 0px));
+}
+
+.withFooter > main {
+  flex: 1;
+  min-height: 0;
+}
+
+.titleBar,
+.toolbar {
+  flex: none;
+  padding-left: max(20px, env(safe-area-inset-left, 0px));
+  padding-right: max(20px, env(safe-area-inset-right, 0px));
+  background: white;
+  font-size: small;
+}
+
+.titleBar h1 {
+  margin: 0;
+  line-height: 1.1;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  height: 50px;
+}
