@@ -29,6 +29,20 @@ for (const view of views) {
       expect(container.x + container.width / 2).toBeCloseTo(bounds.x + bounds.width / 2, 0)
       expect(grid.width).toBeCloseTo(container.width - 30, 0)
       expect(grid.x).toBeCloseTo(container.x + 10, 0)
+      if (view.path === '/') {
+        await expect(page.locator('.logout')).toBeVisible()
+        await expect(page.locator('.fullScreen:visible')).toHaveCount(1)
+        expect(container.y).toBe(50)
+      } else {
+        await expect(page.locator('.logout, .fullScreen')).toHaveCount(0)
+        const title = await page.locator('#blackhole h1').boundingBox()
+        expect(container.y).toBe(title?.height)
+        expect(container.y).toBeLessThan(32)
+        expect(container.y + container.height).toBeCloseTo(
+          (await page.locator('footer').boundingBox())!.y,
+          0,
+        )
+      }
     })
   }
 }

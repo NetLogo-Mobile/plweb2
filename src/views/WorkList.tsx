@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import getTagName from '@i18n/getTagName'
 import { decodeHrefToQueryObj, getPath } from '@services/utils'
 import type { ExperimentQuery } from '../pl-serve-type-main/type/main'
-import Header from '../components/utils/Header.tsx'
+import page from '../layout/Page.module.css'
 import WorksList from '../components/projects/wortList.tsx'
 import { useResponsive } from '../layout/useResponsive'
 import styles from './WorkList.module.css'
@@ -72,7 +72,7 @@ export default defineComponent({
 
     return () => (
       <>
-        <Header>
+        <header class={page.toolbar}>
           <img
             src={getPath('/@base/assets/library/Navigation-Return.png')}
             style={{ width: '2.7em' }}
@@ -82,7 +82,7 @@ export default defineComponent({
             <span class={styles['title-detailed']}>{detailedTitle.value}</span>
             <span class={styles['title-generic']}>{t('worklist.title')}</span>
           </h2>
-        </Header>
+        </header>
 
         <div class={styles.list}>
           <WorksList row={maxProjectsPerLine.value} q={decodedQuery.value} />
