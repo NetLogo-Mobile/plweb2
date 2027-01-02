@@ -1,0 +1,25 @@
+name: Test OpenCode integration
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/*opencode*.yml'
+      - 'scripts/opencode*.mjs'
+
+permissions:
+  contents: read
+
+jobs:
+  test-opencode:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install -g opencode-ai@1.19.6
+      - name: Test both agents against a local API fixture without repository secrets
+        run: node --test scripts/opencode.test.mjs
