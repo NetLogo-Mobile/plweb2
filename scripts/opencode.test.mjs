@@ -154,6 +154,7 @@ test('the proxy routes each pass to its configured API and reports the model ret
     const { stream, messages, input, contents } = payload
     const model = payload.model ?? req.url.split('/models/')[1]?.split(':')[0]
     const actualModel = `actual-${model}`
+    assert.match(req.headers['user-agent'] ?? '', /^opencode\//)
     calls.push({
       path: req.url,
       url: req.headers['x-fixture-url'],

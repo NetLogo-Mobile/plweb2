@@ -141,9 +141,18 @@ async function withEndpoint({ base, key }, mode, model, run) {
       res.writeHead(404).end()
       return
     }
+    // Gateways identify the coding client by its headers (for example User-Agent).
+    // Preserve them, replacing the proxy's own credentials with the configured key.
+    const forwarded = { ...req.headers }
+    delete forwarded.host
+    delete forwarded['content-length']
+    delete forwarded.connection
+    delete forwarded['accept-encoding']
+    delete forwarded.authorization
+    delete forwarded['x-goog-api-key']
     const upstream = https.request(`${base}${req.url}`, {
       method: 'POST',
-      headers: { ...credentials(mode, key), 'content-type': 'application/json' },
+      headers: { ...forwarded, ...credentials(mode, key), 'content-type': 'application/json' },
     })
     upstream.on('response', (response) => {
       if (response.statusCode >= 300) failureStatuses.add(response.statusCode)
