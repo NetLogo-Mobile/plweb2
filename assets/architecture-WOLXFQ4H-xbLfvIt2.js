@@ -1,1 +1,0 @@
-export{M as createArchitectureServices}from"./mermaid-parser.core-BHGNJT5X.js";import"./chunk-NGNAAXSQ-DBp9mfg5.js";

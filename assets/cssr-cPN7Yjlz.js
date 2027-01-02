@@ -1,1 +1,0 @@
-import{Fr as e,In as t,Lr as n,er as r}from"./index-BD5HXpMT.js";var i=t?document?.fonts?.ready:void 0,a=!1;i===void 0?a=!0:i.then(()=>{a=!0});function o(t){if(a)return;let r=!1;n(()=>{a||i?.then(()=>{r||t()})}),e(()=>{r=!0})}var{c:s}=r(),c=`vueuc-style`;export{c as n,o as r,s as t};
