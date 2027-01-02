@@ -1,0 +1,42 @@
+name: PWA release replay (diagnostic)
+
+on:
+  push:
+    branches: [diagnostics/pwa-replay-20270102]
+
+permissions:
+  contents: read
+
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    container:
+      image: mcr.microsoft.com/playwright:v1.60.0-noble
+      options: --shm-size=1g
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check out published portal A (aed8ffe)
+        uses: actions/checkout@v4
+        with:
+          ref: 06635abfa4998207445e4fee7e4b0cb42ffe0e66
+          path: .replay/a
+          sparse-checkout: assets
+          persist-credentials: false
+      - name: Check out published portal B (38b98fe)
+        uses: actions/checkout@v4
+        with:
+          ref: 7e2c3fce7b8220e6b87f8ff44d023925bc67c91c
+          path: .replay/b
+          sparse-checkout: assets
+          persist-credentials: false
+      - name: Reproduce observed behavior (green means reproduced, not fixed)
+        env:
+          HOME: /root
+        run: node scripts/pwa-release-replay.mjs
