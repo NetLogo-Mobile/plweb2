@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { once } from 'node:events'
+import { mkdtempDisposableSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createServer, request } from 'node:http'
 import https from 'node:https'
 import test from 'node:test'
-import { providers, runPasses } from './opencode.mjs'
+import { gitWorktree, providers, runPasses } from './opencode.mjs'
 
 const event = {
   issue: { number: 42, title: 'Fix the example' },
@@ -13,7 +17,7 @@ const event = {
     head: { sha: 'b'.repeat(40) },
   },
 }
-const noWorktree = { snapshot: () => null, restore: () => {} }
+const noWorktree = { snapshot: () => null, verify: () => {}, restore: () => {} }
 const slots = [1, 2, 3].map((slot) => ({
   slot,
   base: `https://group${slot}.example.invalid/v${slot}`,
@@ -161,6 +165,7 @@ test('a failed fix pass restores the worktree before the next group runs', async
       events.push('snapshot')
       return 'snap'
     },
+    verify: () => {},
     restore: (snap) => events.push(`restore:${snap}`),
   }
   const report = await runPasses(
@@ -178,6 +183,50 @@ test('a failed fix pass restores the worktree before the next group runs', async
   events.length = 0
   await runPasses('review', event, slots, async () => 'ok', worktree)
   assert.deepEqual(events, [])
+})
+
+test('fix fallback discards a failed commit and preserves the last successful file tree', async (t) => {
+  using fixture = mkdtempDisposableSync(join(tmpdir(), 'opencode-git-'))
+  const cwd = fixture.path
+  const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
+  const write = (name, contents) => writeFileSync(join(cwd, name), contents)
+  git('init', '-q')
+  git('config', 'user.name', 'Fixture')
+  git('config', 'user.email', 'fixture@example.invalid')
+  write('base.txt', 'original')
+  git('add', '-A')
+  git('commit', '-qm', 'base')
+  const initialHead = git('rev-parse', 'HEAD')
+  t.mock.method(console, 'warn', () => {})
+
+  const report = await runPasses(
+    'fix',
+    event,
+    slots,
+    async (_, __, url, id) => {
+      if (id === slots[0].model) {
+        unlinkSync(join(cwd, 'base.txt'))
+        write('good.txt', 'successful')
+      } else if (id === slots[1].model) {
+        write('base.txt', 'regression')
+        write('good.txt', 'partial')
+        git('add', '-A')
+        git('commit', '-qm', 'unexpected commit')
+        write('untracked.txt', 'partial')
+        return 'apparent success'
+      } else {
+        assert.equal(git('rev-parse', 'HEAD'), initialHead)
+        assert.equal(readFileSync(join(cwd, 'good.txt'), 'utf8'), 'successful')
+        assert.deepEqual(git('status', '--porcelain').split('\n'), ['D  base.txt', 'A  good.txt'])
+        write('next.txt', 'fallback')
+      }
+      return 'success'
+    },
+    gitWorktree(cwd),
+  )
+  assert.match(report.models, /Group 1[^]*Group 3/)
+  assert.doesNotMatch(report.models, /Group 2/)
+  assert.match(git('status', '--porcelain'), /\?\? next\.txt/)
 })
 
 test('the proxy routes each pass to its configured API and reports the model returned by the provider', async (t) => {

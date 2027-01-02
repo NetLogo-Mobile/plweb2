@@ -144,12 +144,27 @@ async function withEndpoint({ base, key }, mode, model, run) {
     // Gateways identify the coding client by its headers (for example User-Agent).
     // Preserve them, replacing the proxy's own credentials with the configured key.
     const forwarded = { ...req.headers }
-    delete forwarded.host
-    delete forwarded['content-length']
-    delete forwarded.connection
-    delete forwarded['accept-encoding']
-    delete forwarded.authorization
-    delete forwarded['x-goog-api-key']
+    const connectionFields = (req.headers.connection ?? '').toLowerCase().split(',')
+    for (const name of [
+      ...connectionFields.map((field) => field.trim()),
+      'host',
+      'content-length',
+      'connection',
+      'keep-alive',
+      'proxy-connection',
+      'te',
+      'trailer',
+      'transfer-encoding',
+      'upgrade',
+      'accept-encoding',
+      'authorization',
+      'proxy-authorization',
+      'cookie',
+      'x-api-key',
+      'x-goog-api-key',
+    ]) {
+      delete forwarded[name]
+    }
     const upstream = https.request(`${base}${req.url}`, {
       method: 'POST',
       headers: { ...forwarded, ...credentials(mode, key), 'content-type': 'application/json' },
@@ -297,19 +312,24 @@ async function runAgent(mode, event, baseURL, id, apiMode) {
   return text.trim()
 }
 
-function git(args) {
-  return execFileSync('git', args, { encoding: 'utf8' }).trim()
-}
-
-function snapshotWorktree() {
-  git(['add', '-A'])
-  return git(['stash', 'create'])
-}
-
-function restoreWorktree(snapshot) {
-  git(['reset', '--hard', 'HEAD'])
-  git(['clean', '-fd'])
-  if (snapshot) git(['checkout', snapshot, '--', '.'])
+export function gitWorktree(cwd) {
+  const git = (args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
+  const head = () => git(['rev-parse', 'HEAD'])
+  return {
+    snapshot() {
+      git(['add', '-A'])
+      return { head: head(), tree: git(['write-tree']) }
+    },
+    verify(snapshot) {
+      if (head() !== snapshot.head) throw new Error('Auto Fix changed HEAD')
+    },
+    restore(snapshot) {
+      // A complete tree, not an overlay checkout: successful deletions stay deleted.
+      git(['reset', '--hard', snapshot.head])
+      git(['clean', '-fd'])
+      git(['read-tree', '--reset', '-u', snapshot.tree])
+    },
+  }
 }
 
 export async function runPasses(
@@ -317,7 +337,7 @@ export async function runPasses(
   event,
   slots,
   run = runAgent,
-  worktree = { snapshot: snapshotWorktree, restore: restoreWorktree },
+  worktree = gitWorktree(process.cwd()),
 ) {
   const reports = []
   const failed = []
@@ -335,6 +355,7 @@ export async function runPasses(
       const { text, models } = await withEndpoint(provider, apiMode, model, (url) =>
         run(mode, event, url, model, apiMode),
       )
+      if (mode === 'fix') worktree.verify(snapshot)
       const label = `Group ${slot} · ${modelLabel(models, model)}`.replaceAll(provider.key, '***')
       // Leave room for all passes in GitHub's 65,536-character body limit.
       const limit = Math.floor(65000 / slots.length) - label.length
