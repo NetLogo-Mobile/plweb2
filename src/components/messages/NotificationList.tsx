@@ -4,7 +4,6 @@ import { getData } from '@services/api/getData.ts'
 import { readOfflineCache } from '@services/api/cache.ts'
 import type { APIParam, APIResult } from '@services/api/types.ts'
 import { showApiError } from '@popup/index.ts'
-import { showMessage } from '@popup/naiveui'
 import InfiniteScroll from '../utils/infiniteScroll'
 import { NDivider } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
@@ -75,6 +74,7 @@ export default defineComponent({
     // Keep automatic paging suspended during a request and after failure until an explicit retry.
     const pendingRequest = shallowRef<APIParam<'/Messages/GetMessages'>>()
     const hasMore = ref(false)
+    const lastPageEmpty = ref(false)
     const refreshVersion = ref(0)
     let loading = false
     const token = getSession()?.token
@@ -245,10 +245,8 @@ export default defineComponent({
         applyPage(response.Data.Messages, request)
         if (firstPage && previousCount && hasMore.value) refreshVersion.value++
         fullyOverlapped = !firstPage && hasMore.value && items.value.length === previousCount
+        lastPageEmpty.value = response.Data.Messages.length === 0
         pendingRequest.value = undefined
-        if (props.active && !response.Data.Messages.length) {
-          showMessage('warning', t('ui.messages.noMore'), { duration: 2000 })
-        }
         return true
       } catch {
         if (props.active && !pendingRefresh && ownsList()) showApiError({ Status: 0 }, retry)
@@ -289,7 +287,7 @@ export default defineComponent({
           default: ({ items: visibleItems }: { items: unknown[] }) => {
             const notifications = visibleItems as NotificationMessage[]
             let previousDateKey: string | null = null
-            return notifications.map((item, index) => {
+            const rows = notifications.map((item, index) => {
               const dateKey = toLocalDateKey(item.Timestamp)
               const separatorLabel =
                 previousDateKey !== null && dateKey !== previousDateKey
@@ -311,6 +309,16 @@ export default defineComponent({
                 </div>
               )
             })
+            return (
+              <>
+                {rows}
+                {props.active && !pendingRequest.value && lastPageEmpty.value && (
+                  <div class={styles.status} role="status">
+                    {t('ui.messages.noMore')}
+                  </div>
+                )}
+              </>
+            )
           },
         }}
       />

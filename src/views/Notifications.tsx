@@ -1,7 +1,7 @@
 import { defineComponent, onActivated, onBeforeUnmount, onDeactivated, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NotificationList from '../components/messages/NotificationList'
-import Header from '../components/utils/Header.tsx'
+import page from '../layout/Page.module.css'
 import Footer from '../components/utils/Footer'
 import { checkLogin } from '@services/utils'
 import NotificationIcon from '../components/messages/NotificationIcon'
@@ -97,59 +97,57 @@ export default defineComponent({
       useNotificationTabs()
 
     return () => (
-      <>
-        <Header>
+      <div class={page.withFooter}>
+        <header class={[page.titleBar, styles.titleBar]}>
           <h1>{t('notifications.title')}</h1>
-        </Header>
-        <main>
-          <div class="outer">
-            <div
-              class={styles.filter}
-              role="tablist"
-              aria-label={t('notifications.title')}
-              onWheel={scrollCategories}
-            >
-              {categories.map((category) => {
-                const active = selected.value === category.id
-                return (
-                  <button
-                    key={category.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    class={[styles.chip, active && styles.active]}
-                    style={active ? undefined : { backgroundColor: category.background }}
-                    onClick={() => selectCategory(category.id)}
-                  >
-                    <NotificationIcon category={category.id} class={styles.chipIcon} />
-                    {t(`notifications.${category.key}`)}
-                  </button>
-                )
-              })}
-            </div>
-            {categories.map(
-              (category) =>
-                visited.value.includes(category.id) && (
-                  <div
-                    key={category.id}
-                    role="tabpanel"
-                    class={styles.item}
-                    style={{ display: selected.value === category.id ? undefined : 'none' }}
-                  >
-                    <NotificationList
-                      key={sessionVersion.value}
-                      CategoryID={category.id}
-                      active={pageActive.value && selected.value === category.id}
-                      refresh={refresh.value}
-                      onSessionChanged={syncSession}
-                    />
-                  </div>
-                ),
-            )}
+        </header>
+        <main class={styles.content}>
+          <div
+            class={styles.filter}
+            role="tablist"
+            aria-label={t('notifications.title')}
+            onWheel={scrollCategories}
+          >
+            {categories.map((category) => {
+              const active = selected.value === category.id
+              return (
+                <button
+                  key={category.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  class={[styles.chip, active && styles.active]}
+                  style={active ? undefined : { backgroundColor: category.background }}
+                  onClick={() => selectCategory(category.id)}
+                >
+                  <NotificationIcon category={category.id} class={styles.chipIcon} />
+                  {t(`notifications.${category.key}`)}
+                </button>
+              )
+            })}
           </div>
+          {categories.map(
+            (category) =>
+              visited.value.includes(category.id) && (
+                <div
+                  key={category.id}
+                  role="tabpanel"
+                  class={styles.item}
+                  style={{ display: selected.value === category.id ? undefined : 'none' }}
+                >
+                  <NotificationList
+                    key={sessionVersion.value}
+                    CategoryID={category.id}
+                    active={pageActive.value && selected.value === category.id}
+                    refresh={refresh.value}
+                    onSessionChanged={syncSession}
+                  />
+                </div>
+              ),
+          )}
         </main>
         <Footer />
-      </>
+      </div>
     )
   },
 })

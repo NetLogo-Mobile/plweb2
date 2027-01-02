@@ -15,6 +15,35 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import test from 'node:test'
 import { buildEditor } from './build-with-circuit-editor.mjs'
+import { cdnInputs, productionModelBase } from './production-editor-models.mjs'
+
+test('production keeps the model CDN across unrelated editor syncs', () => {
+  const inputs = { ...cdnInputs, 'web/src/ui.js': 'changed' }
+  assert.equal(
+    productionModelBase(inputs, assert.fail),
+    'https://phy-engine-web-models.pages.dev/assets/',
+  )
+})
+
+test('changed or missing model inputs warn and select same-origin assets', () => {
+  for (const path of [
+    'build/assets',
+    'tools/optimize-component-textures.mjs',
+    'web/vite.config.js',
+  ]) {
+    for (const value of ['changed', undefined]) {
+      const warnings = []
+      const inputs = { ...cdnInputs, [path]: value }
+      assert.equal(
+        productionModelBase(inputs, (message) => warnings.push(message)),
+        '',
+      )
+      assert.equal(warnings.length, 1)
+      assert.match(warnings[0], /^::warning::.*same-origin/)
+      assert.ok(warnings[0].includes(path))
+    }
+  }
+})
 
 const downloadError = (message) => ({
   status: 1,

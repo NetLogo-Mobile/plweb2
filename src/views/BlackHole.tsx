@@ -1,7 +1,7 @@
 import { defineComponent, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { NGi, NGrid } from 'naive-ui'
-import Header from '../components/utils/Header.tsx'
+import page from '../layout/Page.module.css'
 import TopicBlock from '../components/blocks/TopicBlock.tsx'
 import Block from '../components/blocks/Block.tsx'
 import Footer from '../components/utils/Footer'
@@ -149,10 +149,10 @@ export default defineComponent({
     })
 
     return () => (
-      <div id="blackhole">
-        <Header>
+      <div id="blackhole" class={page.withFooter}>
+        <header class={page.titleBar}>
           <h1>{t('blackhole.title')}</h1>
-        </Header>
+        </header>
         <main>
           <div
             v-show={loading.value}

@@ -1,19 +1,12 @@
 .header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   gap: 20px;
-  width: 100%;
-  min-width: 0;
-  padding-right: 20px;
 }
 
 .title {
   font: 1.4em sans-serif;
+  white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
-  z-index: 0;
 }
 
 .content {

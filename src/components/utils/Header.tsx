@@ -47,7 +47,6 @@ export default defineComponent({
               <path d="M14 14v-13l-5 5-6-6-3 3 6 6-5 5z"></path>
             </svg>
           </div>
-          {slots.actions?.()}
         </div>
       </div>
     )
