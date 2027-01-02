@@ -140,11 +140,17 @@ try {
         const lab = shot.view === 'CircuitLab' || shot.view === 'ElectromagnetismLab'
         page.setDefaultTimeout(lab ? 60000 : 30000)
         await prepare(page, session, shot.id)
-        if (shot.view === 'About') await page.clock.install()
         await page.goto(`${origin}/#${path}`, { waitUntil: 'domcontentloaded' })
         await ready(page, shot)
-        // The About page starts with five dots and reveals its version card after typing.
-        if (shot.view === 'About') await page.clock.runFor(90000)
+        if (shot.view === 'About') {
+          const scene = page.getByTestId('about-scene').contentFrame()
+          await scene.locator('#home.on:not([inert])').waitFor()
+          await takeFrame(page, shot.id, device, 0)
+          await scene.locator('#home').press('r')
+          await scene.locator('#poster.ready').waitFor()
+          await takeFrame(page, shot.id, device, 1)
+          continue
+        }
         if (lab) {
           await page.frameLocator('#app iframe').locator('canvas:visible').first().waitFor()
         }
