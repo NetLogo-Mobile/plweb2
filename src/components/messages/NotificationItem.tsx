@@ -58,7 +58,12 @@ function renderNotification(
       <div
         class={[styles.avatarWrapper, 'img']}
         onClick={withModifiers(() => {
-          if (notification.Users[0]) showUserCard(notification.Users[0])
+          if (notification.Users[0]) {
+            showUserCard(notification.Users[0], {
+              nickname: notification.UserNames?.[0],
+              avatarUrl: notification.msg_type === 1 ? undefined : getPath(avatarUrl),
+            })
+          }
         }, ['stop'])}
       >
         <img class={styles.avatar} src={getPath(avatarUrl)} />

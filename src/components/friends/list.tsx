@@ -28,14 +28,11 @@ function useRelations(
   // and retry callbacks even if the same category has since become active again.
   function current(requestRevision: number, prefetch = false) {
     if (disposed || (!prefetch && !props.active) || revision !== requestRevision) return false
-    // Profile lists belong to the viewed user, not necessarily the signed-in user.
-    if (props.profile) return [0, 1].includes(props.type)
-    if (
-      isLoggedIn() &&
-      getSession()?.token === token &&
-      storageManager.getObj('userInfo').value?.ID === props.userid
-    )
-      return true
+    // A public profile belongs to the viewed user, but its relation flags belong to the viewer.
+    if (getSession()?.token === token) {
+      if (props.profile) return [0, 1].includes(props.type)
+      if (isLoggedIn() && storageManager.getObj('userInfo').value?.ID === props.userid) return true
+    }
     onSessionChanged()
     return false
   }
@@ -130,8 +127,10 @@ export default defineComponent({
           default: ({ items: visibleItems }: { items: unknown[] }) => (
             <div class={styles.content} aria-busy={loading.value}>
               <NGrid cols={props.profile ? '1 350:2' : props.cols || 2} responsive="self">
-                {(visibleItems as RelationList[]).map(({ User, Relation }) => (
-                  <NGi key={User?.ID}>{User && <UserItem user={User} relation={Relation} />}</NGi>
+                {(visibleItems as RelationList[]).map(({ User, Relation, Statistic }) => (
+                  <NGi key={User?.ID}>
+                    {User && <UserItem user={User} relation={Relation} statistic={Statistic} />}
+                  </NGi>
                 ))}
               </NGrid>
               <div class={styles.status} role="status">

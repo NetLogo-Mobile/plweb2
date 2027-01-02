@@ -606,7 +606,15 @@ export default defineComponent({
                     borderRadius: '10px',
                     margin: '5px',
                   }}
-                  onClick={() => showUserCard(data.value.User.ID)}
+                  onClick={() => {
+                    if (!summaryLoaded.value) return
+                    const author = data.value.User
+                    showUserCard(author.ID, {
+                      nickname: author.Nickname,
+                      signature: author.Signature,
+                      avatarUrl: avatarUrl.value,
+                    })
+                  }}
                 >
                   <div
                     style={{
