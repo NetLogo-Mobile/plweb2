@@ -120,8 +120,8 @@ function modelLabel(models, requested) {
 }
 
 class ProviderHttpError extends Error {
-  constructor(statuses) {
-    super(`Provider HTTP ${statuses.join(', ')}`)
+  constructor(statuses, details = []) {
+    super(`Provider HTTP ${statuses.join(', ')}${details.length ? `: ${details.join(' | ')}` : ''}`)
     this.name = 'ProviderHttpError'
   }
 }
@@ -136,6 +136,7 @@ async function withEndpoint({ base, key }, mode, model, run) {
       : [mode === 'responses' ? '/responses' : '/chat/completions']
   const models = new Set()
   const failureStatuses = new Set()
+  const failureDetails = []
   const server = createServer((req, res) => {
     if (req.method !== 'POST' || !paths.includes(req.url)) {
       res.writeHead(404).end()
@@ -155,7 +156,17 @@ async function withEndpoint({ base, key }, mode, model, run) {
       headers: { ...forwarded, ...credentials(mode, key), 'content-type': 'application/json' },
     })
     upstream.on('response', (response) => {
-      if (response.statusCode >= 300) failureStatuses.add(response.statusCode)
+      if (response.statusCode >= 300) {
+        failureStatuses.add(response.statusCode)
+        let body = ''
+        response.on('data', (chunk) => {
+          if (body.length < 2000) body += chunk.toString('utf8')
+        })
+        response.on('end', () => {
+          const redacted = body.replaceAll(key, '***').replace(/\s+/g, ' ').trim().slice(0, 300)
+          if (redacted) failureDetails.push(`${response.statusCode} ${redacted}`)
+        })
+      }
       res.writeHead(response.statusCode, {
         'content-type': response.headers['content-type'] || 'application/json',
       })
@@ -174,7 +185,7 @@ async function withEndpoint({ base, key }, mode, model, run) {
     return { text, models }
   } catch (error) {
     if (failureStatuses.size)
-      throw new ProviderHttpError([...failureStatuses].sort((a, b) => a - b))
+      throw new ProviderHttpError([...failureStatuses].sort((a, b) => a - b), failureDetails)
     throw error
   } finally {
     server.close()
