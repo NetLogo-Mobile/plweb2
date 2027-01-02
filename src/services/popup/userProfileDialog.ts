@@ -9,7 +9,6 @@ export interface UserProfilePreview {
   avatarUrl?: string
   fragment?: number
   statistic?: Statistic
-  relation?: number
 }
 
 /** Show known fields immediately while refreshing the profile in the background. */

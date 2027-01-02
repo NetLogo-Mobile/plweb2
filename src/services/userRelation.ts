@@ -21,13 +21,17 @@ function createRelation(id: string, token?: string) {
     pending: ref(false),
     load,
   }
-  let lookup: Promise<void> | undefined
+  let lookup: Promise<'login' | undefined> | undefined
 
-  async function readProfile() {
+  async function readProfile(): Promise<'login' | undefined> {
     const revision = state.revision
-    const result = await getData('/Users/GetUser', { ID: id }, { skipUserCache: true }).catch(
-      () => null,
-    )
+    // The five-minute cache can still describe the relation before our last action.
+    const result = await getData(
+      '/Users/GetUser',
+      { ID: id },
+      { skipUserCache: true, skipUserCacheFallback: true },
+    ).catch(() => null)
+    if (isLoginRequired(result)) return 'login'
     if (result?.Status !== 200 || !result.Data || getSession()?.token !== token) return
     if (result.Data.User && result.Data.User.ID !== id) return
     state.profile.value = result.Data
@@ -37,7 +41,7 @@ function createRelation(id: string, token?: string) {
     }
   }
 
-  function load(): Promise<void> {
+  function load() {
     lookup ??= readProfile().finally(() => {
       lookup = undefined
     })
@@ -54,6 +58,11 @@ export function useUserRelation(id: string, initial?: number) {
   const state = current && current.token === token ? current : createRelation(id, token)
   const { relation, pending, load, profile } = state
   if (relation.value == null) relation.value = initial
+  else if (initial != null && initial !== relation.value && !pending.value) {
+    // Two mounted lists can contain snapshots taken at different times. Neither
+    // may overwrite a newer action just because its row mounted last.
+    void load()
+  }
   const following = computed(() => relation.value === 1 || relation.value === 3)
   const label = computed(() => t(following.value ? 'userCard.unFollow' : 'userCard.follow'))
 

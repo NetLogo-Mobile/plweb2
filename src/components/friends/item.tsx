@@ -37,7 +37,6 @@ export default defineComponent({
         avatarUrl: avatarUrl.value,
         fragment: props.user.Fragment,
         statistic: props.statistic,
-        relation: relation.value,
       })
     }
 

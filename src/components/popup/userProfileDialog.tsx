@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { copyText, getUserUrl, getPath } from '@services/utils'
 import { setAvatarCache } from '@services/getUserCurentAvatarByID'
 import { useUserRelation } from '@services/userRelation'
+import { getSession } from '@services/session.ts'
 import Emitter from '@services/eventEmitter.ts'
 import { showMessage } from '@popup/naiveui'
 import type { UserProfilePreview } from '@popup/userProfileDialog'
@@ -64,10 +65,8 @@ export default defineComponent({
   setup(props) {
     const { t } = useI18n()
     const { userid, preview } = props
-    const { profile, load, relation, following, pending, toggle, label } = useUserRelation(
-      userid,
-      preview?.relation,
-    )
+    const token = getSession()?.token
+    const { profile, load, relation, following, pending, toggle, label } = useUserRelation(userid)
     const user = computed(() => profile.value?.User)
     const name = computed(() => user.value?.Nickname || preview?.nickname || userid)
     const avatar = computed(() =>
@@ -88,10 +87,17 @@ export default defineComponent({
       window.open(`${getPath('/@root')}/u/${userid}`, '_self')
     }
 
+    let closed = false
+    function checkSession() {
+      if (getSession()?.token !== token) props.close()
+    }
+
     async function refresh() {
       loading.value = true
-      await load()
+      const result = await load()
+      if (closed || getSession()?.token !== token) return
       loading.value = false
+      if (result === 'login') return Emitter.emit('loginRequired')
       if (user.value?.Avatar != null) setAvatarCache(userid, user.value.Avatar)
     }
 
@@ -100,10 +106,15 @@ export default defineComponent({
       void refresh()
       Emitter.on('userLogin', props.close)
       Emitter.on('userLogout', props.close)
+      window.addEventListener('storage', checkSession)
+      window.addEventListener('focus', checkSession)
     })
     onBeforeUnmount(() => {
+      closed = true
       Emitter.off('userLogin', props.close)
       Emitter.off('userLogout', props.close)
+      window.removeEventListener('storage', checkSession)
+      window.removeEventListener('focus', checkSession)
     })
 
     return () => (

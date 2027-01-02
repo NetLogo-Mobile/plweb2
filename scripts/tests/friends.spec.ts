@@ -244,6 +244,17 @@ test.describe('好友/社交页 (Friends)', () => {
     await expect(card).toContainText('更新的签名')
     await expect(unfollow).toBeEnabled()
     await expect(icon).toHaveAttribute('src', /Status-Following\.png/)
+
+    // The delayed response cached Relation=0. A failed refresh must not restore it.
+    await page.mouse.click(4, 4)
+    await expect(card).toHaveCount(0)
+    await page.route('**/api/Users/GetUser', (route) => route.fulfill({ body: 'invalid JSON' }))
+    const refresh = page.waitForResponse('**/api/Users/GetUser')
+    await list.getByText('小鹿').click()
+    await refresh
+    await page.waitForLoadState('networkidle')
+    await expect(unfollow).toBeEnabled()
+    await expect(icon).toHaveAttribute('src', /Status-Following\.png/)
     await unfollow.click()
     await expect(card.getByRole('button', { name: '关注用户', exact: true })).toBeEnabled()
     await expect(icon).toHaveAttribute('src', /Status-None\.png/)

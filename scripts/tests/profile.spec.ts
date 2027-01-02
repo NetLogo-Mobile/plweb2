@@ -178,6 +178,28 @@ test.describe('用户资料页 (Profile)', () => {
     expect(requests).toBe(1)
   })
 
+  test('跨标签切换账号后关闭旧资料卡，按新账号刷新个人页关系', async ({ page }) => {
+    await injectLoginStateWithoutNavigation(page)
+    const User = { ID: '640000000000000000000456', Nickname: '目标用户', Avatar: 0 }
+    await page.route('**/api/Users/GetRelations', (route) => {
+      const Relation = route.request().headers()['x-api-token'] === 'new-token' ? 0 : 3
+      return route.fulfill({ json: { Status: 200, Data: { $values: [{ User, Relation }] } } })
+    })
+    await page.goto('/#/u/640000000000000000000123')
+    await page.locator('.userInfo button').filter({ hasText: '17' }).click()
+    await expect(page.getByRole('button', { name: '取消关注用户 目标用户' })).toBeVisible()
+    await page.getByText('目标用户', { exact: true }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.evaluate(async () => {
+      const session = '/src/services/session.ts'
+      const { saveSession } = await import(/* @vite-ignore */ session)
+      saveSession('new-token', 'code', { ID: 'b'.repeat(24), Nickname: 'New' })
+      window.dispatchEvent(new StorageEvent('storage', { key: 'userAuthInfo' }))
+    })
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: '关注用户 目标用户', exact: true })).toBeEnabled()
+  })
+
   for (const id of [TEST_USER_ID, '640000000000000000000123']) {
     test(`个人页 ${id} 默认粉丝标签可通过顶部计数切换关注与粉丝`, async ({ page }) => {
       await injectLoginStateWithoutNavigation(page)
