@@ -71,7 +71,7 @@ async function fetchFreshUser(ID: string): Promise<UserInfo> {
 
 /** Requests an upload token for an avatar file. */
 async function requestUploadToken(request: UploadRequest): Promise<UploadToken> {
-  const res = await getData('/Users/RequestAvatar', { Request: request })
+  const res = await getData('/Users/RequestAvatar', { Request: request }, { skipAuthRetry: true })
   if (res.Status !== 200 || !res.Data) {
     if (isLoginRequired(res)) Emitter.emit('loginRequired')
     logApiError('/Users/RequestAvatar', res.Status, removeToken(res), removeToken(request))
@@ -86,7 +86,7 @@ async function requestUploadToken(request: UploadRequest): Promise<UploadToken> 
  */
 async function confirmAvatarUpdate(newAvatar: number, serverUser: UserInfo): Promise<UserInfo> {
   const request = { Avatar: newAvatar }
-  const res = await getData('/Users/ConfirmAvatar', request)
+  const res = await getData('/Users/ConfirmAvatar', request, { skipAuthRetry: true })
   if (res.Status !== 200) {
     if (isLoginRequired(res)) Emitter.emit('loginRequired')
     logApiError('/Users/ConfirmAvatar', res.Status, removeToken(res), removeToken(request))
@@ -109,21 +109,32 @@ export async function changeAvatar(file: File): Promise<UserInfo> {
   const currentUser = storageManager.getObj('userInfo').value
   if (!isLoggedIn() || !currentUser) throw new Error('User.Not.Logged.In')
 
+  function requireSameAccount() {
+    const user = storageManager.getObj('userInfo').value
+    if (!isLoggedIn() || !user || user.ID !== currentUser?.ID) throw new Error('User.Not.Logged.In')
+    return user
+  }
+
   // Recheck the server index because local userInfo may be stale.
   // ConfirmAvatar sets the index to the supplied value, so a stale index could roll it back.
   const serverUser = await fetchFreshUser(currentUser.ID)
+  requireSameAccount()
+  if (serverUser.ID !== currentUser.ID) throw new Error('Avatar.UserMismatch')
   const newAvatar = (serverUser.Avatar || 0) + 1
 
   // Request an upload token using the backend's non-positive FileSize convention.
   const token = await requestUploadToken({ FileSize: 0 - Math.abs(file.size), Extension: '.jpg' })
 
   // Upload directly to object storage.
+  requireSameAccount()
   await uploadAvatarFile(file, token)
 
   // Confirm the avatar update and obtain the resulting user information.
+  requireSameAccount()
   const updatedUser = await confirmAvatarUpdate(newAvatar, serverUser)
 
-  storageManager.setObj('userInfo', { ...currentUser, ...updatedUser })
+  if (updatedUser.ID !== currentUser.ID) throw new Error('Avatar.UserMismatch')
+  storageManager.setObj('userInfo', { ...requireSameAccount(), ...updatedUser })
   setAvatarCache(updatedUser.ID, updatedUser.Avatar || newAvatar)
   return updatedUser
 }
