@@ -1,6 +1,6 @@
 .container {
   height: fit-content;
-  padding: 0.5em 0 0.5em 0.5em;
+  padding: 0.5em 0 0.5em max(0.5em, env(safe-area-inset-left, 0px));
   display: flex;
   flex-direction: row;
   gap: 10px;

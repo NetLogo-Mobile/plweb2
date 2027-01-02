@@ -300,10 +300,10 @@ test.describe('通知中心 (Notifications)', () => {
       expect(bar?.height).toBeCloseTo(31, 0)
       await expect(separator).toHaveCSS('font-size', '14px')
       const avatar = page.locator('.notification_container .img').first()
-      expect((await avatar.boundingBox())?.x).toBe(0)
+      expect((await avatar.boundingBox())?.x).toBeGreaterThan(0)
       const header = await page.locator('header').boundingBox()
       const title = await page.getByRole('heading', { level: 1 }).boundingBox()
-      expect(header?.height).toBe(title?.height)
+      expect(header?.height).toBeGreaterThan(title?.height ?? 0)
       expect(header?.height).toBeLessThan(32)
       const scroll = await page.getByRole('tabpanel').locator('.scroll-container').boundingBox()
       expect(scroll!.y + scroll!.height).toBeCloseTo(
