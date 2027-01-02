@@ -63,12 +63,12 @@ jobs:
           node --input-type=module <<'JS'
           import https from 'node:https'
           import { providers } from './scripts/opencode.mjs'
-          function status(url, key, body) {
+          function status(url, auth, body) {
             return new Promise((resolve) => {
               const req = https.request(url, {
-                method: body ? 'POST' : 'GET',
-                signal: AbortSignal.timeout(20000),
-                headers: { authorization: `Bearer ${key}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+                method: 'POST',
+                signal: AbortSignal.timeout(30000),
+                headers: { ...auth, 'content-type': 'application/json' },
               }, (res) => {
                 resolve(res.statusCode)
                 res.destroy()
@@ -78,20 +78,18 @@ jobs:
             }).catch(() => 'invalid-request')
           }
           for (const { slot, base, key, model } of providers(process.env)) {
-            const url = URL.parse(base)
-            if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || !model) continue
-            const versioned = url.pathname.endsWith('/v1')
-            const candidates = versioned ? [['configured-v1', base]] : [['configured', base], ['append-v1', `${base}/v1`]]
-            for (const [label, root] of candidates) {
-              const prompt = [{ role: 'user', content: 'Reply only OK.' }]
-              for (const [route, body] of [
-                ['models'],
-                ['chat/completions', { model, stream: true, messages: prompt, max_tokens: 16 }],
-                ['responses', { model, stream: true, input: prompt, max_output_tokens: 16 }],
-              ]) {
-                const code = await status(`${root}/${route}`, key, body)
-                console.log(`API check group ${slot} ${label} ${route}: ${code}`)
-              }
+            const parsed = URL.parse(base)
+            if (slot !== 1 || !model || !parsed || parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash || parsed.pathname !== '/v1beta') continue
+            const text = 'Reply only OK.'
+            const google = { contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { maxOutputTokens: 16 } }
+            const chat = { model, messages: [{ role: 'user', content: text }], stream: true, max_tokens: 16 }
+            const target = `${base}/models/${encodeURIComponent(model)}`
+            for (const [label, url, auth, body] of [
+              ['native-stream', `${target}:streamGenerateContent?alt=sse`, { 'x-goog-api-key': key }, google],
+              ['native-json', `${target}:generateContent`, { 'x-goog-api-key': key }, google],
+              ['v1-chat', new URL('/v1/chat/completions', base), { authorization: `Bearer ${key}` }, chat],
+            ]) {
+              console.log(`API check group ${slot} ${label}: ${await status(url, auth, body)}`)
             }
           }
           JS
