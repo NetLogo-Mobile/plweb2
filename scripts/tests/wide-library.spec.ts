@@ -30,7 +30,7 @@ for (const view of views) {
       expect(grid.width).toBeCloseTo(container.width - 30, 0)
       expect(grid.x).toBeCloseTo(container.x + 10, 0)
       if (view.path === '/') {
-        await expect(page.locator('.logout')).toBeVisible()
+        await expect(page.locator('.logout')).toHaveCount(0)
         await expect(page.locator('.fullScreen:visible')).toHaveCount(1)
         expect(container.y).toBe(50)
       } else {
