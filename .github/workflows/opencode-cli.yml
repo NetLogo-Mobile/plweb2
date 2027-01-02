@@ -14,34 +14,10 @@ jobs:
     # only to labeled avoids duplicate coding jobs.
     if: github.event.label.name == 'autofix'
     runs-on: ubuntu-latest
-    env:
-      CONFIGURED: >-
-        ${{ ((secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1) != '' && secrets.OPENCODE_API_KEY_1 != '') ||
-            ((secrets.OPENCODE_BASE_URL_2 || vars.OPENCODE_BASE_URL_2) != '' && secrets.OPENCODE_API_KEY_2 != '') ||
-            ((secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3) != '' && secrets.OPENCODE_API_KEY_3 != '') }}
     steps:
-      - uses: actions/checkout@v4
-        if: env.CONFIGURED == 'true'
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        if: env.CONFIGURED == 'true'
-        with:
-          node-version: 24
-
-      - name: Install dependencies, OpenCode and skills
-        if: env.CONFIGURED == 'true'
-        run: |
-          npm ci
-          npm install -g opencode-ai@1.19.6
-          npx skills update --bypass-audit
-
-      - name: Fix the issue in successive passes
-        if: env.CONFIGURED == 'true'
-        id: fix
-        env:
+      - name: Check for a complete URL and key before checkout
+        id: config
+        env: &providers
           OPENCODE_BASE_URL_1: ${{ secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1 }}
           OPENCODE_API_KEY_1: ${{ secrets.OPENCODE_API_KEY_1 }}
           OPENCODE_MODEL_1: ${{ vars.OPENCODE_MODEL_1 }}
@@ -51,6 +27,37 @@ jobs:
           OPENCODE_BASE_URL_3: ${{ secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3 }}
           OPENCODE_API_KEY_3: ${{ secrets.OPENCODE_API_KEY_3 }}
           OPENCODE_MODEL_3: ${{ vars.OPENCODE_MODEL_3 }}
+        run: |
+          for n in 1 2 3; do
+            url=OPENCODE_BASE_URL_$n key=OPENCODE_API_KEY_$n
+            if [[ ${!url} =~ [^[:space:]] && ${!key} =~ [^[:space:]] ]]; then
+              echo 'configured=true' >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.configured == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.configured == 'true'
+        with:
+          node-version: 24
+
+      - name: Install dependencies, OpenCode and skills
+        if: steps.config.outputs.configured == 'true'
+        run: |
+          npm ci
+          npm install -g opencode-ai@1.19.6
+          npx skills update --bypass-audit
+
+      - name: Fix the issue in successive passes
+        if: steps.config.outputs.configured == 'true'
+        id: fix
+        env: *providers
         run: node scripts/opencode.mjs fix
 
       - name: Create one pull request for the combined changes
@@ -73,7 +80,11 @@ jobs:
           git commit -m "Auto-fix: Resolve Issue #$ISSUE_NUMBER"
           gh auth setup-git
           git push origin "$branch"
-          gh pr create \
+          pr_url=$(gh pr create \
             --title "auto-fix: $ISSUE_TITLE (Resolves #$ISSUE_NUMBER)" \
             --body-file "$RUNNER_TEMP/opencode-report.md" \
-            --head "$branch" --base "$BASE_BRANCH"
+            --head "$branch" --base "$BASE_BRANCH")
+          {
+            printf 'OpenCode Auto Fix opened %s\n\n' "$pr_url"
+            cat "$RUNNER_TEMP/opencode-models.md"
+          } | gh issue comment "$ISSUE_NUMBER" --body-file -

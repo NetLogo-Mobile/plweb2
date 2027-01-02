@@ -11,36 +11,11 @@ permissions:
 jobs:
   code-review:
     runs-on: ubuntu-latest
-    # Keep the check green without even checking out code when secrets are unavailable.
-    env:
-      CONFIGURED: >-
-        ${{ github.event.pull_request.head.repo.full_name == github.repository &&
-            (((secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1) != '' && secrets.OPENCODE_API_KEY_1 != '') ||
-             ((secrets.OPENCODE_BASE_URL_2 || vars.OPENCODE_BASE_URL_2) != '' && secrets.OPENCODE_API_KEY_2 != '') ||
-             ((secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3) != '' && secrets.OPENCODE_API_KEY_3 != '')) }}
     steps:
-      - uses: actions/checkout@v4
-        if: env.CONFIGURED == 'true'
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        if: env.CONFIGURED == 'true'
-        with:
-          node-version: 24
-
-      - name: Install OpenCode and update skills
-        if: env.CONFIGURED == 'true'
-        run: |
-          npm install -g opencode-ai@1.19.6
-          npx skills update --bypass-audit
-
-      - name: Review with each configured provider
-        if: env.CONFIGURED == 'true'
-        id: review
-        env:
+      - name: Check for a complete URL and key before checkout
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        id: config
+        env: &providers
           OPENCODE_BASE_URL_1: ${{ secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1 }}
           OPENCODE_API_KEY_1: ${{ secrets.OPENCODE_API_KEY_1 }}
           OPENCODE_MODEL_1: ${{ vars.OPENCODE_MODEL_1 }}
@@ -50,6 +25,37 @@ jobs:
           OPENCODE_BASE_URL_3: ${{ secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3 }}
           OPENCODE_API_KEY_3: ${{ secrets.OPENCODE_API_KEY_3 }}
           OPENCODE_MODEL_3: ${{ vars.OPENCODE_MODEL_3 }}
+        run: |
+          for n in 1 2 3; do
+            url=OPENCODE_BASE_URL_$n key=OPENCODE_API_KEY_$n
+            if [[ ${!url} =~ [^[:space:]] && ${!key} =~ [^[:space:]] ]]; then
+              echo 'configured=true' >> "$GITHUB_OUTPUT"
+              break
+            fi
+          done
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.configured == 'true'
+        with:
+          # The merge checkout also contains the runner for PRs opened from older branches.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        if: steps.config.outputs.configured == 'true'
+        with:
+          node-version: 24
+
+      - name: Install OpenCode and update skills
+        if: steps.config.outputs.configured == 'true'
+        run: |
+          npm install -g opencode-ai@1.19.6
+          npx skills update --bypass-audit
+
+      - name: Review with each configured provider
+        if: steps.config.outputs.configured == 'true'
+        id: review
+        env: *providers
         run: node scripts/opencode.mjs review
 
       - name: Post a single review comment

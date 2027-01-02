@@ -94,8 +94,10 @@ In **Settings → Secrets and variables → Actions**, configure up to three ind
 
 Every complete URL/key pair runs in numeric order, even after a successful pass. Missing pairs are skipped. Without any pairs, both workflows succeed silently without installing OpenCode, commenting or opening a PR. There is no built-in model fallback. Use only trusted endpoints: each receives project context and can incur usage charges.
 
-- **Review:** opening or updating a same-repository PR produces one comment with the successful reviews. Forks are skipped. If all configured passes fail, the check fails without a comment.
-- **Auto Fix:** applying the `autofix` label to an issue runs the same sequence on one working tree. Subsequent passes refine the existing changes. Only label issues you have reviewed: the coding agent can execute commands. One PR is opened if all configured passes succeed and there are changes. The repository must allow GitHub Actions to create PRs.
+Both agents are prompted to batch independent tools and finish without asking questions. Results identify each group's model using the API response, or explicitly label the requested ID if the endpoint does not report one.
+
+- **Review:** opening or updating a same-repository PR produces one comment with the successful reviews. Each pass targets 100 turns or fewer. Forks are skipped. If all configured passes fail, the check fails without a comment.
+- **Auto Fix:** applying the `autofix` label to an issue runs the same sequence on one working tree. Subsequent passes refine the existing changes. Agents are asked to leave browser tests to CI. Only label issues you have reviewed: the coding agent can execute commands. If all passes succeed and there are changes, the workflow opens one PR and comments on the issue with its link and the model list. The repository must allow GitHub Actions to create PRs.
 
 ## Project structure & interfaces
 

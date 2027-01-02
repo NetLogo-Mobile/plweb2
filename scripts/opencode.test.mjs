@@ -7,11 +7,15 @@ import { providers, runPasses } from './opencode.mjs'
 
 const event = {
   issue: { number: 42, title: 'Fix the example' },
-  pull_request: { title: 'Review the example', base: { sha: 'a'.repeat(40) } },
+  pull_request: {
+    title: 'Review the example',
+    base: { sha: 'a'.repeat(40) },
+    head: { sha: 'b'.repeat(40) },
+  },
 }
 const slots = [1, 2, 3].map((slot) => ({
   slot,
-  base: `https://example.invalid/v${slot}`,
+  base: `https://group${slot}.example.invalid/v${slot}`,
   key: `fixture-key-${slot}`,
   model: `vendor/model-${slot}`,
 }))
@@ -27,7 +31,7 @@ test('empty, incomplete and out-of-range groups do not run or produce a report',
   })
   assert.deepEqual(groups, [])
   for (const mode of ['review', 'fix']) {
-    assert.equal(await runPasses(mode, event, groups, assert.fail), '')
+    assert.equal(await runPasses(mode, event, groups, assert.fail), null)
   }
 })
 
@@ -46,10 +50,14 @@ test('gaps keep their numbers and only groups without a model query /models', as
   })
   const report = await runPasses('review', event, groups, async (_, __, url, id) => id)
   assert.equal(discovery.mock.callCount(), 1)
-  assert.match(report, /Group 1\n\nauto\n\n### Group 3\n\nvendor\/model-3/)
+  assert.equal(
+    report.models,
+    '- Group 1 · Requested model: `auto`\n- Group 3 · Requested model: `vendor/model-3`',
+  )
 })
 
-test('both agents finish each pass before starting the next, including after failures', async () => {
+test('both agents finish each pass before starting the next, including after failures', async (t) => {
+  t.mock.method(console, 'warn', () => {})
   for (const mode of ['review', 'fix']) {
     const order = []
     const result = runPasses(mode, event, slots, async (_, __, url, id) => {
@@ -60,28 +68,36 @@ test('both agents finish each pass before starting the next, including after fai
       return id
     })
     if (mode === 'fix') await assert.rejects(result, /group\(s\): 2/)
-    else assert.match(await result, /Group 1[^]*Group 3/)
+    else assert.match((await result).body, /Group 1[^]*Group 3/)
     assert.deepEqual(
       order,
       slots.flatMap(({ model }) => [model, 'done']),
     )
   }
-  await assert.rejects(runPasses('review', event, slots, assert.fail), /1, 2, 3/)
+  await assert.rejects(
+    runPasses('review', event, slots, () => assert.fail()),
+    /1, 2, 3/,
+  )
 })
 
-// Exercise the pinned CLI and its real JSON event stream on GitHub runners only.
+// Exercise the pinned CLI, actual prompts and JSON event stream on GitHub runners only.
 test(
-  'OpenCode uses only the selected chat endpoint and model',
+  'OpenCode routes each pass and reports the model returned by the API',
   { skip: !process.env.GITHUB_ACTIONS },
   async (t) => {
     const calls = []
     const api = createServer(async (req, res) => {
       let body = ''
       for await (const chunk of req) body += chunk
-      const { model, stream } = JSON.parse(body)
-      calls.push([req.url, req.headers.authorization, model])
+      const { model, stream, messages } = JSON.parse(body)
+      calls.push({
+        url: req.headers['x-fixture-url'],
+        auth: req.headers.authorization,
+        model,
+        messages,
+      })
       const message = { role: 'assistant', content: `Completed ${model}` }
-      const info = { id: 'chatcmpl-test', model, created: 1700000000 }
+      const info = { id: 'chatcmpl-test', model: `actual-${model}`, created: 1700000000 }
       if (!stream) {
         res.setHeader('content-type', 'application/json')
         res.end(
@@ -95,7 +111,8 @@ test(
       }
       res.setHeader('content-type', 'text/event-stream')
       for (const delta of [message, {}]) {
-        const choices = [{ index: 0, delta, finish_reason: delta.content ? null : 'stop' }]
+        const reason = model === 'truncated' ? 'length' : 'stop'
+        const choices = [{ index: 0, delta, finish_reason: delta.content ? null : reason }]
         res.write(
           `data: ${JSON.stringify({ ...info, object: 'chat.completion.chunk', choices })}\n\n`,
         )
@@ -106,24 +123,41 @@ test(
     await once(api, 'listening')
     t.after(() => api.close())
     t.mock.method(https, 'request', (url, options) => {
-      const { pathname } = new URL(url)
-      return request(`http://127.0.0.1:${api.address().port}${pathname}`, options)
+      return request(`http://127.0.0.1:${api.address().port}`, {
+        ...options,
+        headers: { ...options.headers, 'x-fixture-url': url },
+      })
     })
-    for (const [mode, slot] of [
-      ['review', slots[0]],
-      ['fix', slots[2]],
-    ]) {
+    for (const mode of ['review', 'fix']) {
       calls.length = 0
-      const report = await runPasses(mode, event, [slot])
-      assert.ok(report.endsWith(`Completed ${slot.model}`))
-      assert.ok(calls.length > 0)
-      for (const call of calls) {
-        assert.deepEqual(call, [
-          `/v${slot.slot}/chat/completions`,
-          `Bearer ${slot.key}`,
-          slot.model,
-        ])
+      const groups = [slots[0], slots[2]]
+      const report = await runPasses(mode, event, groups)
+      assert.deepEqual(
+        [...new Set(calls.map((c) => c.model))],
+        groups.map((group) => group.model),
+      )
+      for (const { url, auth, model } of calls) {
+        const slot = groups.find((group) => group.model === model)
+        assert.equal(url, `${slot.base}/chat/completions`)
+        assert.equal(auth, `Bearer ${slot.key}`)
+        assert.ok(report.body.includes(`Group ${slot.slot} · Model: \`actual-${model}\``))
+        assert.ok(report.models.includes(`actual-${model}`))
+        assert.ok(!report.body.includes(slot.key))
+      }
+      const prompts = JSON.stringify(calls.map((c) => c.messages))
+      assert.match(prompts, /Do not ask the user questions/)
+      assert.match(prompts, /batch as many independent tool calls/)
+      if (mode === 'review') {
+        assert.match(prompts, /within 100 turns/)
+        assert.match(prompts, /git diff a{40}\.\.\.b{40}/)
+      } else {
+        assert.match(prompts, /Do not run browser tests, Playwright/)
       }
     }
+    t.mock.method(console, 'warn', () => {})
+    await assert.rejects(
+      runPasses('fix', event, [{ ...slots[0], model: 'truncated' }]),
+      /group\(s\): 1/,
+    )
   },
 )
