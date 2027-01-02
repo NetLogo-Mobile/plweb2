@@ -18,8 +18,8 @@ const message = (id: string, timestamp = 0, content = id) => ({
   TimestampInitial: timestamp,
   Unread: 0,
   UserAvatar: 0,
-  UserNames: [],
-  Users: [],
+  UserNames: [] as string[],
+  Users: [] as string[],
 })
 
 const inboxUrl = '**/api/Messages/GetMessages'
