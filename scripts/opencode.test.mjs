@@ -101,11 +101,15 @@ test(
       if (!stream) {
         res.setHeader('content-type', 'application/json')
         res.end(
-          JSON.stringify({
-            ...info,
-            object: 'chat.completion',
-            choices: [{ index: 0, message, finish_reason: 'stop' }],
-          }),
+          JSON.stringify(
+            {
+              ...info,
+              object: 'chat.completion',
+              choices: [{ index: 0, message, finish_reason: 'stop' }],
+            },
+            null,
+            2,
+          ),
         )
         return
       }
@@ -128,6 +132,14 @@ test(
         headers: { ...options.headers, 'x-fixture-url': url },
       })
     })
+    const jsonReport = await runPasses('review', event, [slots[1]], async (_, __, url, model) => {
+      const response = await fetch(`${url}/chat/completions`, {
+        method: 'POST',
+        body: JSON.stringify({ model, stream: false }),
+      })
+      return (await response.json()).choices[0].message.content
+    })
+    assert.ok(jsonReport.models.includes('Group 2 · Model: `actual-vendor/model-2`'))
     for (const mode of ['review', 'fix']) {
       calls.length = 0
       const groups = [slots[0], slots[2]]

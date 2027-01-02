@@ -39,20 +39,39 @@ async function selectModel({ base, key, model }) {
 // Gateways may route a requested alias to another model. Read the public model
 // field from the response (SSE or JSON), not a model's self-description.
 function observeModel(response, models) {
-  const lines = createInterface({ input: response })
-  lines.on('error', () => {}) // The forwarding stream handles network errors.
-  lines.on('line', (line) => {
-    const data = line.replace(/^data:\s*/, '')
-    if (!data.startsWith('{')) return
+  function record(data) {
     try {
       const { model } = JSON.parse(data)
       if (typeof model === 'string' && model.trim()) {
         models.add(model.trim())
-        lines.removeAllListeners('line')
+        return true
       }
     } catch {
-      // Ignore keepalives and non-JSON metadata without interrupting the stream.
+      // Metadata is optional. Forward the response unchanged even if it is malformed.
     }
+    return false
+  }
+
+  if (response.headers['content-type']?.includes('text/event-stream')) {
+    const lines = createInterface({ input: response })
+    lines.on('error', () => {}) // The forwarding stream handles network errors.
+    const onLine = (line) => {
+      if (line.startsWith('data:') && record(line.slice(5))) lines.off('line', onLine)
+    }
+    lines.on('line', onLine)
+    return
+  }
+
+  // A non-streaming completion may span multiple lines or network chunks.
+  const chunks = []
+  let size = 0
+  const limit = 1024 * 1024
+  response.on('data', (chunk) => {
+    size += chunk.length
+    if (size <= limit) chunks.push(chunk)
+  })
+  response.on('end', () => {
+    if (size <= limit) record(Buffer.concat(chunks).toString('utf8'))
   })
 }
 
