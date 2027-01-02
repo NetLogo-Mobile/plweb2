@@ -142,9 +142,17 @@ async function withEndpoint({ base, key }, mode, model, run) {
       res.writeHead(404).end()
       return
     }
+    const forwarded = { ...req.headers }
+    delete forwarded.host
+    delete forwarded['content-length']
+    delete forwarded.connection
+    delete forwarded['accept-encoding']
+    delete forwarded.authorization
+    delete forwarded['x-goog-api-key']
+    console.log(`PROXY mode=${mode} ua=${JSON.stringify(forwarded['user-agent'] ?? '')}`)
     const upstream = https.request(`${base}${req.url}`, {
       method: 'POST',
-      headers: { ...credentials(mode, key), 'content-type': 'application/json' },
+      headers: { ...forwarded, ...credentials(mode, key), 'content-type': 'application/json' },
     })
     upstream.on('response', (response) => {
       if (response.statusCode >= 300) {
