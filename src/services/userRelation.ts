@@ -19,6 +19,7 @@ function createRelation(id: string, token?: string) {
     relation: ref<number>(),
     profile: shallowRef<RelationList>(),
     pending: ref(false),
+    loading: ref(false),
     load,
   }
   let lookup: Promise<'login' | undefined> | undefined
@@ -42,9 +43,13 @@ function createRelation(id: string, token?: string) {
   }
 
   function load() {
-    lookup ??= readProfile().finally(() => {
-      lookup = undefined
-    })
+    if (!lookup) {
+      state.loading.value = true
+      lookup = readProfile().finally(() => {
+        state.loading.value = false
+        lookup = undefined
+      })
+    }
     return lookup
   }
 
@@ -64,7 +69,11 @@ export function useUserRelation(id: string, initial?: number) {
     void load()
   }
   const following = computed(() => relation.value === 1 || relation.value === 3)
-  const label = computed(() => t(following.value ? 'userCard.unFollow' : 'userCard.follow'))
+  const busy = computed(() => pending.value || (relation.value == null && state.loading.value))
+  const label = computed(() => {
+    if (relation.value == null) return t(busy.value ? 'ui.messages.loading' : 'errors.retry')
+    return t(following.value ? 'userCard.unFollow' : 'userCard.follow')
+  })
 
   function release() {
     if (!state.owners && !pending.value && active.get(id) === state) active.delete(id)
@@ -77,9 +86,17 @@ export function useUserRelation(id: string, initial?: number) {
   })
 
   async function toggle() {
-    if (!id || pending.value || relation.value == null) return
+    if (!id || busy.value) return
+    if (getSession()?.token !== token) {
+      if (!isLoggedIn()) Emitter.emit('loginRequired')
+      return
+    }
+    if (relation.value == null) {
+      const result = await load()
+      if (result === 'login' && state.owners && !isLoggedIn()) Emitter.emit('loginRequired')
+      return
+    }
     if (!isLoggedIn()) return Emitter.emit('loginRequired')
-    if (getSession()?.token !== token) return
     const previous = relation.value
     const action = following.value ? 0 : 1
     pending.value = true
@@ -125,5 +142,5 @@ export function useUserRelation(id: string, initial?: number) {
     }
   }
 
-  return { relation, following, pending, label, toggle, profile, load }
+  return { relation, following, busy, label, toggle, profile, load }
 }

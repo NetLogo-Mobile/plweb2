@@ -17,10 +17,7 @@ export default defineComponent({
   },
   setup(props) {
     const { t } = useI18n()
-    const { relation, pending, label, toggle, load } = useUserRelation(
-      props.user.ID,
-      props.relation,
-    )
+    const { relation, busy, label, toggle, load } = useUserRelation(props.user.ID, props.relation)
     const iconPath = computed(() =>
       getPath(`/@base/assets/user/Status-${statusIcons[relation.value ?? 0] ?? 'None'}.png`),
     )
@@ -55,11 +52,11 @@ export default defineComponent({
             class={styles.icon}
             aria-label={`${label.value} ${props.user.Nickname}`}
             title={label.value}
-            aria-busy={pending.value}
-            disabled={pending.value || relation.value == null}
+            aria-busy={busy.value}
+            disabled={busy.value}
             onClick={toggle}
           >
-            <img src={iconPath.value} alt="" />
+            {relation.value != null ? <img src={iconPath.value} alt="" /> : busy.value ? '…' : '↻'}
           </button>
         </div>
       </div>

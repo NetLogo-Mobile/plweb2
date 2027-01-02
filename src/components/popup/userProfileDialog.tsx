@@ -1,4 +1,4 @@
-import { computed, defineComponent, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
+import { computed, defineComponent, onBeforeUnmount, onMounted, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { copyText, getUserUrl, getPath } from '@services/utils'
 import { setAvatarCache } from '@services/getUserCurentAvatarByID'
@@ -66,7 +66,7 @@ export default defineComponent({
     const { t } = useI18n()
     const { userid, preview } = props
     const token = getSession()?.token
-    const { profile, load, relation, following, pending, toggle, label } = useUserRelation(userid)
+    const { profile, load, relation, following, busy, toggle, label } = useUserRelation(userid)
     const user = computed(() => profile.value?.User)
     const name = computed(() => user.value?.Nickname || preview?.nickname || userid)
     const avatar = computed(() =>
@@ -80,7 +80,6 @@ export default defineComponent({
     })
     const stats = computed(() => ({ ...preview?.statistic, ...profile.value?.Statistic }))
     const { copyUserID, onNamePressStart, onNamePressEnd } = useNameCopy(userid, () => name.value)
-    const loading = ref(false)
 
     function jumpToUser() {
       props.close()
@@ -93,10 +92,8 @@ export default defineComponent({
     }
 
     async function refresh() {
-      loading.value = true
       const result = await load()
       if (closed || getSession()?.token !== token) return
-      loading.value = false
       if (result === 'login') return Emitter.emit('loginRequired')
       if (user.value?.Avatar != null) setAvatarCache(userid, user.value.Avatar)
     }
@@ -189,14 +186,10 @@ export default defineComponent({
           <button
             type="button"
             class={styles[following.value ? 'unfollow-button' : 'follow-button']}
-            disabled={pending.value || (relation.value == null && loading.value)}
+            disabled={busy.value}
             onClick={relation.value == null ? refresh : toggle}
           >
-            {relation.value != null
-              ? label.value
-              : loading.value
-                ? t('ui.messages.loading')
-                : t('errors.retry')}
+            {label.value}
           </button>
         </div>
       </div>

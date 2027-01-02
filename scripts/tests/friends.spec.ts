@@ -171,7 +171,9 @@ test.describe('好友/社交页 (Friends)', () => {
     const button = list.getByRole('button', { name: /关注用户 小猫/ })
     const icon = button.locator('img')
     await expect(icon).toHaveAttribute('src', /Status-Followed\.png/)
-    await expect(page.locator('.n-message').getByText('加载中...')).toHaveCount(0, { timeout: 10000 })
+    await expect(page.locator('.n-message').getByText('加载中...')).toHaveCount(0, {
+      timeout: 10000,
+    })
     await button.click()
     await expect(icon).toHaveAttribute('src', /Status-Friend\.png/)
     await expect(button).toBeDisabled()
@@ -192,6 +194,33 @@ test.describe('好友/社交页 (Friends)', () => {
       { TargetID: '小猫', Action: 0 },
       { TargetID: '小猫', Action: 0 },
     ])
+  })
+
+  test('关系查询失败可在原位重试，不猜测关注动作', async ({ page }) => {
+    const { User } = relation('小鱼')
+    let attempts = 0
+    const actions: unknown[] = []
+    await page.route('**/api/Users/GetRelations', (route) =>
+      route.fulfill({ json: { Status: 200, Data: { $values: [{ User }] } } }),
+    )
+    await page.route('**/api/Users/GetUser', (route) =>
+      route.fulfill({
+        json:
+          ++attempts === 1
+            ? { Status: 500, Message: 'Server.Exception', Data: null }
+            : { Status: 200, Data: { User, Relation: 1 } },
+      }),
+    )
+    await page.route('**/api/Users/Follow', (route) => {
+      actions.push(route.request().postDataJSON())
+      return route.fulfill({ json: { Status: 200, Data: true } })
+    })
+    await page.goto('/#/f')
+    const list = page.getByTestId('friends-list-following')
+    await list.getByRole('button', { name: '重试 小鱼' }).click()
+    await expect(list.getByRole('button', { name: '取消关注用户 小鱼' })).toBeEnabled()
+    expect(attempts).toBe(2)
+    expect(actions).toEqual([])
   })
 
   test('资料卡立即展示已知字段并允许复制 ID 和关注，慢响应不覆盖新关系', async ({ page }) => {
@@ -321,7 +350,7 @@ test.describe('好友/社交页 (Friends)', () => {
     const input = await openSearch(page)
     await expect(input).toBeFocused()
     await input.fill('取消查询')
-    await page.getByRole('button', { name: '取消' }).click()
+    await page.getByRole('button', { name: '取消', exact: true }).click()
     await expect(filter).toBeFocused()
     await openSearch(page)
     await expect(input).toHaveValue('')
