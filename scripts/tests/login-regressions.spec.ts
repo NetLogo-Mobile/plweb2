@@ -98,6 +98,9 @@ test('退出登录后保留偏好和其他存储，清除会话和账号缓存',
       },
     }),
   )
+  await page.addInitScript(() => {
+    localStorage.setItem('cookieConsent', JSON.stringify({ value: true, time: Date.now() }))
+  })
   await page.goto('/')
   await waitForPageReady(page)
   await page.evaluate(() => {
