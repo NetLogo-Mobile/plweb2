@@ -57,9 +57,19 @@ const server = createServer((req, res) => {
 })
 
 async function checkAbout(page, commit = process.env.GITHUB_SHA) {
-  const card = await page.locator('#banknoteCard').textContent()
-  const hash = card.match(/\(([0-9a-f]{7,40})\)/)?.[1]
-  assert(hash && commit.startsWith(hash), `Expected ${commit} on About, got ${card}`)
+  // The pinned published release still shows the old version card.
+  const version =
+    release === 'published' ? page.locator('#banknoteCard') : page.getByTestId('about-version')
+  const text = await version.textContent()
+  const hash = text.match(/\(([0-9a-f]{7,40})\)/)?.[1]
+  assert(hash && commit.startsWith(hash), `Expected ${commit} on About, got ${text}`)
+  if (release !== 'published') {
+    await page
+      .getByTestId('about-scene')
+      .contentFrame()
+      .locator('#portrait')
+      .waitFor({ state: 'attached' })
+  }
   console.log(release, page.url(), hash)
 }
 
