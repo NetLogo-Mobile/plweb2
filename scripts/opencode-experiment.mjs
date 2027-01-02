@@ -23,7 +23,7 @@ function variants(base) {
 const modes = ['chat', 'responses', 'gemini']
 const results = []
 
-for (const n of [1, 2, 3]) {
+for (const n of [1]) {
   const g = group(n)
   if (!g.base || !g.key || !g.model) continue
   let success = null
