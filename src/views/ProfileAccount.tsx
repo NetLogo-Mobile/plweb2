@@ -259,7 +259,8 @@ export default defineComponent({
             if (!v) panel.value = undefined
           }}
         >
-          <section
+          {/* NModal's focus trap looks for a div as its content root. */}
+          <div
             class={styles.modal}
             role="dialog"
             aria-modal="true"
@@ -278,7 +279,7 @@ export default defineComponent({
             <div class={styles.body} key={panel.value}>
               {panel.value && content(panel.value)}
             </div>
-          </section>
+          </div>
         </NModal>
       </div>
     )
