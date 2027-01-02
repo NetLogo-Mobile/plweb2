@@ -195,6 +195,8 @@ export default defineComponent({
     })
 
     onActivated(() => {
+      const current = sm.getObj('userInfo').value
+      if (!isLoading.value) user.value = isLoggedIn() && current ? mapUser(current) : guestUser(t)
       window.$Logger.logPageView({
         pageLink: '/',
         timeStamp: Date.now(),
