@@ -55,6 +55,47 @@ jobs:
           npm install -g opencode-ai@1.19.6
           npx skills update --bypass-audit
 
+      - name: Check standard API compatibility for PR 321 (status only)
+        if: steps.config.outputs.configured == 'true' && github.event.pull_request.number == 321 && github.event.pull_request.head.repo.full_name == github.repository
+        env: *providers
+        timeout-minutes: 3
+        run: |
+          node --input-type=module <<'JS'
+          import https from 'node:https'
+          import { providers } from './scripts/opencode.mjs'
+          function status(url, key, body) {
+            return new Promise((resolve) => {
+              const req = https.request(url, {
+                method: body ? 'POST' : 'GET',
+                signal: AbortSignal.timeout(20000),
+                headers: { authorization: `Bearer ${key}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+              }, (res) => {
+                resolve(res.statusCode)
+                res.destroy()
+              })
+              req.on('error', () => resolve('network-error'))
+              req.end(body && JSON.stringify(body))
+            }).catch(() => 'invalid-request')
+          }
+          for (const { slot, base, key, model } of providers(process.env)) {
+            const url = URL.parse(base)
+            if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || !model) continue
+            const versioned = url.pathname.endsWith('/v1')
+            const candidates = versioned ? [['configured-v1', base]] : [['configured', base], ['append-v1', `${base}/v1`]]
+            for (const [label, root] of candidates) {
+              const prompt = [{ role: 'user', content: 'Reply only OK.' }]
+              for (const [route, body] of [
+                ['models'],
+                ['chat/completions', { model, stream: true, messages: prompt, max_tokens: 16 }],
+                ['responses', { model, stream: true, input: prompt, max_output_tokens: 16 }],
+              ]) {
+                const code = await status(`${root}/${route}`, key, body)
+                console.log(`API check group ${slot} ${label} ${route}: ${code}`)
+              }
+            }
+          }
+          JS
+
       - name: Review with each configured provider
         if: steps.config.outputs.configured == 'true'
         id: review
