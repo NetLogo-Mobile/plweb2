@@ -106,7 +106,7 @@ function renderSettingsPage(
 
         <div class={styles['settings-footer']}>
           <span class={styles['version-info']}>
-            v{sysConfig.version} ({sysConfig.buildHash})
+            v{sysConfig.version} · {sysConfig.buildDate} ({sysConfig.buildHash})
           </span>
         </div>
       </div>
