@@ -1,1 +1,0 @@
-import{Or as e,kr as t}from"./index-CozS19Ex.js";var n={"basic-layout":`_basic-layout_2gn58_1`,"layout-left":`_layout-left_2gn58_11`,"layout-right":`_layout-right_2gn58_20`},r=t({name:`BiLayout`,setup(t,{slots:r}){return()=>e(`div`,{class:n[`basic-layout`]},[e(`div`,{class:n[`layout-left`]},[r.left?.()]),e(`div`,{class:n[`layout-right`]},[r.right?.()])])}});export{r as t};

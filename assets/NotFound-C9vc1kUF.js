@@ -1,0 +1,1 @@
+import{Cr as e,W as t,h as n,wr as r}from"./index-D4f4Tdrw.js";var i=r({name:`NotFound`,setup(){let{t:r}=t();return()=>e(`div`,{style:{textAlign:`center`,marginTop:`50px`}},[e(`h1`,null,[r(`notfound.title`)]),e(`img`,{src:n(`/@base/assets/messages/Message-Default.png`)},null)])}});export{i as default};
