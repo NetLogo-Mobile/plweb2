@@ -1,196 +1,121 @@
-import { defineComponent, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
-import { getData } from '@services/api/getData.ts'
-import { copyText, getUserUrl, getPath } from '@services/utils'
-import storageManager from '@services/storage/index.ts'
+import { computed, defineComponent, onBeforeUnmount, onMounted, ref, type PropType } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { showMessage } from '@popup/naiveui'
+import { copyText, getUserUrl, getPath } from '@services/utils'
+import { setAvatarCache } from '@services/getUserCurentAvatarByID'
+import { useUserRelation } from '@services/userRelation'
 import Emitter from '@services/eventEmitter.ts'
-import { isLoggedIn, isLoginRequired } from '@services/session.ts'
-import { describeApiError } from '@i18n/apiErrorText.ts'
+import { showMessage } from '@popup/naiveui'
+import type { UserProfilePreview } from '@popup/userProfileDialog'
 import styles from './userProfileDialog.module.css'
 
-interface Props {
-  userid: string
-  close: () => void
-}
-
 const LONG_PRESS_MS = 450
+
+function useNameCopy(userId: string, name: () => string) {
+  const { t } = useI18n()
+  let namePressTimer: number | null = null
+  let didLongPress = false
+  let isUnmounted = false
+
+  async function copyTextWithMessage(text: string, type: 'id' | 'internalLink') {
+    const ok = await copyText(text)
+    if (isUnmounted) return
+    if (!ok) showMessage('error', t('ui.messages.copyFailed'))
+    else if (type === 'id') showMessage('info', t('ui.messages.copyIDSuccess'))
+    else showMessage('info', t('ui.messages.copyInternalLinkSuccess'))
+  }
+
+  function copyUserID() {
+    if (didLongPress) {
+      didLongPress = false
+      return
+    }
+    void copyTextWithMessage(userId, 'id')
+  }
+
+  function onNamePressStart() {
+    didLongPress = false
+    onNamePressEnd()
+    namePressTimer = window.setTimeout(() => {
+      namePressTimer = null
+      didLongPress = true
+      void copyTextWithMessage(`<user=${userId}>${name()}</user>`, 'internalLink')
+    }, LONG_PRESS_MS)
+  }
+
+  function onNamePressEnd() {
+    if (namePressTimer !== null) window.clearTimeout(namePressTimer)
+    namePressTimer = null
+  }
+
+  onBeforeUnmount(() => {
+    isUnmounted = true
+    onNamePressEnd()
+  })
+  return { copyUserID, onNamePressStart, onNamePressEnd }
+}
 
 export default defineComponent({
   name: 'UserProfileDialog',
   props: {
     userid: { type: String, required: true },
-    close: { type: Function as PropType<Props['close']>, required: true },
+    preview: Object as PropType<UserProfilePreview>,
+    close: { type: Function as PropType<() => void>, required: true },
   },
   setup(props) {
     const { t } = useI18n()
-    const name = ref(t('ui.messages.loading'))
-    const snt = ref(t('ui.messages.loading'))
-    const avatar = ref(getPath('/@base/assets/user/default-avatar.png'))
-    const followingCount = ref(0)
-    const followerCount = ref(0)
-    const postCount = ref(0)
-    const starCount = ref(0)
-    const fragmentCount = ref(0)
-    const isFollowing = ref(false)
-    let userId = ''
-    let namePressTimer: number | null = null
-    let didLongPress = false
-    let isUnmounted = false
+    const { userid, preview } = props
+    const { profile, load, relation, following, pending, toggle, label } = useUserRelation(
+      userid,
+      preview?.relation,
+    )
+    const user = computed(() => profile.value?.User)
+    const name = computed(() => user.value?.Nickname || preview?.nickname || userid)
+    const avatar = computed(() =>
+      user.value?.Avatar != null
+        ? getUserUrl(user.value)
+        : preview?.avatarUrl || getPath('/@base/assets/user/default-avatar.png'),
+    )
+    const signature = computed(() => {
+      const value = user.value?.Signature === undefined ? preview?.signature : user.value.Signature
+      return value === undefined ? '—' : value || t('user.noSignature')
+    })
+    const stats = computed(() => ({ ...preview?.statistic, ...profile.value?.Statistic }))
+    const { copyUserID, onNamePressStart, onNamePressEnd } = useNameCopy(userid, () => name.value)
+    const loading = ref(false)
 
-    async function copyTextWithMessage(text: string, type: 'id' | 'internalLink') {
-      const ok = await copyText(text)
-      if (isUnmounted) return
-
-      if (ok && type === 'id') {
-        showMessage('info', t('ui.messages.copyIDSuccess'))
-      } else if (ok && type === 'internalLink') {
-        showMessage('info', t('ui.messages.copyInternalLinkSuccess'))
-      } else {
-        showMessage('error', t('ui.messages.copyFailed'))
-      }
-    }
-
-    function copyUserID() {
-      if (didLongPress) {
-        didLongPress = false
-        return
-      }
-      void copyTextWithMessage(userId, 'id')
-    }
-
-    function copyUserInternalLink() {
-      void copyTextWithMessage(`<user=${userId}>${name.value}</user>`, 'internalLink')
-    }
-
-    function onNamePressStart() {
-      didLongPress = false
-      if (namePressTimer !== null) window.clearTimeout(namePressTimer)
-      namePressTimer = window.setTimeout(() => {
-        namePressTimer = null
-        didLongPress = true
-        copyUserInternalLink()
-      }, LONG_PRESS_MS)
-    }
-
-    function onNamePressEnd() {
-      if (namePressTimer !== null) {
-        window.clearTimeout(namePressTimer)
-        namePressTimer = null
-      }
-    }
-
-    function jumpToUser(id: string) {
+    function jumpToUser() {
       props.close()
-      window.open(`${getPath('/@root')}/u/${id}`, '_self')
+      window.open(`${getPath('/@root')}/u/${userid}`, '_self')
     }
 
-    async function loadUser() {
-      const re = await getData('/Users/GetUser', { ID: props.userid }, { skipUserCache: true })
-      if (isUnmounted || !re.Data || !re.Data.User) return
-
-      const data = re.Data.User
-      name.value = data.Nickname
-      snt.value = data.Signature
-      avatar.value = getUserUrl(data)
-      if (re.Data.Statistic) {
-        followingCount.value = re.Data.Statistic.FollowingCount
-        followerCount.value = re.Data.Statistic.FollowerCount
-        postCount.value = re.Data.Statistic.ExperimentCount
-        starCount.value = re.Data.Statistic.StarCount
-      }
-      userId = re.Data.User.ID
-      if (re.Data.Relation === 1 || re.Data.Relation === 3) {
-        isFollowing.value = true
-      }
-      fragmentCount.value = data.Fragment
-
-      const cacheResult = storageManager.getObj('userIDAndAvatarIDMap')
-      const cache = cacheResult.status === 'success' && cacheResult.value ? cacheResult.value : {}
-      cache[data.ID] = [data.Avatar, Date.now()]
-      storageManager.setObj('userIDAndAvatarIDMap', cache, 72 * 60 * 60 * 1000)
-      window.$Logger.logPageView({
-        pageLink: `/User/${userId}/Profile/`,
-        timeStamp: Date.now(),
-      })
+    async function refresh() {
+      loading.value = true
+      await load()
+      loading.value = false
+      if (user.value?.Avatar != null) setAvatarCache(userid, user.value.Avatar)
     }
 
-    /** Returns whether an account session is stored; otherwise opens the login dialog. */
-    function requireLogin(): boolean {
-      if (isLoggedIn()) return true
-      Emitter.emit('loginRequired')
-      return false
-    }
-
-    async function followUser() {
-      if (!requireLogin()) return
-      const re = await getData('/Users/Follow', {
-        TargetID: userId,
-        Action: 1,
-      })
-      window.$Logger.logEvent({
-        category: 'Social',
-        action: 'Follow',
-        label: userId,
-        timestamp: Date.now(),
-      })
-      if (isUnmounted) return
-
-      if (re.Status === 200) {
-        showMessage('success', t('ui.messages.followSuccess'))
-        isFollowing.value = true
-      } else if (isLoginRequired(re)) {
-        Emitter.emit('loginRequired')
-      } else if (re.Status === 400 && (re.Data as unknown) === 'TargetID') {
-        showMessage('error', t('userCard.cantFollowYourself'))
-      } else {
-        showMessage('error', describeApiError(re).message)
-      }
-    }
-
-    async function unfollowUser() {
-      if (!requireLogin()) return
-      const re = await getData('/Users/Follow', {
-        TargetID: userId,
-        Action: 0,
-      })
-      window.$Logger.logEvent({
-        category: 'Social',
-        action: 'Unfollow',
-        label: userId,
-        timestamp: Date.now(),
-      })
-      if (isUnmounted) return
-
-      if (re.Status === 200) {
-        showMessage('success', t('ui.messages.unfollowSuccess'))
-        isFollowing.value = false
-      } else if (isLoginRequired(re)) {
-        Emitter.emit('loginRequired')
-      } else {
-        showMessage('error', describeApiError(re).message)
-      }
-    }
-
-    onMounted(loadUser)
+    onMounted(() => {
+      window.$Logger.logPageView({ pageLink: `/User/${userid}/Profile/`, timeStamp: Date.now() })
+      void refresh()
+      Emitter.on('userLogin', props.close)
+      Emitter.on('userLogout', props.close)
+    })
     onBeforeUnmount(() => {
-      isUnmounted = true
-      if (namePressTimer !== null) {
-        window.clearTimeout(namePressTimer)
-        namePressTimer = null
-      }
+      Emitter.off('userLogin', props.close)
+      Emitter.off('userLogout', props.close)
     })
 
     return () => (
       <div class={styles.container} style={{ zIndex: 100 }} onClick={props.close}>
-        <div class={styles.user} onClick={(event) => event.stopPropagation()}>
+        <div
+          class={styles.user}
+          role="dialog"
+          aria-label={name.value}
+          onClick={(event) => event.stopPropagation()}
+        >
           <div class={styles['user-info']}>
-            <img
-              src={avatar.value}
-              alt="User Avatar"
-              class={styles.avatar}
-              onClick={() => jumpToUser(props.userid)}
-            />
+            <img src={avatar.value} alt="User Avatar" class={styles.avatar} onClick={jumpToUser} />
             <p
               class={styles.username}
               onClick={copyUserID}
@@ -203,21 +128,37 @@ export default defineComponent({
             >
               {name.value}
             </p>
-            <p class={styles.snt}>{snt.value || t('user.noSignature')}</p>
+            {name.value !== userid && (
+              <button
+                type="button"
+                class={styles.id}
+                title={t('profile.copyID')}
+                onClick={copyUserID}
+              >
+                {userid}
+              </button>
+            )}
+            <p class={styles.snt}>{signature.value}</p>
           </div>
           <div class={styles.stats}>
             <div class={styles['stat-item']}>
-              <span>{t('userCard.following') + followingCount.value}</span>
+              <span>
+                {t('userCard.following')}
+                {stats.value.FollowingCount ?? '—'}
+              </span>
             </div>
             <div class={styles['stat-item']}>
-              <span>{t('userCard.follower') + followerCount.value}</span>
+              <span>
+                {t('userCard.follower')}
+                {stats.value.FollowerCount ?? '—'}
+              </span>
             </div>
           </div>
           <div class={styles.data}>
             <div class={styles.num}>
-              <div>{postCount.value}</div>
-              <div>{starCount.value}</div>
-              <div>{fragmentCount.value}</div>
+              <div>{stats.value.ExperimentCount ?? '—'}</div>
+              <div>{stats.value.StarCount ?? '—'}</div>
+              <div>{user.value?.Fragment ?? preview?.fragment ?? '—'}</div>
             </div>
             <div class={styles.num}>
               <img
@@ -234,15 +175,18 @@ export default defineComponent({
               />
             </div>
           </div>
-          {isFollowing.value ? (
-            <button class={styles['unfollow-button']} onClick={unfollowUser}>
-              {t('userCard.unFollow')}
-            </button>
-          ) : (
-            <button class={styles['follow-button']} onClick={followUser}>
-              {t('userCard.follow')}
-            </button>
-          )}
+          <button
+            type="button"
+            class={styles[following.value ? 'unfollow-button' : 'follow-button']}
+            disabled={pending.value || (relation.value == null && loading.value)}
+            onClick={relation.value == null ? refresh : toggle}
+          >
+            {relation.value != null
+              ? label.value
+              : loading.value
+                ? t('ui.messages.loading')
+                : t('errors.retry')}
+          </button>
         </div>
       </div>
     )

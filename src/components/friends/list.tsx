@@ -130,8 +130,10 @@ export default defineComponent({
           default: ({ items: visibleItems }: { items: unknown[] }) => (
             <div class={styles.content} aria-busy={loading.value}>
               <NGrid cols={props.profile ? '1 350:2' : props.cols || 2} responsive="self">
-                {(visibleItems as RelationList[]).map(({ User, Relation }) => (
-                  <NGi key={User?.ID}>{User && <UserItem user={User} relation={Relation} />}</NGi>
+                {(visibleItems as RelationList[]).map(({ User, Relation, Statistic }) => (
+                  <NGi key={User?.ID}>
+                    {User && <UserItem user={User} relation={Relation} statistic={Statistic} />}
+                  </NGi>
                 ))}
               </NGrid>
               <div class={styles.status} role="status">

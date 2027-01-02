@@ -16,8 +16,8 @@ interface IIntercetporResponse {
 const RATE_LIMIT_STATUS = 429
 const RATE_LIMIT_MESSAGE = 'Server.Offline'
 
-// Suppress loading messages for user lookups and comment posts.
-const noMessagesPath = ['/Users/GetUser', '/Messages/PostComment']
+// User cards, follow buttons and comment posts handle pending state locally.
+const noMessagesPath = ['/Users/GetUser', '/Users/Follow', '/Messages/PostComment']
 const noDestroyPath = ['Quantum.Models.Packages.UserPackage, Quantum Models']
 
 type RequestHistoryPayload = {

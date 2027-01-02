@@ -58,6 +58,45 @@ test.describe('通知中心 (Notifications)', () => {
     await expect(tabs).toBeVisible({ timeout: 10000 })
   })
 
+  test('通知头像打开的资料卡先显示名字和 ID，未确认关系时不猜测关注动作', async ({ page }) => {
+    const id = '640000000000000000000789'
+    const notice = { ...message('作者通知'), Users: [id], UserNames: ['通知作者'] }
+    let release!: () => void
+    const pending = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    await page.route(inboxUrl, (route) => route.fulfill(inbox(notice)))
+    await page.route('**/api/Users/GetUser', async (route) => {
+      await pending
+      await route.fulfill({
+        json: {
+          Status: 200,
+          Data: {
+            User: { ID: id, Nickname: '通知作者', Avatar: 0, Signature: '新签名' },
+            Relation: 1,
+          },
+        },
+      })
+    })
+    await page.goto('/#/n')
+    await expect(page.getByText('作者通知')).toBeVisible()
+    await expect(page.locator('.n-message').getByText('加载中...')).toHaveCount(0, { timeout: 10000 })
+    const lookup = page.waitForRequest('**/api/Users/GetUser')
+    await page
+      .locator('.notification_container')
+      .filter({ hasText: '作者通知' })
+      .locator('.img')
+      .click()
+    expect((await lookup).postDataJSON()).toEqual({ ID: id })
+    const card = page.getByRole('dialog', { name: '通知作者' })
+    await expect(card).toContainText(id)
+    await expect(card.getByText('加载中...')).toBeDisabled()
+    await expect(page.locator('.n-message').getByText('加载中...')).toHaveCount(0)
+    release()
+    await expect(card.getByRole('button', { name: '取消关注用户' })).toBeEnabled()
+    await expect(card).toContainText('新签名')
+  })
+
   test('缓存首屏先显示，源响应到达后替换', async ({ page }) => {
     let releaseFreshResponse!: () => void
     const freshGate = new Promise<void>((resolve) => {
