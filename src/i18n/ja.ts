@@ -24,9 +24,6 @@ export default {
     accountRequired: 'メールアドレスまたは電話番号を入力してください。',
     accountInvalid: '有効なメールアドレスまたは電話番号を入力してください。',
     passwordRequired: 'パスワードを入力してください。',
-    reLogin: '最新の設定を有効にするために再度ログインしてください',
-    reLoginContent:
-      '設定を有効にするには再度ログインする必要があります。ポップアップを閉じてスキップすることもできます',
   },
   cookieNotice: {
     title: 'Cookie に関するお知らせ',
@@ -629,9 +626,6 @@ export default {
     general: '一般',
     developer: '開発者オプション',
     mermaid: 'Mermaid レンダリング',
-    apiBaseUrl: 'カスタムサーバー Base URL',
-    staticBaseUrl: '画像ホスト Base URL',
-    debugger: 'デバッグログを収集',
     autoOpenCopiedLink: 'コピーした作品/ユーザーリンクを自動で開く',
     exportLogs: 'エラーログをエクスポート',
     languageChangeTitle: '言語が変更されました',
@@ -644,7 +638,7 @@ export default {
       japanese: '日本語',
       french: 'Français',
     },
-    debuggerOptions: {
+    binaryOptions: {
       on: 'オン',
       off: 'オフ',
     },

@@ -24,9 +24,6 @@ export default {
     accountRequired: 'Enter your email address or phone number.',
     accountInvalid: 'Enter a valid email address or phone number.',
     passwordRequired: 'Enter your password.',
-    reLogin: 'Log back in to enable the latest configuration',
-    reLoginContent:
-      'The configuration item needs to be logged in again before it can be enabled, or you can close this pop-up window and not enable it for the time being',
   },
   cookieNotice: {
     title: 'Cookie notice',
@@ -628,9 +625,6 @@ export default {
     general: 'General',
     developer: 'Developer Options',
     mermaid: 'Mermaid Rendering',
-    apiBaseUrl: 'Custom Server Base URL',
-    staticBaseUrl: 'Image Host Base URL',
-    debugger: 'Collect Debug Logs',
     autoOpenCopiedLink: 'Auto-open copied work/user links',
     exportLogs: 'Export Error Logs',
     languageChangeTitle: 'Language Changed',
@@ -642,7 +636,7 @@ export default {
       japanese: '日本語',
       french: 'Français',
     },
-    debuggerOptions: {
+    binaryOptions: {
       on: 'On',
       off: 'Off',
     },

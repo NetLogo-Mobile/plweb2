@@ -4,6 +4,7 @@ import type ErrorLogger from './services/errorLogger'
 
 declare global {
   interface Window {
+    $BaseUrls: { api?: string; static?: string }
     $Logger: Logger
     $ErrorLogger: ErrorLogger
   }

@@ -24,9 +24,6 @@ export default {
     accountRequired: 'Saisissez votre adresse e-mail ou votre numéro de téléphone.',
     accountInvalid: 'Saisissez une adresse e-mail ou un numéro de téléphone valide.',
     passwordRequired: 'Saisissez votre mot de passe.',
-    reLogin: 'Reconnectez-vous pour activer la dernière configuration',
-    reLoginContent:
-      'La configuration doit être réactivée, ou vous pouvez fermer cette fenêtre contextuelle',
   },
   cookieNotice: {
     title: 'Avis sur les cookies',
@@ -638,9 +635,6 @@ export default {
     general: 'Général',
     developer: 'Options développeur',
     mermaid: 'Rendu Mermaid',
-    apiBaseUrl: 'URL de base serveur personnalisée',
-    staticBaseUrl: "URL de base de l'hébergeur d'images",
-    debugger: 'Collecter les journaux de débogage',
     autoOpenCopiedLink: 'Ouvrir automatiquement les liens œuvre/utilisateur copiés',
     exportLogs: "Exporter les journaux d'erreurs",
     languageChangeTitle: 'Langue modifiée',
@@ -653,7 +647,7 @@ export default {
       japanese: '日本語',
       french: 'Français',
     },
-    debuggerOptions: {
+    binaryOptions: {
       on: 'Activé',
       off: 'Désactivé',
     },
