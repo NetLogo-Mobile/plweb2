@@ -325,8 +325,9 @@ export async function runPasses(mode, event, slots, run = runAgent) {
       failed.push(slot)
     }
   }
-  // Never publish an unfinished fix left in the shared working tree by a failed pass.
-  if (failed.length && (mode === 'fix' || !reports.length)) {
+  // Later groups are the fallback: continue after a failed group and only fail the
+  // whole run when no configured group produced a result.
+  if (!reports.length) {
     throw new Error(`OpenCode failed for group(s): ${failed.join(', ')}`)
   }
   if (!reports.length) return null

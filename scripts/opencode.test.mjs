@@ -132,17 +132,18 @@ test('both agents finish each pass before starting the next, including after fai
       if (id === slots[1].model) throw new Error('fixture failure')
       return id
     })
-    if (mode === 'fix') await assert.rejects(result, /group\(s\): 2/)
-    else assert.match((await result).body, /Group 1[^]*Group 3/)
+    assert.match((await result).body, /Group 1[^]*Group 3/)
     assert.deepEqual(
       order,
       slots.flatMap(({ model }) => [model, 'done']),
     )
   }
-  await assert.rejects(
-    runPasses('review', event, slots, () => assert.fail()),
-    /1, 2, 3/,
-  )
+  for (const mode of ['review', 'fix']) {
+    await assert.rejects(
+      runPasses(mode, event, slots, () => assert.fail()),
+      /1, 2, 3/,
+    )
+  }
 })
 
 test('the proxy routes each pass to its configured API and reports the model returned by the provider', async (t) => {
