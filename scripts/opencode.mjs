@@ -6,6 +6,10 @@ import https from 'node:https'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 
+function normalizeApiMode(value) {
+  return value?.trim().toLowerCase() || 'chat'
+}
+
 export function providers(env) {
   return [1, 2, 3]
     .map((slot) => ({
@@ -13,6 +17,7 @@ export function providers(env) {
       base: env[`OPENCODE_BASE_URL_${slot}`]?.trim().replace(/\/+$/, ''),
       key: env[`OPENCODE_API_KEY_${slot}`]?.trim(),
       model: env[`OPENCODE_MODEL_${slot}`]?.trim(),
+      mode: normalizeApiMode(env[`OPENCODE_API_MODE_${slot}`]),
     }))
     .filter(({ base, key }) => base && key)
 }
@@ -26,10 +31,10 @@ async function selectModel({ base, key, model }) {
   if (model) return model
   const response = await fetch(`${base}/models`, {
     headers: { Authorization: `Bearer ${key}` },
-    redirect: 'error',
+    redirect: 'manual',
     signal: AbortSignal.timeout(15000),
   })
-  if (!response.ok) throw new Error('Model discovery failed')
+  if (!response.ok) throw new ProviderHttpError([response.status])
   const { data } = await response.json()
   const id = data?.find(({ id }) => typeof id === 'string' && id.trim())?.id
   if (!id) throw new Error('Missing model')
@@ -37,12 +42,21 @@ async function selectModel({ base, key, model }) {
 }
 
 // Gateways may route a requested alias to another model. Read the public model
-// field from the response (SSE or JSON), not a model's self-description.
+// field from the response (SSE or JSON), not a model's self-description. Responses
+// events nest this field under `response.model`.
 function observeModel(response, models) {
-  function record(data) {
+  let provisionalModel
+  function record(data, streaming = false) {
     try {
-      const { model } = JSON.parse(data)
+      const payload = JSON.parse(data)
+      const model = payload?.response?.model ?? payload?.model
       if (typeof model === 'string' && model.trim()) {
+        // A gateway may echo an alias until it reports the final route on completion.
+        if (streaming && payload.response && payload.type !== 'response.completed') {
+          provisionalModel = model.trim()
+          return false
+        }
+        provisionalModel = undefined
         models.add(model.trim())
         return true
       }
@@ -56,9 +70,14 @@ function observeModel(response, models) {
     const lines = createInterface({ input: response })
     lines.on('error', () => {}) // The forwarding stream handles network errors.
     const onLine = (line) => {
-      if (line.startsWith('data:') && record(line.slice(5))) lines.off('line', onLine)
+      if (line.startsWith('data:') && line.includes('"model"') && record(line.slice(5), true)) {
+        lines.off('line', onLine)
+      }
     }
     lines.on('line', onLine)
+    lines.once('close', () => {
+      if (provisionalModel) models.add(provisionalModel)
+    })
     return
   }
 
@@ -81,21 +100,31 @@ function modelLabel(models, requested) {
   return `${models.size ? 'Model' : 'Requested model'}: ${ids.join(', ')}`
 }
 
+class ProviderHttpError extends Error {
+  constructor(statuses) {
+    super(`Provider HTTP ${statuses.join(', ')}`)
+    this.name = 'ProviderHttpError'
+  }
+}
+
 // Auto Fix runs shell tools. Keep provider credentials out of their environment,
-// command lines, OpenCode config and working tree. Only forward chat completions
-// to the selected endpoint for the lifetime of this pass, without redirects.
-async function withEndpoint({ base, key }, run) {
+// command lines, OpenCode config and working tree. Forward only the selected API
+// protocol to the endpoint for the lifetime of this pass, without redirects.
+async function withEndpoint({ base, key }, mode, run) {
+  const path = mode === 'responses' ? '/responses' : '/chat/completions'
   const models = new Set()
+  const failureStatuses = new Set()
   const server = createServer((req, res) => {
-    if (req.method !== 'POST' || req.url !== '/chat/completions') {
+    if (req.method !== 'POST' || req.url !== path) {
       res.writeHead(404).end()
       return
     }
-    const upstream = https.request(`${base}/chat/completions`, {
+    const upstream = https.request(`${base}${path}`, {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
     })
     upstream.on('response', (response) => {
+      if (response.statusCode >= 300) failureStatuses.add(response.statusCode)
       res.writeHead(response.statusCode, {
         'content-type': response.headers['content-type'] || 'application/json',
       })
@@ -112,6 +141,10 @@ async function withEndpoint({ base, key }, run) {
   try {
     const text = await run(`http://127.0.0.1:${server.address().port}`)
     return { text, models }
+  } catch (error) {
+    if (failureStatuses.size)
+      throw new ProviderHttpError([...failureStatuses].sort((a, b) => a - b))
+    throw error
   } finally {
     server.close()
     server.closeAllConnections()
@@ -158,15 +191,17 @@ Issue: ${title}
 ${body ?? ''}`
 }
 
-async function runAgent(mode, event, baseURL, id) {
+async function runAgent(mode, event, baseURL, id, apiMode) {
+  const responses = apiMode === 'responses'
   const config = {
     enabled_providers: ['plweb'],
     model: 'plweb/selected',
     small_model: 'plweb/selected',
     provider: {
       plweb: {
-        npm: '@ai-sdk/openai-compatible',
-        options: { baseURL },
+        npm: responses ? '@ai-sdk/openai' : '@ai-sdk/openai-compatible',
+        // The OpenAI SDK requires a key. Only the proxy has the real credential.
+        options: responses ? { baseURL, apiKey: 'local-proxy' } : { baseURL },
         models: { selected: { id } },
       },
     },
@@ -240,18 +275,23 @@ export async function runPasses(mode, event, slots, run = runAgent) {
     console.log(`OpenCode ${mode}: group ${slot}`)
     let stage = 'endpoint validation or model discovery'
     try {
+      const apiMode = provider.mode ?? 'chat'
+      if (apiMode !== 'chat' && apiMode !== 'responses') throw new Error('Unsupported API mode')
       const model = await selectModel(provider)
       stage = 'OpenCode execution'
-      const { text, models } = await withEndpoint(provider, (url) => run(mode, event, url, model))
+      const { text, models } = await withEndpoint(provider, apiMode, (url) =>
+        run(mode, event, url, model, apiMode),
+      )
       const label = `Group ${slot} · ${modelLabel(models, model)}`.replaceAll(provider.key, '***')
       // Leave room for all passes in GitHub's 65,536-character body limit.
       const limit = Math.floor(65000 / slots.length) - label.length
       const answer = text.replaceAll(provider.key, '***')
       const summary = answer.length > limit ? `${answer.slice(0, limit)}…` : answer
       reports.push({ label, summary })
-    } catch {
+    } catch (error) {
       // Never log provider responses, CLI output or errors that may contain credentials.
-      console.warn(`::warning::OpenCode group ${slot} failed during ${stage}.`)
+      const detail = error instanceof ProviderHttpError ? ` (${error.message})` : ''
+      console.warn(`::warning::OpenCode group ${slot} failed during ${stage}${detail}.`)
       failed.push(slot)
     }
   }

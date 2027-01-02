@@ -88,9 +88,12 @@ In **Settings → Secrets and variables → Actions**, configure up to three ind
 
 | Setting | Where | Value |
 |---|---|---|
-| `OPENCODE_BASE_URL_N` | Repository secret or variable (secret wins) | HTTPS API root, e.g. `https://api.example.com/v1`, not the full chat URL |
+| `OPENCODE_BASE_URL_N` | Repository secret or variable (secret wins) | HTTPS API root, e.g. `https://api.example.com/v1`, without `/chat/completions` or `/responses` |
 | `OPENCODE_API_KEY_N` | Repository secret | API key, without `Bearer ` |
 | `OPENCODE_MODEL_N` | Repository variable, optional | Provider's exact model ID, e.g. `vendor/model`. If omitted, the first ID from `GET <base>/models` is used. Set this explicitly if discovery is unavailable or the first model cannot use tools. |
+| `OPENCODE_API_MODE_N` | Repository variable, optional | `chat` (default) for OpenAI Chat Completions or `responses` for the OpenAI Responses API. |
+
+Choose the protocol for each endpoint, not by model name. For example, if pirten uses `openai-responses` for group 2, set `OPENCODE_API_MODE_2=responses`. Leave Chat Completions groups unset. If a pass fails, check its group number and any upstream HTTP status codes in the workflow warnings; response bodies are not logged.
 
 Every complete URL/key pair runs in numeric order, even after a successful pass. Missing pairs are skipped. Without any pairs, both workflows succeed silently without installing OpenCode, commenting or opening a PR. There is no built-in model fallback. Use only trusted endpoints: each receives project context and can incur usage charges.
 
