@@ -21,12 +21,15 @@ jobs:
           OPENCODE_BASE_URL_1: ${{ secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1 }}
           OPENCODE_API_KEY_1: ${{ secrets.OPENCODE_API_KEY_1 }}
           OPENCODE_MODEL_1: ${{ vars.OPENCODE_MODEL_1 }}
+          OPENCODE_API_MODE_1: ${{ vars.OPENCODE_API_MODE_1 }}
           OPENCODE_BASE_URL_2: ${{ secrets.OPENCODE_BASE_URL_2 || vars.OPENCODE_BASE_URL_2 }}
           OPENCODE_API_KEY_2: ${{ secrets.OPENCODE_API_KEY_2 }}
           OPENCODE_MODEL_2: ${{ vars.OPENCODE_MODEL_2 }}
+          OPENCODE_API_MODE_2: ${{ vars.OPENCODE_API_MODE_2 }}
           OPENCODE_BASE_URL_3: ${{ secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3 }}
           OPENCODE_API_KEY_3: ${{ secrets.OPENCODE_API_KEY_3 }}
           OPENCODE_MODEL_3: ${{ vars.OPENCODE_MODEL_3 }}
+          OPENCODE_API_MODE_3: ${{ vars.OPENCODE_API_MODE_3 }}
         run: |
           for n in 1 2 3; do
             url=OPENCODE_BASE_URL_$n key=OPENCODE_API_KEY_$n

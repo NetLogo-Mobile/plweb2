@@ -84,13 +84,18 @@ Playwright CI installs the Pixi environment with `--locked` and runs `pixi run -
 
 ### Configure OpenCode review and Auto Fix
 
-In **Settings → Secrets and variables → Actions**, configure up to three independent OpenAI-compatible endpoints. Replace `N` with `1`, `2` or `3`:
+In **Settings → Secrets and variables → Actions**, configure up to three independent API endpoints. Replace `N` with `1`, `2` or `3`:
 
 | Setting | Where | Value |
 |---|---|---|
-| `OPENCODE_BASE_URL_N` | Repository secret or variable (secret wins) | HTTPS API root, e.g. `https://api.example.com/v1`, not the full chat URL |
+| `OPENCODE_BASE_URL_N` | Repository secret or variable (secret wins) | HTTPS API root, e.g. `https://api.example.com/v1`, without `/chat/completions` or `/responses` |
 | `OPENCODE_API_KEY_N` | Repository secret | API key, without `Bearer ` |
 | `OPENCODE_MODEL_N` | Repository variable, optional | Provider's exact model ID, e.g. `vendor/model`. If omitted, the first ID from `GET <base>/models` is used. Set this explicitly if discovery is unavailable or the first model cannot use tools. |
+| `OPENCODE_API_MODE_N` | Repository variable, optional | `chat` for OpenAI Chat Completions, `responses` for OpenAI Responses, or `gemini` for native Gemini. Defaults to `chat` except for roots ending in `/v1beta`, which default to `gemini`. |
+
+Choose the protocol for each endpoint, not by model name. Include the API version in the root (typically `/v1` for OpenAI or `/v1beta` for Gemini). Explicit mode settings take precedence. The runner never appends another version or tries other protocols after a rejection. Gemini uses the `x-goog-api-key` header and a model ID such as `gemini-example`, not a full generation URL.
+
+For example, for a pirten group using `openai-responses`, set `OPENCODE_API_MODE_2=responses` if it is group 2. The endpoint must accept HTTPS POST requests from GitHub Actions; a working WebSocket client alone does not establish that. Check the group and upstream HTTP status in workflow warnings on failure. Response bodies are not logged.
 
 Every complete URL/key pair runs in numeric order, even after a successful pass. Missing pairs are skipped. Without any pairs, both workflows succeed silently without installing OpenCode, commenting or opening a PR. There is no built-in model fallback. Use only trusted endpoints: each receives project context and can incur usage charges.
 
