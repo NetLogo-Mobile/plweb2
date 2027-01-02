@@ -1,35 +1,40 @@
 {
-  "version": 1,
   "skills": {
     "code-review-skill": {
-      "source": "awesome-skills/code-review-skill",
-      "sourceType": "github",
+      "commit": "4850184dfd7765ea7b3c5c4e9b6cf8e0815ee7cb",
+      "computedHash": "f2725b0f6247a5cfc876198c64c9b14a06edc733f57d1007cbfe37c6bcca5d93",
       "skillPath": "SKILL.md",
-      "computedHash": "56ffac36c171dd1289ff9d732c5f0249180ed0c905a5fc355257e92703bc4c38"
+      "source": "awesome-skills/code-review-skill",
+      "sourceType": "github"
     },
     "plweb-skill": {
-      "source": "Netlogo-Mobile/plweb-skill",
-      "sourceType": "github",
+      "commit": "e426df4bcd775b75085e7dea623941487cf15641",
+      "computedHash": "c625788d089a800690394f9533db7ef31c4d005fe6e79659eab27c7b573cfaf6",
       "skillPath": "SKILL.md",
-      "computedHash": "76927042aeb2a7629fa690b2f9cb86e49b3d7e63fd7c790f535eb18e995860d9"
+      "source": "Netlogo-Mobile/plweb-skill",
+      "sourceType": "github"
     },
     "vue-best-practices": {
-      "source": "vuejs-ai/skills",
-      "sourceType": "github",
+      "commit": "198f0cd8f7f9c0a3d9b566ccc16de6677519ee78",
+      "computedHash": "2b4ee45c8b9d77d99896c510ca1c0ecb56914b7bdda84dcbd872f3941d3b9f54",
       "skillPath": "skills/vue-best-practices/SKILL.md",
-      "computedHash": "3df585ad31aec78fe55c56c1411262737e6b231677a3153dec512a882fde80cd"
+      "source": "vuejs-ai/skills",
+      "sourceType": "github"
     },
     "vue-debug-guides": {
-      "source": "vuejs-ai/skills",
-      "sourceType": "github",
+      "commit": "198f0cd8f7f9c0a3d9b566ccc16de6677519ee78",
+      "computedHash": "ede183882859cc9abf9425590a8adc66823879dd70484d0ea197cfcf6b3fbba4",
       "skillPath": "skills/vue-debug-guides/SKILL.md",
-      "computedHash": "fa7b31c32a6717ae47cd2ea208773e27536225ad053a564effe656bf927fe9ef"
+      "source": "vuejs-ai/skills",
+      "sourceType": "github"
     },
     "vue-router-best-practices": {
-      "source": "vuejs-ai/skills",
-      "sourceType": "github",
+      "commit": "198f0cd8f7f9c0a3d9b566ccc16de6677519ee78",
+      "computedHash": "6618c4b95765c4777de9d1d6500b372836c73ecc5ad0f4134ac65f71fb06513f",
       "skillPath": "skills/vue-router-best-practices/SKILL.md",
-      "computedHash": "f0745ed318c113e592ab4a9ded57ceadd0db2edab00cdb46b216c83f5ce0799e"
+      "source": "vuejs-ai/skills",
+      "sourceType": "github"
     }
-  }
+  },
+  "version": 2
 }

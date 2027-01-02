@@ -1,5 +1,6 @@
 const sysConfig = {
   version: __APP_VERSION__,
+  buildDate: __BUILD_DATE__,
   buildHash: __BUILD_HASH__,
   contributorsMain: [
     {
