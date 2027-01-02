@@ -9,48 +9,12 @@ import storageManager from '@storage/index'
 import { isLoggedIn } from '@services/session.ts'
 import { showMessage } from '@popup/naiveui'
 import type { DirectiveBinding } from 'vue'
+import { registerPWA } from '@services/pwa.ts'
 import 'highlight.js/styles/github.css'
-import { registerSW } from 'virtual:pwa-register'
 
-if (typeof __ELECTRON__ === 'undefined') {
-  const PWA_UPDATE_CHECK_INTERVAL = 60 * 60 * 1000
-
-  registerSW({
-    immediate: true,
-    onRegisteredSW(_swScriptUrl, registration) {
-      if (!registration) return
-
-      const checkForUpdate = () => {
-        if (!navigator.onLine) return
-        registration.update().catch((error) => {
-          window.$ErrorLogger?.captureError({
-            type: 'custom',
-            message: 'Failed to check for PWA update',
-            context: { error },
-          })
-        })
-      }
-
-      checkForUpdate()
-      window.setInterval(checkForUpdate, PWA_UPDATE_CHECK_INTERVAL)
-      window.addEventListener('online', checkForUpdate)
-      window.addEventListener('focus', checkForUpdate)
-      document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') checkForUpdate()
-      })
-    },
-  })
+if (import.meta.env.PROD && typeof __ELECTRON__ === 'undefined' && navigator.serviceWorker) {
+  registerPWA(navigator.serviceWorker)
 }
-
-// Skip the initial controllerchange after service-worker installation; reload on subsequent updates.
-let swControllerChanged = false
-navigator.serviceWorker?.addEventListener('controllerchange', () => {
-  if (!swControllerChanged) {
-    swControllerChanged = true
-    return
-  }
-  window.location.reload()
-})
 
 const app = createApp(App)
 app.use(router)
