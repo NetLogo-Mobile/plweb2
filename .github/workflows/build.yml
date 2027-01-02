@@ -34,7 +34,13 @@ jobs:
       - name: Run ESLint
         run: npm run eslint
 
+      - name: Select production editor models
+        id: models
+        run: node scripts/production-editor-models.mjs
+
       - name: Build project
+        env:
+          MODEL_BASE_URL: ${{ steps.models.outputs.base }}
         run: npm run build -- --mode production
 
       - name: Require a non-empty site
