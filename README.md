@@ -102,7 +102,7 @@ Every complete URL/key pair runs in numeric order, even after a successful pass.
 Both agents are prompted to batch independent tools and finish without asking questions. Results identify each group's model using the API response, or explicitly label the requested ID if the endpoint does not report one.
 
 - **Review:** opening or updating a same-repository PR produces one comment with the successful reviews. Each pass targets 100 turns or fewer. Forks are skipped. If all configured passes fail, the check fails without a comment.
-- **Auto Fix:** applying the `autofix` label to an issue runs the same sequence on one working tree. Subsequent passes refine the existing changes. Agents are asked to leave browser tests to CI. Only label issues you have reviewed: the coding agent can execute commands. If all passes succeed and there are changes, the workflow opens one PR and comments on the issue with its link and the model list. The repository must allow GitHub Actions to create PRs.
+- **Auto Fix:** applying the `autofix` label to an issue runs the same sequence on one working tree. Subsequent passes refine the existing changes. Agents are asked to leave browser tests to CI. Only label issues you have reviewed: the coding agent can execute commands. A failed group's partial edits are discarded and the next configured group runs from the last successful state; if at least one group succeeds and there are changes, the workflow opens one PR and comments on the issue with its link and the model list. If every configured group fails, no PR is opened. The repository must allow GitHub Actions to create PRs.
 
 ## Project structure & interfaces
 

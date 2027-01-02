@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, validateHeaderValue } from 'node:http'
@@ -141,9 +141,33 @@ async function withEndpoint({ base, key }, mode, model, run) {
       res.writeHead(404).end()
       return
     }
+    // Gateways identify the coding client by its headers (for example User-Agent).
+    // Preserve them, replacing the proxy's own credentials with the configured key.
+    const forwarded = { ...req.headers }
+    const connectionFields = (req.headers.connection ?? '').toLowerCase().split(',')
+    for (const name of [
+      ...connectionFields.map((field) => field.trim()),
+      'host',
+      'content-length',
+      'connection',
+      'keep-alive',
+      'proxy-connection',
+      'te',
+      'trailer',
+      'transfer-encoding',
+      'upgrade',
+      'accept-encoding',
+      'authorization',
+      'proxy-authorization',
+      'cookie',
+      'x-api-key',
+      'x-goog-api-key',
+    ]) {
+      delete forwarded[name]
+    }
     const upstream = https.request(`${base}${req.url}`, {
       method: 'POST',
-      headers: { ...credentials(mode, key), 'content-type': 'application/json' },
+      headers: { ...forwarded, ...credentials(mode, key), 'content-type': 'application/json' },
     })
     upstream.on('response', (response) => {
       if (response.statusCode >= 300) failureStatuses.add(response.statusCode)
@@ -288,12 +312,40 @@ async function runAgent(mode, event, baseURL, id, apiMode) {
   return text.trim()
 }
 
-export async function runPasses(mode, event, slots, run = runAgent) {
+export function gitWorktree(cwd) {
+  const git = (args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim()
+  const head = () => git(['rev-parse', 'HEAD'])
+  return {
+    snapshot() {
+      git(['add', '-A'])
+      return { head: head(), tree: git(['write-tree']) }
+    },
+    verify(snapshot) {
+      if (head() !== snapshot.head) throw new Error('Auto Fix changed HEAD')
+    },
+    restore(snapshot) {
+      // A complete tree, not an overlay checkout: successful deletions stay deleted.
+      git(['reset', '--hard', snapshot.head])
+      git(['clean', '-fd'])
+      git(['read-tree', '--reset', '-u', snapshot.tree])
+    },
+  }
+}
+
+export async function runPasses(
+  mode,
+  event,
+  slots,
+  run = runAgent,
+  worktree = gitWorktree(process.cwd()),
+) {
   const reports = []
   const failed = []
   for (const provider of slots) {
     const { slot } = provider
     console.log(`OpenCode ${mode}: group ${slot}`)
+    // A failed fix pass must not leave partial edits behind for a fallback group.
+    const snapshot = mode === 'fix' ? worktree.snapshot() : null
     let stage = 'endpoint validation or model discovery'
     try {
       const apiMode = provider.mode ?? 'chat'
@@ -303,6 +355,7 @@ export async function runPasses(mode, event, slots, run = runAgent) {
       const { text, models } = await withEndpoint(provider, apiMode, model, (url) =>
         run(mode, event, url, model, apiMode),
       )
+      if (mode === 'fix') worktree.verify(snapshot)
       const label = `Group ${slot} · ${modelLabel(models, model)}`.replaceAll(provider.key, '***')
       // Leave room for all passes in GitHub's 65,536-character body limit.
       const limit = Math.floor(65000 / slots.length) - label.length
@@ -314,10 +367,12 @@ export async function runPasses(mode, event, slots, run = runAgent) {
       const detail = error instanceof ProviderHttpError ? ` (${error.message})` : ''
       console.warn(`::warning::OpenCode group ${slot} failed during ${stage}${detail}.`)
       failed.push(slot)
+      if (mode === 'fix') worktree.restore(snapshot)
     }
   }
-  // Never publish an unfinished fix left in the shared working tree by a failed pass.
-  if (failed.length && (mode === 'fix' || !reports.length)) {
+  // Later groups are the fallback: continue after a failed group and only fail the
+  // whole run when no configured group produced a result.
+  if (failed.length && !reports.length) {
     throw new Error(`OpenCode failed for group(s): ${failed.join(', ')}`)
   }
   if (!reports.length) return null
