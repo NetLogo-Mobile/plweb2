@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import test from 'node:test'
 import { routes } from './session.mjs'
 import { affectedViews, webChanges } from './plan.mjs'
-import { SCREENS } from './screens.mjs'
+import { SCREENS, routeFor, screensFor } from './screens.mjs'
 
 const view = (name) => `src/views/${name}.tsx`
 const router = 'src/router/index.ts'
@@ -70,4 +70,30 @@ test('every routed view has a concrete, non-redirecting URL for preview', () => 
   const names = Array.from(source.matchAll(/views\/(\w+)\.tsx/g), ([, name]) => name)
   assert.deepEqual(Object.keys(routes).sort(), names.sort())
   for (const path of Object.values(routes)) assert.match(path, /^\/[^:]*$/)
+})
+
+test('only two friend filters and signed-in owner previews alongside public profiles', () => {
+  const shots = affectedViews(['src/views/Profile.module.css'], graph).flatMap(screensFor)
+  const paths = { Profile: '/u/author', Friends: '/f' }
+  const session = { user: { ID: 'self' } }
+  assert.deepEqual(
+    shots.map((s) => s.id),
+    [
+      'Profile',
+      'Profile-comments',
+      'Profile-followers',
+      'Profile-own',
+      'Profile-basic',
+      'Profile-security',
+    ],
+  )
+  for (const [i, shot] of shots.entries()) {
+    assert.equal(routeFor(shot, paths, session), i < 3 ? '/u/author' : '/u/self')
+    assert.equal(routeFor(shot, paths, null), i < 3 ? '/u/author' : null)
+  }
+  assert.deepEqual(
+    screensFor('Friends').map((s) => s.id),
+    ['Friends-editors', 'Friends-blocked'],
+  )
+  for (const shot of screensFor('Friends')) assert.equal(routeFor(shot, paths, null), null)
 })

@@ -30,6 +30,7 @@ jobs:
       exclude: ${{ steps.plan.outputs.exclude }}
       version: ${{ steps.plan.outputs.version }}
       editor: ${{ steps.editor.outputs.artifact-id }}
+      portal: ${{ steps.portal.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,6 +67,17 @@ jobs:
 
       - name: Build and type-check production bundle once
         run: pixi run --locked build
+
+      - name: Share the production portal with Chromium
+        id: portal
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: portal-${{ github.run_attempt }}
+          path: |
+            dist/
+            !dist/circuit-editor/**
+          if-no-files-found: error
+          retention-days: 1
 
       - name: Share the editor runtime with browser jobs
         id: editor
@@ -129,6 +141,31 @@ jobs:
           path: scripts/tests/reports/
           if-no-files-found: error
           retention-days: 7
+
+      # Exercise the production worker even if a live-backend spec failed.
+      - name: Check out the published PWA (38b98fe)
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        uses: actions/checkout@v4
+        with:
+          ref: 7e2c3fce7b8220e6b87f8ff44d023925bc67c91c
+          path: .pwa-release
+          sparse-checkout: assets
+          persist-credentials: false
+
+      - name: Download this build's portal
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.portal }}
+          merge-multiple: true
+          path: dist
+
+      - name: Verify PWA upgrade, controlled tabs and offline navigation
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        timeout-minutes: 3
+        env:
+          HOME: /root
+        run: node scripts/pwa-upgrade.mjs
 
   # Preserve the existing check name even when the matrix changes size.
   test:

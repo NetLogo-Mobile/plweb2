@@ -13,7 +13,7 @@ import styles from './list.module.css'
 const pageSize = 24
 
 function useRelations(
-  props: { userid: string; type: number; query: string; active: boolean },
+  props: { userid: string; type: number; query: string; active: boolean; profile: boolean },
   onSessionChanged: () => void,
 ) {
   const loading = ref(false)
@@ -28,12 +28,11 @@ function useRelations(
   // and retry callbacks even if the same category has since become active again.
   function current(requestRevision: number, prefetch = false) {
     if (disposed || (!prefetch && !props.active) || revision !== requestRevision) return false
-    if (
-      isLoggedIn() &&
-      getSession()?.token === token &&
-      storageManager.getObj('userInfo').value?.ID === props.userid
-    )
-      return true
+    // A public profile belongs to the viewed user, but its relation flags belong to the viewer.
+    if (getSession()?.token === token) {
+      if (props.profile) return [0, 1].includes(props.type)
+      if (isLoggedIn() && storageManager.getObj('userInfo').value?.ID === props.userid) return true
+    }
     onSessionChanged()
     return false
   }
@@ -54,7 +53,7 @@ function useRelations(
           Query: props.query,
         },
         // Never repeat a personal query as a guest or under a subsequent login.
-        { skipAuthRetry: true },
+        { skipAuthRetry: !props.profile },
       ).catch(() => ({ Status: 0, Message: 'Network.Offline', Data: null }))
       if (!current(requestRevision, prefetch)) return
       if (result.Status !== 200) {
@@ -80,7 +79,7 @@ function useRelations(
     () => props.active,
     (active, previous) => {
       // A visitor can sign in on Home after the Friends login prompt.
-      if (!active && previous === undefined && props.type === 1) {
+      if (!props.profile && !active && previous === undefined && props.type === 1) {
         void handleLoad(true)
       } else if (!active) {
         revision++
@@ -102,6 +101,7 @@ export default defineComponent({
     type: { type: Number, required: true },
     query: { type: String, default: '' },
     active: { type: Boolean, default: true },
+    profile: Boolean,
     cols: Number,
   },
   emits: ['sessionChanged'],
@@ -111,10 +111,11 @@ export default defineComponent({
       emit('sessionChanged'),
     )
 
-    window.$Logger.logPageView({
-      pageLink: `/Social/Friends/${props.type}/`,
-      timeStamp: Date.now(),
-    })
+    if (!props.profile)
+      window.$Logger.logPageView({
+        pageLink: `/Social/Friends/${props.type}/`,
+        timeStamp: Date.now(),
+      })
 
     return () => (
       <InfiniteScroll
@@ -125,9 +126,11 @@ export default defineComponent({
         v-slots={{
           default: ({ items: visibleItems }: { items: unknown[] }) => (
             <div class={styles.content} aria-busy={loading.value}>
-              <NGrid cols={props.cols || 2}>
-                {(visibleItems as RelationList[]).map(({ User, Relation }) => (
-                  <NGi key={User?.ID}>{User && <UserItem user={User} relation={Relation} />}</NGi>
+              <NGrid cols={props.profile ? '1 350:2' : props.cols || 2} responsive="self">
+                {(visibleItems as RelationList[]).map(({ User, Relation, Statistic }) => (
+                  <NGi key={User?.ID}>
+                    {User && <UserItem user={User} relation={Relation} statistic={Statistic} />}
+                  </NGi>
                 ))}
               </NGrid>
               <div class={styles.status} role="status">

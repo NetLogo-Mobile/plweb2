@@ -41,6 +41,17 @@
   font-size: 1.5em;
   margin: 5px;
   text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.id {
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: #666;
+  font-size: 0.8em;
+  overflow-wrap: anywhere;
+  cursor: pointer;
 }
 
 .snt {

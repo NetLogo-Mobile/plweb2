@@ -12,18 +12,14 @@ import { NTabs, NTabPane, NInput } from 'naive-ui'
 import { useI18n } from 'vue-i18n'
 import { getData } from '@services/api/getData.ts'
 import { showApiError } from '@popup/index.ts'
-import { isLoggedIn, isLoginRequired } from '@services/session.ts'
+import { getSession, isLoggedIn, isLoginRequired } from '@services/session.ts'
 import Emitter from '@services/eventEmitter.ts'
 import { removeToken } from '@services/utils.ts'
 import storageManager from '@services/storage'
 import postComment from '@services/postComment.ts'
 import { copyText, getCoverUrl, getUserUrl, getPath } from '@services/utils.ts'
 import showActionSheet from '@popup/actionSheet.ts'
-import {
-  changeAvatar,
-  AVATAR_FILE_SIZE_EXCEEDED,
-  AVATAR_FILE_TYPE_INVALID,
-} from '@services/changeAvatar.ts'
+import ProfileAccount from './ProfileAccount'
 import { showMessage } from '@popup/naiveui'
 import type {
   CommentResult,
@@ -31,7 +27,7 @@ import type {
   Summary,
   UserInfo,
 } from '@services/../pl-serve-type-main/type/main'
-import Tag from '../components/utils/TagLarger.tsx'
+import FriendsList from '../components/friends/list'
 import MessageList from '../components/messages/MessageList.tsx'
 import Block from '../components/blocks/Block.tsx'
 import BiLayout from '../layout/BiLayout.tsx'
@@ -105,8 +101,33 @@ export default defineComponent({
     const replyID = ref('')
     // App keys cached page instances by full route, keeping this flag scoped to one profile.
     const isOwnProfile = ref(false)
-    const avatarChanging = ref(false)
     const selectedTab = ref('Intro')
+    const relationType = ref<0 | 1>(0)
+    const relationVersion = ref(0)
+
+    function relationLabel(type: 0 | 1) {
+      const stats = userData.value.Statistic
+      return type === 0
+        ? t('profile.fans', { count: stats.FollowerCount })
+        : t('profile.follows', { count: stats.FollowingCount })
+    }
+
+    function renderRelationButton(type: 0 | 1) {
+      return (
+        <button
+          type="button"
+          class={styles.relationButton}
+          aria-pressed={selectedTab.value === 'Relations' && relationType.value === type}
+          onClick={() => {
+            relationType.value = type
+            selectedTab.value = 'Relations'
+          }}
+        >
+          {relationLabel(type)}
+        </button>
+      )
+    }
+
     const defaultCoverUrl = getPath('/@base/assets/messages/Experiment-Default.png')
     const defaultAvatarUrl = getPath('/@base/assets/user/default-avatar.png')
     const coverUrl = ref(defaultCoverUrl)
@@ -187,8 +208,7 @@ export default defineComponent({
           },
         }
 
-        const currentUser = storageManager.getObj('userInfo').value
-        if (currentUser && currentUser.ID === userId) isOwnProfile.value = true
+        syncOwner()
 
         coverUrl.value = statistic.Cover ? getCoverUrl(statistic.Cover) : getUserUrl(User)
         window.$Logger.logPageView({
@@ -200,19 +220,44 @@ export default defineComponent({
       }
     }
 
+    let relationToken = getSession()?.token
+    function syncOwner() {
+      const token = getSession()?.token
+      if (token !== relationToken) {
+        relationToken = token
+        relationVersion.value++
+      }
+      isOwnProfile.value =
+        isCurrentProfile() &&
+        userData.value.User.ID === initialUserId &&
+        isLoggedIn() &&
+        storageManager.getObj('userInfo').value?.ID === initialUserId
+    }
+
     function handleUserLogin() {
+      syncOwner()
       if (!awaitingLogin || !isCurrentProfile() || !isLoggedIn()) return
       void fetchProfile()
     }
 
     Emitter.on('userLogin', handleUserLogin)
-    onUnmounted(() => Emitter.off('userLogin', handleUserLogin))
+    Emitter.on('userLogout', syncOwner)
+    window.addEventListener('storage', syncOwner)
+    window.addEventListener('focus', syncOwner)
+    onUnmounted(() => {
+      Emitter.off('userLogin', handleUserLogin)
+      Emitter.off('userLogout', syncOwner)
+      window.removeEventListener('storage', syncOwner)
+      window.removeEventListener('focus', syncOwner)
+    })
 
     onDeactivated(() => {
       isActive.value = false
+      syncOwner()
     })
     onActivated(() => {
       isActive.value = true
+      syncOwner()
       if (awaitingLogin) handleUserLogin()
     })
 
@@ -273,7 +318,6 @@ export default defineComponent({
         { label: t('profile.copyInternalLink') },
         { label: t('profile.copyExternalLink') },
       ]
-      if (isOwnProfile.value) list.push({ label: t('profile.changeAvatar') })
 
       showActionSheet(list, (idx) => {
         if (idx === 0) {
@@ -284,53 +328,8 @@ export default defineComponent({
           void copy(
             `<external=${window.location.href}>${userData.value.User.Nickname}[web]</external>`,
           )
-        } else if (idx === 3) {
-          pickAvatar()
         }
       })
-    }
-
-    function pickAvatar() {
-      if (avatarChanging.value) return
-      const input = document.createElement('input')
-      input.type = 'file'
-      input.accept = 'image/jpeg, image/png, image/webp'
-      avatarChanging.value = true
-
-      const resetIfDismissed = () => {
-        window.removeEventListener('focus', resetIfDismissed)
-        if (!input.files?.length) avatarChanging.value = false
-      }
-      window.addEventListener('focus', resetIfDismissed)
-      input.onchange = async (event: Event) => {
-        const target = event.target
-        const file = target instanceof HTMLInputElement ? target.files?.[0] : undefined
-        if (!file) return
-
-        const loading = showMessage('loading', t('ui.messages.loading'), { duration: 30000 })
-        try {
-          const updatedUser = await changeAvatar(file)
-          userData.value.User = { ...userData.value.User, ...updatedUser }
-          coverUrl.value = userData.value.Statistic.Cover
-            ? getCoverUrl(userData.value.Statistic.Cover)
-            : getUserUrl(userData.value.User)
-          showMessage('success', t('ui.messages.avatarUploadSuccess'), { duration: 2000 })
-        } catch (error) {
-          const message = error instanceof Error ? error.message : ''
-          if (message === AVATAR_FILE_TYPE_INVALID) {
-            showMessage('error', t('ui.messages.avatarFileTypeInvalid'), { duration: 3000 })
-          } else if (message === AVATAR_FILE_SIZE_EXCEEDED) {
-            showMessage('error', t('ui.messages.avatarFileSizeExceeded'), { duration: 3000 })
-          } else {
-            showMessage('error', t('ui.messages.avatarUploadFailed'), { duration: 2000 })
-          }
-          if (!message.startsWith('Avatar.File.')) console.error('Change avatar failed', error)
-        } finally {
-          loading.destroy()
-          avatarChanging.value = false
-        }
-      }
-      input.click()
     }
 
     function renderSettingsButton(className: 'settingsBtnHeader' | 'settingsBtnPortrait') {
@@ -365,7 +364,7 @@ export default defineComponent({
     function renderLeft() {
       return (
         <div
-          class={[styles.cover, 'cover', styles.profileDiv]}
+          class={[styles.cover, isOwnProfile.value && styles.ownCover, 'cover', styles.profileDiv]}
           style={{
             backgroundImage: `url(${coverUrl.value}), url(${userData.value.Statistic.Cover ? defaultCoverUrl : defaultAvatarUrl})`,
             backgroundRepeat: 'no-repeat',
@@ -396,16 +395,10 @@ export default defineComponent({
             <div class={styles.profileRole}>
               {t(`profile.roles.${userData.value.User.Verification || 'user'}`)}
             </div>
-            <Tag
-              category="User"
-              tag={t('profile.fans', { count: userData.value.Statistic.FollowerCount })}
-            />
-            <Tag
-              category="User"
-              tag={t('profile.follows', { count: userData.value.Statistic.FollowingCount })}
-            />
+            {renderRelationButton(1)}
+            {renderRelationButton(0)}
           </div>
-          {userData.value.Statistic?.Cover && (
+          {userData.value.Statistic?.Cover?.ID && (
             <div class={[styles.coverProject, 'coverProject', 'coverBottom', styles.profileDiv]}>
               <RouterLink
                 to={`/experimentSummary/${userData.value.Statistic.Cover.Category}/${userData.value.Statistic.Cover.ID}`}
@@ -423,6 +416,15 @@ export default defineComponent({
                 </p>
               </RouterLink>
             </div>
+          )}
+          {isOwnProfile.value && (
+            <ProfileAccount
+              user={userData.value.User}
+              onUpdated={(user) => {
+                userData.value.User = user
+                if (!userData.value.Statistic.Cover?.ID) coverUrl.value = getUserUrl(user)
+              }}
+            />
           )}
         </div>
       )
@@ -493,6 +495,17 @@ export default defineComponent({
                   />
                 </div>
               </div>
+            </NTabPane>
+            <NTabPane name="Relations" tab={relationLabel(relationType.value)}>
+              {profileUserId.value && isActive.value && (
+                <FriendsList
+                  key={`${relationType.value}:${relationVersion.value}`}
+                  profile
+                  userid={profileUserId.value}
+                  type={relationType.value}
+                  onSessionChanged={syncOwner}
+                />
+              )}
             </NTabPane>
           </NTabs>
         </div>

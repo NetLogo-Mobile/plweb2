@@ -1,9 +1,9 @@
 /// <reference lib="webworker" />
 
-import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching'
-import { clientsClaim } from 'workbox-core'
+import { matchPrecache, precacheAndRoute } from 'workbox-precaching'
+import { clientsClaim, setCacheNameDetails } from 'workbox-core'
 import { registerRoute } from 'workbox-routing'
-import { CacheFirst } from 'workbox-strategies'
+import { CacheFirst, StaleWhileRevalidate } from 'workbox-strategies'
 import { ExpirationPlugin } from 'workbox-expiration'
 
 declare let self: ServiceWorkerGlobalScope
@@ -12,10 +12,71 @@ const DEFAULT_AVATAR_URL = `${import.meta.env.BASE_URL}assets/user/default-avata
 const DEFAULT_COVER_URL = `${import.meta.env.BASE_URL}assets/messages/Experiment-Default.png`
 const STATIC_IMAGE_CACHE = 'static-images-v1'
 
-precacheAndRoute(self.__WB_MANIFEST)
-cleanupOutdatedCaches()
+const scope = self.registration.scope
+const manifest = self.__WB_MANIFEST
+const shell = manifest.find(
+  (entry) => typeof entry !== 'string' && entry.url.startsWith('pwa-shell-'),
+)
+if (!shell || typeof shell === 'string' || !shell.integrity)
+  throw new Error('Missing verified shell')
+const { url: shellUrl, integrity } = shell
+
+// An older install could have cached yesterday's HTML under today's revision.
+// Only retire our exact legacy precache after the replacement has installed.
+setCacheNameDetails({ precache: 'precache-plweb-v3' })
+precacheAndRoute(manifest)
+self.addEventListener('activate', (event) => {
+  event.waitUntil(caches.delete(`workbox-precache-v2-${scope}`))
+})
 self.skipWaiting()
 clientsClaim()
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'PLWEB_BUILD') event.ports[0]?.postMessage(__BUILD_HASH__)
+})
+
+// Only handle the hash router's own entry points, not the embedded editor or other pages.
+registerRoute(
+  ({ request, url }) => {
+    const path = url.origin + url.pathname
+    return request.mode === 'navigate' && (path === scope || path === `${scope}index.html`)
+  },
+  async ({ url }) => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 3000)
+    try {
+      const response = await fetch(url, {
+        cache: 'no-store',
+        integrity,
+        redirect: 'error',
+        signal: controller.signal,
+      })
+      if (response.ok) return response
+    } catch {
+      // Offline, a slow connection or a proxy serving a different build.
+    } finally {
+      clearTimeout(timer)
+    }
+    return (await matchPrecache(shellUrl)) || fetch(shellUrl, { integrity })
+  },
+)
+
+// Cache optional modules on first use, independently of the install transaction.
+registerRoute(
+  ({ url }) => url.href.startsWith(`${scope}assets/`) && /-[\w-]{8}\.js$/.test(url.pathname),
+  new CacheFirst({
+    cacheName: `plweb-modules-${scope}`,
+    plugins: [new ExpirationPlugin({ maxEntries: 300 })],
+  }),
+)
+
+registerRoute(
+  ({ request, url }) => request.destination === 'image' && url.href.startsWith(`${scope}assets/`),
+  new StaleWhileRevalidate({
+    cacheName: `plweb-images-${scope}`,
+    plugins: [new ExpirationPlugin({ maxEntries: 150 })],
+  }),
+)
 
 function isAvatarRequest(url: URL): boolean {
   return (

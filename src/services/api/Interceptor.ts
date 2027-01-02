@@ -16,8 +16,8 @@ interface IIntercetporResponse {
 const RATE_LIMIT_STATUS = 429
 const RATE_LIMIT_MESSAGE = 'Server.Offline'
 
-// Suppress loading messages for user lookups and comment posts.
-const noMessagesPath = ['/Users/GetUser', '/Messages/PostComment']
+// User cards, follow buttons and comment posts handle pending state locally.
+const noMessagesPath = ['/Users/GetUser', '/Users/Follow', '/Messages/PostComment']
 const noDestroyPath = ['Quantum.Models.Packages.UserPackage, Quantum Models']
 
 type RequestHistoryPayload = {
@@ -146,7 +146,7 @@ export function beforeRequest(path: string): IIntercetporResponse {
     }
   }
 
-  if (!noMessagesPath.some((p) => path === p))
+  if (!noMessagesPath.includes(path))
     messageRef = showMessage('loading', i18n.global.t('ui.messages.loading'), {
       duration: 6000,
     })
@@ -154,12 +154,16 @@ export function beforeRequest(path: string): IIntercetporResponse {
 }
 
 /**
- * Returns the response unchanged. Destroys the latest loading message only when
- * Data is truthy and its $type is not exempt.
+ * Silent requests must not dismiss another request's loading message.
  */
-export function afterRequest(response: Result): IIntercetporResponse {
+export function afterRequest(response: Result, path: string): IIntercetporResponse {
   const re = response
-  if (messageRef && re.Data && !noDestroyPath.some((p) => (re.Data as any)?.$type === p))
+  if (
+    !noMessagesPath.includes(path) &&
+    messageRef &&
+    re.Data &&
+    !noDestroyPath.some((p) => (re.Data as any)?.$type === p)
+  )
     messageRef.destroy()
   return {
     continue: false,

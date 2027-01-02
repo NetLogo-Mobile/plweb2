@@ -24,6 +24,8 @@ import type { Device, Result, ResultOf, Users } from '../../pl-serve-type-main/t
 
 export interface ApiRequestOptions {
   skipUserCache?: boolean
+  /** Don't substitute a stale GetUser response for a failed live lookup. */
+  skipUserCacheFallback?: boolean
   /** Clear rejected credentials but never replay the body under another session or as a guest. */
   skipAuthRetry?: boolean
   timeoutMs?: number
@@ -160,8 +162,8 @@ function getPageLifecycleSignal(): AbortSignal {
   return pageLifecycleController.signal
 }
 
-function applyAfterRequest<T extends Result>(data: T): T {
-  const afterRes = afterRequest(data)
+function applyAfterRequest<T extends Result>(path: string, data: T): T {
+  const afterRes = afterRequest(data, path)
   if (afterRes.continue === false) {
     return (afterRes.data as T) || data
   }
@@ -253,7 +255,8 @@ async function sendRequest(
     }
     return data
   }
-  if (npath === USER_CACHE_PATH) {
+  // GetUser includes the viewer's relation. Never cache it under a later login.
+  if (npath === USER_CACHE_PATH && session?.token === getSession()?.token) {
     await writeUserCache(npath, body, data)
   }
   // Offline keys use the account at write time. Don't cache a late inbox under a new login.
@@ -338,14 +341,14 @@ async function getDataImpl(
   // For GetUser, try the short-lived user cache first (unless explicitly skipped).
   if (npath === USER_CACHE_PATH && !options?.skipUserCache) {
     const cached = await readUserCache<Result>(npath, body)
-    if (cached) return applyAfterRequest(cached)
+    if (cached) return applyAfterRequest(npath, cached)
   }
 
   try {
-    return applyAfterRequest(await requestWithRecovery(npath, body, gated, options))
+    return applyAfterRequest(npath, await requestWithRecovery(npath, body, gated, options))
   } catch (error) {
     const cached =
-      npath === USER_CACHE_PATH
+      npath === USER_CACHE_PATH && !options?.skipUserCacheFallback
         ? await readUserCache<Result>(npath, body)
         : canOfflineCache(npath)
           ? await readOfflineCache<Result>(npath, body)
@@ -354,7 +357,7 @@ async function getDataImpl(
       window.$ErrorLogger.addBreadcrumb('api-cache', `${npath} served from offline cache`, {
         path: npath,
       })
-      return applyAfterRequest(cached)
+      return applyAfterRequest(npath, cached)
     }
     if (error instanceof ApiRequestTimeoutError) {
       const message = LONG_REQUEST_PATHS.has(npath)
@@ -386,7 +389,7 @@ async function getDataImpl(
  * on a cache miss; other rejections propagate.
  *
  * @param options - skipUserCache bypasses the initial five-minute GetUser lookup,
- * but still permits cache writes and fallback reads after a rejection. timeoutMs overrides
+ * but still permits writes and, unless skipUserCacheFallback is set, fallback reads. timeoutMs overrides
  * the per-request deadline (including body reads, excluding the pacing queue).
  */
 export function getData<Path extends ApiPath>(

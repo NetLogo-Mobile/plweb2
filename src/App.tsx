@@ -26,7 +26,7 @@ export default defineComponent({
     function handleClick(event: MouseEvent) {
       const target = event.target as HTMLElement
       if (target.classList.contains('RUser')) {
-        showUserCard(target.dataset.user || '')
+        showUserCard(target.dataset.user || '', { nickname: target.textContent?.trim() })
       }
     }
 

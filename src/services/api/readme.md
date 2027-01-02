@@ -68,7 +68,7 @@ The server requires a valid `x-API-AuthCode` on every request, public reads incl
 **Exports:**
 
 - `beforeRequest(path)` — checks rate limits, shows a loading message
-- `afterRequest(response)` — hides the loading message
+- `afterRequest(response, path)` — hides the loading message for non-silent paths
 - `isRateLimitResponse(response)` — check if a response means "too many requests"
 
 ### `cache.ts` — API response cache (IndexedDB)

@@ -2,7 +2,7 @@ import { chromium } from '@playwright/test'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { preview } from 'vite'
 import { prepare, resolveRoutes, sampleContent, signIn, waitForApiIdle } from './session.mjs'
-import { LOGIN_REQUIRED, screensFor } from './screens.mjs'
+import { routeFor, screensFor } from './screens.mjs'
 
 const views = JSON.parse(readFileSync('node_modules/.pr-views.json', 'utf8'))
 const shots = views.flatMap(screensFor)
@@ -121,7 +121,8 @@ try {
   for (const shot of shots.sort((a, b) => a.id.localeCompare(b.id))) {
     if (!Object.hasOwn(routes, shot.view)) throw new Error(`Add a screenshot route for ${shot.id}`)
     // Guests only see a login prompt on these views, which is not worth a screenshot.
-    if (!session && LOGIN_REQUIRED.has(shot.view)) {
+    const path = routeFor(shot, routes, session)
+    if (path === null) {
       console.log(shot.id, 'skipped: sign-in required')
       continue
     }
@@ -140,7 +141,7 @@ try {
         page.setDefaultTimeout(lab ? 60000 : 30000)
         await prepare(page, session, shot.id)
         if (shot.view === 'About') await page.clock.install()
-        await page.goto(`${origin}/#${routes[shot.view]}`, { waitUntil: 'domcontentloaded' })
+        await page.goto(`${origin}/#${path}`, { waitUntil: 'domcontentloaded' })
         await ready(page, shot)
         // The About page starts with five dots and reveals its version card after typing.
         if (shot.view === 'About') await page.clock.runFor(90000)
@@ -154,7 +155,8 @@ try {
           }
           await waitForApiIdle(page, 800, 30000)
         }
-        await captureFrames(page, shot.id, device)
+        if (shot.view === 'Friends' || shot.own) await takeFrame(page, shot.id, device, 0)
+        else await captureFrames(page, shot.id, device)
       } catch (error) {
         console.error(shot.id, device, error)
         process.exitCode = 1

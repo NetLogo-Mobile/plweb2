@@ -22,15 +22,33 @@
   text-overflow: ellipsis;
 }
 
-.profileRole {
+.profileRole,
+.relationButton {
   display: inline-block;
   border-radius: 5px;
   background-color: hsla(0, 6%, 7%, 0.559);
-  color: aquamarine;
   font-size: 0.8em;
-  font-weight: bold;
   padding: 0.1em 7px;
   margin: 0 3px;
+}
+
+.profileRole {
+  color: aquamarine;
+  font-weight: bold;
+}
+
+.relationButton {
+  border: 0;
+  color: white;
+  font-family: inherit;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+.relationButton:hover,
+.relationButton[aria-pressed='true'] {
+  background-color: rgba(0, 0, 0, 0.75);
+  box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .coverHeader {
@@ -168,4 +186,23 @@
     width: 20px;
     height: 20px;
   }
+}
+
+.ownCover {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: auto;
+  min-height: 100%;
+  overflow-wrap: anywhere;
+}
+
+.ownCover .coverProject {
+  position: static;
+  height: auto;
+  margin-top: auto;
+}
+
+.ownCover .coverProject + div {
+  margin-top: 0;
 }

@@ -1,39 +1,104 @@
 .container {
   position: fixed;
-  z-index: 8000;
-  left: 0;
-  top: 0;
-  height: 100dvh;
-  width: 100%;
-  background-color: rgba(0, 0, 0, 0.2);
+  inset: 0;
+  /* Above the app sheets (1000), below messages and notifications (2000+). */
+  z-index: 1100;
+  display: flex;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgb(0 0 0 / 50%);
 }
 
 .card {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 330px;
+  margin: auto;
+  width: min(25em, 100%);
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0.5em;
+  background: white;
+  color: #393939;
+  font-size: clamp(16px, 1.667vw, 32px);
+  line-height: 1.4;
 }
 
-.input-area {
-  margin: 1%;
-  padding: 0;
-  border-radius: 10px;
+.title {
+  margin: 0;
+  padding: 0.9em 1em 1.2em;
+  text-align: center;
+  font-size: 1.25em;
+  font-weight: 400;
+}
+
+.fields {
+  padding: 0 5%;
+  background: #f1f1f1;
+  border-block: 1px solid #ddd;
+}
+
+.fields label {
+  display: grid;
+  grid-template-columns: minmax(26%, max-content) minmax(0, 1fr);
+  align-items: center;
+  min-height: 3.25em;
+  font-size: 1.0625em;
+}
+
+.fields label + label {
+  border-top: 1px solid #dadada;
+}
+
+.fields input {
+  min-width: 0;
+  padding: 0.5em 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.94em;
+}
+
+.fields input::placeholder {
+  color: #727272;
 }
 
 .terms {
-  margin-bottom: 20px;
+  margin: 0;
+  padding: 0.35em 1em;
+  text-align: center;
+  color: #666;
+  font-size: max(12px, 0.65em);
 }
 
-.signup-title {
-  align-self: center;
+.terms a,
+.actions button {
+  color: #267bbb;
 }
 
-.login-button {
-  width: 100%;
-  padding: 10px;
-  margin-top: 10px;
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #ddd;
+}
+
+.actions button {
+  min-height: 2.4em;
   border: none;
-  border-radius: 10px;
+  background: transparent;
+  font: inherit;
+  font-size: 1.17em;
+  cursor: pointer;
+}
+
+.actions button + button {
+  border-left: 1px solid #ddd;
+}
+
+.actions button:active {
+  background: #eee;
+}
+
+.actions button:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
