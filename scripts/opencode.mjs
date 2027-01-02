@@ -1,4 +1,4 @@
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, validateHeaderValue } from 'node:http'
@@ -297,12 +297,35 @@ async function runAgent(mode, event, baseURL, id, apiMode) {
   return text.trim()
 }
 
-export async function runPasses(mode, event, slots, run = runAgent) {
+function git(args) {
+  return execFileSync('git', args, { encoding: 'utf8' }).trim()
+}
+
+function snapshotWorktree() {
+  git(['add', '-A'])
+  return git(['stash', 'create'])
+}
+
+function restoreWorktree(snapshot) {
+  git(['reset', '--hard', 'HEAD'])
+  git(['clean', '-fd'])
+  if (snapshot) git(['checkout', snapshot, '--', '.'])
+}
+
+export async function runPasses(
+  mode,
+  event,
+  slots,
+  run = runAgent,
+  worktree = { snapshot: snapshotWorktree, restore: restoreWorktree },
+) {
   const reports = []
   const failed = []
   for (const provider of slots) {
     const { slot } = provider
     console.log(`OpenCode ${mode}: group ${slot}`)
+    // A failed fix pass must not leave partial edits behind for a fallback group.
+    const snapshot = mode === 'fix' ? worktree.snapshot() : null
     let stage = 'endpoint validation or model discovery'
     try {
       const apiMode = provider.mode ?? 'chat'
@@ -323,11 +346,12 @@ export async function runPasses(mode, event, slots, run = runAgent) {
       const detail = error instanceof ProviderHttpError ? ` (${error.message})` : ''
       console.warn(`::warning::OpenCode group ${slot} failed during ${stage}${detail}.`)
       failed.push(slot)
+      if (mode === 'fix') worktree.restore(snapshot)
     }
   }
   // Later groups are the fallback: continue after a failed group and only fail the
   // whole run when no configured group produced a result.
-  if (!reports.length) {
+  if (failed.length && !reports.length) {
     throw new Error(`OpenCode failed for group(s): ${failed.join(', ')}`)
   }
   if (!reports.length) return null

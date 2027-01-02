@@ -13,6 +13,7 @@ const event = {
     head: { sha: 'b'.repeat(40) },
   },
 }
+const noWorktree = { snapshot: () => null, restore: () => {} }
 const slots = [1, 2, 3].map((slot) => ({
   slot,
   base: `https://group${slot}.example.invalid/v${slot}`,
@@ -125,13 +126,19 @@ test('both agents finish each pass before starting the next, including after fai
   t.mock.method(console, 'warn', () => {})
   for (const mode of ['review', 'fix']) {
     const order = []
-    const result = runPasses(mode, event, slots, async (_, __, url, id) => {
-      order.push(id)
-      await new Promise((resolve) => setImmediate(resolve))
-      order.push('done')
-      if (id === slots[1].model) throw new Error('fixture failure')
-      return id
-    })
+    const result = runPasses(
+      mode,
+      event,
+      slots,
+      async (_, __, url, id) => {
+        order.push(id)
+        await new Promise((resolve) => setImmediate(resolve))
+        order.push('done')
+        if (id === slots[1].model) throw new Error('fixture failure')
+        return id
+      },
+      noWorktree,
+    )
     assert.match((await result).body, /Group 1[^]*Group 3/)
     assert.deepEqual(
       order,
@@ -140,10 +147,37 @@ test('both agents finish each pass before starting the next, including after fai
   }
   for (const mode of ['review', 'fix']) {
     await assert.rejects(
-      runPasses(mode, event, slots, () => assert.fail()),
+      runPasses(mode, event, slots, () => assert.fail(), noWorktree),
       /1, 2, 3/,
     )
   }
+})
+
+test('a failed fix pass restores the worktree before the next group runs', async (t) => {
+  t.mock.method(console, 'warn', () => {})
+  const events = []
+  const worktree = {
+    snapshot: () => {
+      events.push('snapshot')
+      return 'snap'
+    },
+    restore: (snap) => events.push(`restore:${snap}`),
+  }
+  const report = await runPasses(
+    'fix',
+    event,
+    slots,
+    async (_, __, url, id) => {
+      if (id === slots[1].model) throw new Error('fixture failure')
+      return id
+    },
+    worktree,
+  )
+  assert.deepEqual(events, ['snapshot', 'snapshot', 'restore:snap', 'snapshot'])
+  assert.match(report.body, /Group 1[^]*Group 3/)
+  events.length = 0
+  await runPasses('review', event, slots, async () => 'ok', worktree)
+  assert.deepEqual(events, [])
 })
 
 test('the proxy routes each pass to its configured API and reports the model returned by the provider', async (t) => {
@@ -155,10 +189,10 @@ test('the proxy routes each pass to its configured API and reports the model ret
     const { stream, messages, input, contents } = payload
     const model = payload.model ?? req.url.split('/models/')[1]?.split(':')[0]
     const actualModel = `actual-${model}`
-    assert.match(req.headers['user-agent'] ?? '', /^opencode\//)
     calls.push({
       path: req.url,
       url: req.headers['x-fixture-url'],
+      userAgent: req.headers['user-agent'],
       auth: req.headers.authorization,
       googleKey: req.headers['x-goog-api-key'],
       contents,
@@ -269,18 +303,24 @@ test('the proxy routes each pass to its configured API and reports the model ret
     { ...slots[1], model: 'gemini-test', mode: 'gemini' },
     { ...slots[2], mode: 'responses' },
   ]
+  const headers = {
+    'user-agent': 'fixture-client/1.0 (node)',
+    authorization: 'Bearer local-proxy',
+    'x-goog-api-key': 'local-proxy',
+  }
   const run = async (_, __, url, model, apiMode) => {
+    const post = (path, body) =>
+      fetch(`${url}${path}`, { method: 'POST', headers, body: JSON.stringify(body) })
     if (apiMode === 'gemini') {
-      const body = JSON.stringify({ contents: [] })
-      const wrong = await fetch(`${url}/models/other:generateContent`, { method: 'POST', body })
+      const wrong = await post('/models/other:generateContent', { contents: [] })
       assert.equal(wrong.status, 404)
-      const result = await fetch(`${url}/models/${model}:generateContent`, { method: 'POST', body })
+      const result = await post(`/models/${model}:generateContent`, { contents: [] })
       return (await result.json()).candidates[0].content.parts[0].text
     }
     const responses = apiMode === 'responses'
     const path = responses ? '/responses' : '/chat/completions'
     const body = responses ? { model, input: [], stream: true } : { model, messages: [] }
-    const result = await fetch(`${url}${path}`, { method: 'POST', body: JSON.stringify(body) })
+    const result = await post(path, body)
     if (!result.ok) throw new Error(await result.text())
     return responses ? result.text() : (await result.json()).choices[0].message.content
   }
@@ -292,10 +332,16 @@ test('the proxy routes each pass to its configured API and reports the model ret
     calls.map(({ path }) => path),
     ['/v1/chat/completions', '/v2/models/gemini-test:generateContent', '/v3/responses'],
   )
+  for (const call of calls) {
+    assert.equal(call.userAgent, 'fixture-client/1.0 (node)')
+    const slot = slots.find((candidate) => candidate.slot === Number(call.path[2]))
+    if (call.googleKey) assert.equal(call.googleKey, slot.key)
+    else assert.equal(call.auth, `Bearer ${slot.key}`)
+  }
   const warnings = []
   t.mock.method(console, 'warn', (message) => warnings.push(message))
   await assert.rejects(
-    runPasses('fix', event, [{ ...groups[2], model: 'http-error' }], run),
+    runPasses('fix', event, [{ ...groups[2], model: 'http-error' }], run, noWorktree),
     /group\(s\): 3/,
   )
   assert.match(warnings[0], /Provider HTTP 401/)
@@ -307,12 +353,13 @@ test('the proxy routes each pass to its configured API and reports the model ret
     async () => {
       for (const mode of ['review', 'fix']) {
         calls.length = 0
-        const report = await runPasses(mode, event, groups)
+        const report = await runPasses(mode, event, groups, undefined, noWorktree)
         assert.deepEqual(
           [...new Set(calls.map((c) => c.model))],
           groups.map((group) => group.model),
         )
-        for (const { path, url, auth, googleKey, model, actualModel } of calls) {
+        for (const { path, url, auth, googleKey, model, actualModel, userAgent } of calls) {
+          assert.match(userAgent ?? '', /^opencode\//)
           const slot = groups.find((group) => group.model === model)
           if (slot.mode === 'gemini') {
             assert.ok(
@@ -351,7 +398,7 @@ test('the proxy routes each pass to its configured API and reports the model ret
         }
       }
       await assert.rejects(
-        runPasses('fix', event, [{ ...slots[0], model: 'truncated' }]),
+        runPasses('fix', event, [{ ...slots[0], model: 'truncated' }], undefined, noWorktree),
         /group\(s\): 1/,
       )
       assert.match(warnings.at(-1), /OpenCode execution/)
