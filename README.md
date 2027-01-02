@@ -82,6 +82,21 @@ Use `pixi run eslint-fix` for automatic ESLint fixes and `pixi run format` for P
 
 Playwright CI installs the Pixi environment with `--locked` and runs `pixi run --locked test-toolchain` to validate the committed toolchain and lockfile.
 
+### Configure OpenCode review and Auto Fix
+
+In **Settings → Secrets and variables → Actions**, configure up to three independent OpenAI-compatible endpoints. Replace `N` with `1`, `2` or `3`:
+
+| Setting | Where | Value |
+|---|---|---|
+| `OPENCODE_BASE_URL_N` | Repository secret or variable (secret wins) | HTTPS API root, e.g. `https://api.example.com/v1`, not the full chat URL |
+| `OPENCODE_API_KEY_N` | Repository secret | API key, without `Bearer ` |
+| `OPENCODE_MODEL_N` | Repository variable, optional | Provider's exact model ID, e.g. `vendor/model`. If omitted, the first ID from `GET <base>/models` is used. Set this explicitly if discovery is unavailable or the first model cannot use tools. |
+
+Every complete URL/key pair runs in numeric order, even after a successful pass. Missing pairs are skipped. Without any pairs, both workflows succeed silently without installing OpenCode, commenting or opening a PR. There is no built-in model fallback. Use only trusted endpoints: each receives project context and can incur usage charges.
+
+- **Review:** opening or updating a same-repository PR produces one comment with the successful reviews. Forks are skipped. If all configured passes fail, the check fails without a comment.
+- **Auto Fix:** applying the `autofix` label to an issue runs the same sequence on one working tree. Subsequent passes refine the existing changes. Only label issues you have reviewed: the coding agent can execute commands. One PR is opened if all configured passes succeed and there are changes. The repository must allow GitHub Actions to create PRs.
+
 ## Project structure & interfaces
 
 - `public/`: **Add pictures and icons here**, DO NOT import them in code using relative paths.If you add a new page, please remember to add the route in `src/router/index.ts`.

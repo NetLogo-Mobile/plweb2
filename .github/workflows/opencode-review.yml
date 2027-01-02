@@ -2,75 +2,59 @@ name: OpenCode Codex-Style PR Reviewer
 
 on:
   pull_request:
-    types: [opened, synchronize] # Review new pull requests and subsequent pushes
+    types: [opened, synchronize]
 
 permissions:
-  contents: read          # Read code and Git history
-  pull-requests: write   # Post review comments
+  contents: read
+  pull-requests: write
 
 jobs:
   code-review:
     runs-on: ubuntu-latest
+    # Keep the check green without even checking out code when secrets are unavailable.
+    env:
+      CONFIGURED: >-
+        ${{ github.event.pull_request.head.repo.full_name == github.repository &&
+            (((secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1) != '' && secrets.OPENCODE_API_KEY_1 != '') ||
+             ((secrets.OPENCODE_BASE_URL_2 || vars.OPENCODE_BASE_URL_2) != '' && secrets.OPENCODE_API_KEY_2 != '') ||
+             ((secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3) != '' && secrets.OPENCODE_API_KEY_3 != '')) }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: env.CONFIGURED == 'true'
         with:
-          fetch-depth: 0 # Include full Git history for the review
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
+        if: env.CONFIGURED == 'true'
         with:
           node-version: 24
 
-      - name: Install OpenCode CLI & Update Skills
+      - name: Install OpenCode and update skills
+        if: env.CONFIGURED == 'true'
         run: |
-          npm install -g opencode-ai
+          npm install -g opencode-ai@1.19.6
           npx skills update --bypass-audit
 
-      - name: Fetch Target Base Branch
-        run: |
-          # Fetch the pull request's base branch for local comparison.
-          git fetch origin ${{ github.base_ref }}:${{ github.base_ref }}
-
-      - name: Execute OpenCode Agent (Self-Exploration Mode)
+      - name: Review with each configured provider
+        if: env.CONFIGURED == 'true'
+        id: review
         env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          cat << 'EOF' > review_prompt.txt
-          You are a Senior Vue Architect performing an expert-level Pull Request Code Review.
+          OPENCODE_BASE_URL_1: ${{ secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1 }}
+          OPENCODE_API_KEY_1: ${{ secrets.OPENCODE_API_KEY_1 }}
+          OPENCODE_MODEL_1: ${{ vars.OPENCODE_MODEL_1 }}
+          OPENCODE_BASE_URL_2: ${{ secrets.OPENCODE_BASE_URL_2 || vars.OPENCODE_BASE_URL_2 }}
+          OPENCODE_API_KEY_2: ${{ secrets.OPENCODE_API_KEY_2 }}
+          OPENCODE_MODEL_2: ${{ vars.OPENCODE_MODEL_2 }}
+          OPENCODE_BASE_URL_3: ${{ secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3 }}
+          OPENCODE_API_KEY_3: ${{ secrets.OPENCODE_API_KEY_3 }}
+          OPENCODE_MODEL_3: ${{ vars.OPENCODE_MODEL_3 }}
+        run: node scripts/opencode.mjs review
 
-          【PR Context】:
-          - PR Title: $PR_TITLE
-          - Base Branch: origin/$BASE_REF
-          - Current Head: HEAD
-
-          【Your Review Mission】:
-          1. Use terminal commands (e.g., `git log origin/$BASE_REF..HEAD`, `git diff --stat origin/$BASE_REF...HEAD`, `git diff origin/$BASE_REF...HEAD -- <filepath>`) to inspect the commit history and changes introduced in this PR.
-          2. Skip lock files (e.g., package-lock.json, yarn.lock, pnpm-lock.yaml) and build artifacts (dist/, build/).
-          3. If changed files are too large, inspect them file-by-file or component-by-component. Read full files if you need extra context.
-          4. Strictly evaluate the changes using Vue 3 Best Practices (Composition API, reactivity gotchas, script setup, props/emits typing, performance leaks, etc.) and general code quality standards.
-          5. Write a concise, objective, and constructive Markdown review report.
-          EOF
-
-          opencode run \
-            --model opencode/big-pickle \
-            --variant high \
-            --dangerously-skip-permissions \
-            "$(cat review_prompt.txt)" > review_report.md
-
-      - name: Post PR Review Comment
+      - name: Post a single review comment
+        if: steps.review.outputs.report == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ -s review_report.md ]; then
-            echo "### 🤖 Codex-Style Code Review by OpenCode (Vue Best Practice Enabled)" > final_comment.md
-            echo "> 💡 Autonomous AI Reviewer inspecting git commit history and Vue code quality." >> final_comment.md
-            echo "" >> final_comment.md
-            cat review_report.md >> final_comment.md
-            
-            gh pr comment ${{ github.event.pull_request.number }} --body-file final_comment.md
-          else
-            echo "No review report generated."
-          fi
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR_NUMBER" --body-file "$RUNNER_TEMP/opencode-report.md"

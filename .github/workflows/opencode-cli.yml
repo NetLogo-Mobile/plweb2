@@ -4,9 +4,9 @@ on:
     types: [labeled] # Includes labels selected during issue creation
 
 permissions:
-  contents: write # Push generated branches
-  pull-requests: write # Open pull requests
-  issues: write # Link and manage issues
+  contents: write
+  pull-requests: write
+  issues: write
 
 jobs:
   issue-agent-coding:
@@ -14,113 +14,66 @@ jobs:
     # only to labeled avoids duplicate coding jobs.
     if: github.event.label.name == 'autofix'
     runs-on: ubuntu-latest
-
+    env:
+      CONFIGURED: >-
+        ${{ ((secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1) != '' && secrets.OPENCODE_API_KEY_1 != '') ||
+            ((secrets.OPENCODE_BASE_URL_2 || vars.OPENCODE_BASE_URL_2) != '' && secrets.OPENCODE_API_KEY_2 != '') ||
+            ((secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3) != '' && secrets.OPENCODE_API_KEY_3 != '') }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        if: env.CONFIGURED == 'true'
         with:
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
+        if: env.CONFIGURED == 'true'
         with:
           node-version: 24
 
-      - name: Install Project Dependencies
+      - name: Install dependencies, OpenCode and skills
+        if: env.CONFIGURED == 'true'
         run: |
-          if [ -f "package-lock.json" ]; then
-            npm ci
-          elif [ -f "yarn.lock" ]; then
-            yarn install --frozen-lockfile
-          elif [ -f "pnpm-lock.yaml" ]; then
-            npm install -g pnpm && pnpm install --frozen-lockfile
-          else
-            npm install
-          fi
-
-      - name: Install OpenCode CLI
-        run: |
-          npm install -g opencode-ai
-
-      - name: Install skills
-        run: |
+          npm ci
+          npm install -g opencode-ai@1.19.6
           npx skills update --bypass-audit
 
-      # Pass issue text through env variables so shell metacharacters remain data.
-      - name: Prepare Prompt from Issue
+      - name: Fix the issue in successive passes
+        if: env.CONFIGURED == 'true'
+        id: fix
         env:
-          ISSUE_TITLE: ${{ github.event.issue.title }}
-          ISSUE_BODY: ${{ github.event.issue.body }}
-        run: |
-          echo "### Issue Title: $ISSUE_TITLE" > issue_prompt.txt
-          echo "### Issue Description:" >> issue_prompt.txt
-          echo "$ISSUE_BODY" >> issue_prompt.txt
-          echo "" >> issue_prompt.txt
+          OPENCODE_BASE_URL_1: ${{ secrets.OPENCODE_BASE_URL_1 || vars.OPENCODE_BASE_URL_1 }}
+          OPENCODE_API_KEY_1: ${{ secrets.OPENCODE_API_KEY_1 }}
+          OPENCODE_MODEL_1: ${{ vars.OPENCODE_MODEL_1 }}
+          OPENCODE_BASE_URL_2: ${{ secrets.OPENCODE_BASE_URL_2 || vars.OPENCODE_BASE_URL_2 }}
+          OPENCODE_API_KEY_2: ${{ secrets.OPENCODE_API_KEY_2 }}
+          OPENCODE_MODEL_2: ${{ vars.OPENCODE_MODEL_2 }}
+          OPENCODE_BASE_URL_3: ${{ secrets.OPENCODE_BASE_URL_3 || vars.OPENCODE_BASE_URL_3 }}
+          OPENCODE_API_KEY_3: ${{ secrets.OPENCODE_API_KEY_3 }}
+          OPENCODE_MODEL_3: ${{ vars.OPENCODE_MODEL_3 }}
+        run: node scripts/opencode.mjs fix
 
-          cat << 'EOF' >> issue_prompt.txt
-
-          【Mandatory Requirements】:
-          1. Please develop or fix the codebase according to the Issue description provided above.
-          2. After completing the changes, you MUST create a Markdown file named 'conclusion.md' in the root directory.
-          3. In 'conclusion.md', please describe in detail (strictly in English) which files you modified, what changes you made, what technical solutions you used, and your final implementation summary.
-          4. Read the skills about vue best practice or vue developing skills
-          5. If your modification have something to do with Web API, use the plweb skill
-          6. After you finish coding, run all tests and code review with code review skill
-          7. Reflect with the code review output and modify your code
-          EOF
-
-      - name: Run OpenCode Coding Agent
-        run: |
-          PROMPT=$(cat issue_prompt.txt)
-          opencode run \
-            --model opencode/deepseek-v4-flash-free \
-            --variant high \
-            --dangerously-skip-permissions \
-            "$PROMPT"
-
-      - name: Create Branch and Pull Request with AI Conclusion
+      - name: Create one pull request for the combined changes
+        if: steps.fix.outputs.report == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ISSUE_NUMBER: ${{ github.event.issue.number }}
           ISSUE_TITLE: ${{ github.event.issue.title }}
+          BASE_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
-          rm -f issue_prompt.txt
-
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if [ -n "$(git status --porcelain)" ]; then
-            echo "Changes detected, assembling Pull Request description..."
-            
-            echo "### AI: Resolves #$ISSUE_NUMBER" > pr_body.txt
-            echo "" >> pr_body.txt
-            echo "This Pull Request was automatically generated by OpenCode to address Issue #$ISSUE_NUMBER." >> pr_body.txt
-            echo "" >> pr_body.txt
-            
-            if [ -f "conclusion.md" ]; then
-              echo "### 📝 AI Modification Summary & Conclusion:" >> pr_body.txt
-              cat conclusion.md >> pr_body.txt
-              # Remove the generated summary before staging changes.
-              rm -f conclusion.md
-            else
-              echo "### ⚠️ Warning:" >> pr_body.txt
-              echo "AI Agent completed the coding task but failed to generate the required 'conclusion.md' file." >> pr_body.txt
-            fi
-            
-            BRANCH_NAME="opencode/issue-$ISSUE_NUMBER-${{ github.run_id }}"
-            git checkout -b "$BRANCH_NAME"
-            git add .
-            git commit -m "Auto-fix: Resolve Issue #$ISSUE_NUMBER"
-            git push origin "$BRANCH_NAME"
-            
-            gh pr create \
-              --title "auto-fix: $ISSUE_TITLE (Resolves #$ISSUE_NUMBER)" \
-              --body-file pr_body.txt \
-              --head "$BRANCH_NAME" \
-              --base "${{ github.event.repository.default_branch }}"
-              
-            rm -f pr_body.txt
-          else
-            echo "No changes made by OpenCode."
+          git add -A
+          if git diff --cached --quiet; then
+            echo 'No changes made by OpenCode.'
+            exit 0
           fi
+          branch="opencode/issue-$ISSUE_NUMBER-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Auto-fix: Resolve Issue #$ISSUE_NUMBER"
+          gh auth setup-git
+          git push origin "$branch"
+          gh pr create \
+            --title "auto-fix: $ISSUE_TITLE (Resolves #$ISSUE_NUMBER)" \
+            --body-file "$RUNNER_TEMP/opencode-report.md" \
+            --head "$branch" --base "$BASE_BRANCH"
